@@ -141,6 +141,12 @@ const MIGRATIONS = [`
     wrong TEXT NOT NULL, repaired TEXT NOT NULL, why TEXT NOT NULL, right_count INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, next_at INTEGER
   );
   CREATE INDEX slips_next ON slips (learning, next_at);
+`,
+// 14: podcasts in the library: where an episode's audio, picture and text are.
+`
+  ALTER TABLE episodes ADD COLUMN audio TEXT;
+  ALTER TABLE episodes ADD COLUMN image TEXT;
+  ALTER TABLE episodes ADD COLUMN script TEXT;
 `];
 
 const claudeCode = PROVIDER_INFO['claude-code'].defaults;

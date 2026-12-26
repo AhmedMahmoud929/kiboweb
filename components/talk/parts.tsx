@@ -16,7 +16,7 @@ import { Icon } from '../icon';
 export const picturesOf = (image: string | null, title: string) => [...(image ? [image] : []), `data:image/svg+xml,${encodeURIComponent(draw(title, []))}`];
 
 /** Trying again helps only after another provider was chosen, or its key put right. */
-export const needsProvider = (reason: Reason | undefined) => reason === 'limit' || reason === 'bad_key' || reason === 'no_key';
+export const needsProvider = (reason: Reason | undefined) => reason === 'limit' || reason === 'day' || reason === 'not_free' || reason === 'bad_key' || reason === 'no_key';
 
 export const mineOf = (turns: TalkRound['turns']) => turns.filter((t) => t.by === 'me').map((t) => t.text).join('\n');
 /** The repairs of the last feedback before this round. */

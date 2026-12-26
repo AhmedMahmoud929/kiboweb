@@ -1,7 +1,10 @@
 export type ErrorCode = 'bad_request' | 'forbidden' | 'not_found' | 'unavailable';
 
-/** Why an AI service gave no answer. All but `bad_reply` will hit the next request as well. */
-export const REASONS = ['not_installed', 'signed_out', 'no_key', 'bad_key', 'limit', 'timeout', 'offline', 'bad_reply', 'other'] as const;
+/**
+ * Why an AI service gave no answer. All but `bad_reply` will hit the next request as well.
+ * `day`: the free requests of today are used up. `not_free`: the free plan does not open this model.
+ */
+export const REASONS = ['not_installed', 'signed_out', 'no_key', 'bad_key', 'limit', 'day', 'not_free', 'timeout', 'offline', 'bad_reply', 'other'] as const;
 export type Reason = (typeof REASONS)[number];
 
 /** An error the page can show. Its message must never hold a key or what the learner wrote. */

@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { touch, watch } from '@/lib/client/clock';
 import { hush } from '@/lib/client/voice';
-import { PLAYING, youtube, type Player } from '@/lib/client/youtube';
+import { audioPlayer } from '@/lib/client/audio';
+import { ENDED, PLAYING, youtube, type Events, type Player } from '@/lib/client/youtube';
 
-const ENDED = 0;
 /** How often the time is looked at; a sentence has to stop where it ends. */
 const LOOK_MS = 40;
 /** The page only needs to know it now and then. */
 const SHOW_EVERY = 5;
 interface Span { from: number; to: number; /** The player has arrived there: until then it still tells the old time. */ there: boolean; end: () => void }
 
-/** One video that the page can follow and move. It is only loaded when it is first played. `library` counts its time as watching. */
-export function usePlayer(video: string, start: number, rate: number, onEnd: () => void, library = true) {
+/** One video, or the audio at `audio`, that the page can follow and move. It is only loaded when it is first played. `library` counts its time as watching. */
+export function usePlayer(video: string, start: number, rate: number, onEnd: () => void, { audio = null, library = true }: { audio?: string | null; library?: boolean } = {}) {
   const box = useRef<HTMLDivElement>(null);
   const player = useRef<Player | null>(null);
   const from = useRef(start);
@@ -34,53 +34,60 @@ export function usePlayer(video: string, start: number, rate: number, onEnd: () 
       player.current?.pauseVideo();
       part?.end();
     };
-    youtube().then((api) => {
+    const events: Events = {
+      onReady: () => {
+        // The player is known once this turn is over.
+        queueMicrotask(() => {
+          if (gone || !made) return;
+          const it = made;
+          player.current = it;
+          setState('ready');
+          if (from.current) it.seekTo(from.current, true);
+          it.setPlaybackRate(speed.current);
+          it.playVideo();
+          let looks = 0;
+          timer = setInterval(() => {
+            const at = it.getCurrentTime();
+            const part = span.current;
+            if (part && !part.there) part.there = at >= part.from - 1 && at < part.to - 0.05;
+            else if (part && at >= part.to) return finish();
+            if (++looks % SHOW_EVERY === 0) setTime(at);
+          }, LOOK_MS);
+        });
+      },
+      onError: () => !gone && setState('failed'),
+      onStateChange: ({ data }) => {
+        if (gone) return;
+        const on = data === PLAYING;
+        setPlaying(on);
+        if (library) watch(on);
+        else touch();
+        if (data !== ENDED) return;
+        if (span.current) finish();
+        else ended.current();
+      },
+    };
+    let made: Player | null = null;
+    if (audio) made = audioPlayer(audio, events);
+    else youtube().then((api) => {
       if (gone || !box.current) return;
       // The player takes the place of this element, so React must not know it.
       const place = document.createElement('div');
       box.current.append(place);
-      const made = new api.Player(place, {
+      made = new api.Player(place, {
         host: 'https://www.youtube-nocookie.com', videoId: video, width: '100%', height: '100%',
-        playerVars: { start: Math.floor(from.current), rel: 0, playsinline: 1, origin: location.origin },
-        events: {
-          onReady: () => {
-            if (gone) return;
-            player.current = made;
-            setState('ready');
-            if (from.current) made.seekTo(from.current, true);
-            made.setPlaybackRate(speed.current);
-            made.playVideo();
-            let looks = 0;
-            timer = setInterval(() => {
-              const at = made.getCurrentTime();
-              const part = span.current;
-              if (part && !part.there) part.there = at >= part.from - 1 && at < part.to - 0.05;
-              else if (part && at >= part.to) return finish();
-              if (++looks % SHOW_EVERY === 0) setTime(at);
-            }, LOOK_MS);
-          },
-          onError: () => !gone && setState('failed'),
-          onStateChange: ({ data }) => {
-            if (gone) return;
-            const on = data === PLAYING;
-            setPlaying(on);
-            if (library) watch(on);
-            else touch();
-            if (data !== ENDED) return;
-            if (span.current) finish();
-            else ended.current();
-          },
-        },
+        playerVars: { start: Math.floor(from.current), rel: 0, playsinline: 1, origin: location.origin }, events,
       });
     }, () => !gone && setState('failed'));
     return () => {
       gone = true;
       clearInterval(timer);
       watch(false);
-      player.current?.destroy();
+      // Audio can be left before it was ready.
+      (player.current ?? (audio ? made : null))?.destroy();
       player.current = null;
     };
-  }, [video, loaded, library]);
+  }, [video, audio, loaded, library]);
 
   const play = useCallback(() => { hush(); if (player.current) player.current.playVideo(); else setState((s) => (s === 'poster' ? 'loading' : s)); }, []);
   const pause = useCallback(() => player.current?.pauseVideo(), []);

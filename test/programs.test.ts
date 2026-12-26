@@ -89,7 +89,8 @@ test('starts with the newest model of a family when the usual one is gone', () =
   assert.equal(defaultsFor('openai', list('gpt-6.2-sol', 'gpt-7-sol')).write, 'gpt-6.2-sol');
   assert.equal(defaultsFor('xai', list('other')).write, 'other');
   assert.equal(defaultsFor('openrouter', list('openrouter/auto', 'anthropic/claude-sonnet-5.6')).write, 'anthropic/claude-sonnet-5.6');
-  assert.equal(defaultsFor('gemini', null).photo, 'gemini-3.5-flash-lite');
+  // Flash is free only a few times a day.
+  assert.deepEqual(defaultsFor('gemini', list('gemini-3.8-flash', 'gemini-4.1-flash-lite')), { write: 'gemini-4.1-flash-lite', check: 'gemini-4.1-flash-lite', photo: 'gemini-4.1-flash-lite' });
 });
 
 test('finds the Codex of the desktop app, newest version first', () => {
@@ -107,4 +108,22 @@ test('services with a key are asked in their own way', async () => {
   assert.deepEqual(sent.map((s) => new URL(s.url).host), ['api.openai.com', 'generativelanguage.googleapis.com', 'api.x.ai', 'openrouter.ai']);
   assert.deepEqual(sent.map((s) => ['max_tokens', 'max_completion_tokens', 'reasoning_effort', 'provider'].filter((k) => k in s.body)), [['max_completion_tokens', 'reasoning_effort'], ['max_tokens', 'reasoning_effort'], ['max_tokens'], ['max_tokens', 'provider']]);
   assert.equal(await listModels('openai', ''), null, 'not asked without a key');
+});
+
+test('a free plan says when it is used up, and a full minute is waited out', async () => {
+  const refuse = (quota: string, message: string, retryDelay = '34s') => Response.json([{ error: { code: 429, message, details: [{ violations: [{ quotaId: quota }] }, { retryDelay }] } }], { status: 429 });
+  const minute = () => refuse('GenerateRequestsPerMinutePerProjectPerModel-FreeTier', 'limit: 15');
+  const good = () => Response.json({ choices: [{ message: { content: '{"a":"b"}' } }] });
+  const run = async (answers: (() => Response)[], more: Partial<AiCall> = {}, service: 'gemini' | 'openrouter' = 'gemini') => {
+    const waits: number[] = [];
+    const fetch = (async () => answers.shift()?.()) as unknown as typeof globalThis.fetch;
+    const reason = await createChat(service, { apiKey: 'k', fetch, sleep: async (ms) => void waits.push(ms) })({ ...call, ...more }, 'm').then(() => 'ok', (e: { reason: string }) => e.reason);
+    return [reason, waits];
+  };
+  assert.deepEqual(await run([minute, minute, good]), ['ok', [34_000, 34_000]]);
+  assert.deepEqual(await run([minute], { urgent: true }), ['limit', []], 'nobody looks at a page for so long');
+  assert.deepEqual(await run([() => refuse('GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'limit: 20')]), ['day', []]);
+  assert.deepEqual(await run([() => refuse('GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'limit: 0, model: x')]), ['not_free', []]);
+  assert.deepEqual(await run([() => Response.json({ error: { message: 'Rate limit exceeded: free-models-per-day' } }, { status: 429 })], {}, 'openrouter'), ['day', []]);
+  assert.deepEqual(await run([() => new Response('busy', { status: 429 }), good]), ['ok', [1000]]);
 });

@@ -19,16 +19,25 @@ export const Logo = ({ provider }: { provider: ProviderId }) => <img className={
 /** Only beside the name of its language, never instead of it. */
 export const Flag = ({ of }: { of: string }) => <img className="flag" src={`/flags/${of}.svg`} alt="" />;
 
+/** How to get the free key. */
+export const GeminiSteps = () => (
+  <ol className="how">
+    <li>Open <a href={PROVIDER_INFO.gemini.site} target="_blank" rel="noreferrer">Google AI Studio</a> and sign in with your Google account.</li>
+    <li>Accept the terms. Google makes a key for you. If there is none, click Create API key.</li>
+    <li>Copy the key and paste it here. You don’t need to add a payment card.</li>
+  </ol>
+);
+
 export function ProviderPicker({ id, value, installed, onChange }: { id: string; value: ProviderId; installed: Installed; onChange: (provider: ProviderId) => void }) {
   const row = (p: ProviderId) => (
-    <SelectItem key={p} value={p} disabled={!installed[p]} side={installed[p] ? undefined : 'Not installed'}><span className="logoed"><Logo provider={p} />{PROVIDER_INFO[p].name}</span></SelectItem>
+    <SelectItem key={p} value={p} disabled={!installed[p]} side={installed[p] ? PROVIDER_INFO[p].tag : 'Not installed'}><span className="logoed"><Logo provider={p} />{PROVIDER_INFO[p].name}</span></SelectItem>
   );
   return (
     <Select value={value} onValueChange={(p) => onChange(p as ProviderId)}>
       <SelectTrigger id={id}><SelectValue /></SelectTrigger>
       <SelectContent>
-        <SelectGroup><SelectLabel>On this computer, with your plan</SelectLabel>{PROGRAMS.map(row)}</SelectGroup>
-        <SelectGroup><SelectLabel>With a key, paid by use</SelectLabel>{SERVICES.map(row)}</SelectGroup>
+        <SelectGroup><SelectLabel>On this computer, with your account</SelectLabel>{PROGRAMS.map(row)}</SelectGroup>
+        <SelectGroup><SelectLabel>With a key</SelectLabel>{SERVICES.map(row)}</SelectGroup>
       </SelectContent>
     </Select>
   );

@@ -84,6 +84,7 @@ textarea.field{resize:vertical;line-height:1.8}
 @keyframes sk{to{background:light-dark(#ECF1ED,#1D2823)}}
 .spin{flex:none;width:18px;height:18px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.slider{position:relative;display:flex;align-items:center;width:100%;height:28px;touch-action:none;user-select:none;cursor:pointer}.slider>[data-slot=slider-track]{position:relative;flex:1;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.slider [data-slot=slider-range]{position:absolute;height:100%;background:var(--green)}.slider [data-slot=slider-thumb]{display:block;width:20px;height:20px;border-radius:50%;background:var(--green)}.slider[data-disabled]{opacity:.6;cursor:default}
 .bar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}.bar>i{display:block;height:100%;border-radius:4px;background:var(--green);transition:width var(--slow) var(--ease-out)}
 
 /* The switch between light and dark shows where it leads. */

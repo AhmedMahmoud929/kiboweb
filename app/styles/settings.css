@@ -14,6 +14,10 @@
 .choice b{font-weight:var(--medium)}.choice small{display:block;margin-top:1px;color:var(--muted);font-size:var(--text-xs)}
 .flag{flex:none;width:20px;height:20px;border-radius:50%}.choice .flag{width:30px;height:30px}.choice .logo{width:26px;height:26px}.choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:var(--s3)}
 .choice.level{align-items:center;gap:18px;padding:14px 18px}.choice q{display:block;quotes:none;font-size:var(--text-md);line-height:1.4}.choice .code{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--soft);font-weight:var(--medium);transition:background-color var(--fast) ease-out,color var(--fast) ease-out}.choice[data-state=checked] .code{background:var(--green);color:var(--on-green)}
+/* What each AI costs, and the free one offered to those who pay for none */
+.choice .free{color:var(--green);font-weight:var(--medium)}
+.offer{display:flex;align-items:center;gap:var(--s3);margin-top:var(--s5);padding:14px 18px;border-radius:var(--r-panel);background:var(--soft)}.offer .logo{flex:none;width:26px;height:26px}.offer p{flex:1;min-width:0}.offer b,.offer p span{display:block}.offer b{font-weight:var(--medium)}.offer .btn{background:var(--raised)}
+.abouts{display:grid;gap:var(--s2);margin-top:var(--s5);color:var(--muted);font-size:var(--text-sm)}.abouts li{display:flex;gap:10px}.abouts .logo{flex:none;width:18px;height:18px;margin-top:2px}.abouts b{color:var(--ink);font-weight:var(--medium)}
 /* What KiboWeb is */
 .tour{margin-top:var(--s6)}.tour>li{display:grid;grid-template-columns:220px minmax(0,1fr);align-items:center;gap:var(--s5);padding:var(--s5) 0;border-top:1px solid var(--line)}.tour h2+p{margin-top:4px}
 .tour .say,.tour .reply{padding:16px 22px;border-radius:var(--r-field);text-align:center;font-size:var(--text-md);text-wrap:balance}.tour .say{background:var(--caption);color:var(--on-caption)}.tour .say b{color:var(--marker);font-weight:var(--semibold)}.tour .reply{background:var(--panel)}

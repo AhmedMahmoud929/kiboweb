@@ -22,7 +22,7 @@ import { useShell } from '../shell';
 interface Source { id: string; title: string; cues: Cue[]; cut: boolean; failed: string | null }
 
 /** One field for whatever they have: a link, a text, or a file. `first` is for someone without any text yet. */
-export function NewText({ recent, first = false, link = null }: { /** A video to begin with. */ link?: string | null; recent: Pick<EpisodeLine, 'id' | 'name'>[]; first?: boolean }) {
+export function NewText({ recent, first = false, link = null }: { /** A video to begin with. */ link?: string | null; recent: Pick<EpisodeLine, 'id' | 'name' | 'image'>[]; first?: boolean }) {
   const router = useRouter();
   const { learning } = useShell();
   const file = useRef<HTMLInputElement>(null);
@@ -156,8 +156,8 @@ export function NewText({ recent, first = false, link = null }: { /** A video to
               <li key={e.id}>
                 <button type="button" onClick={() => take(e.id)}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <span className="thumb"><img src={photoOf(e.id)} alt="" onError={(ev) => { ev.currentTarget.style.visibility = 'hidden'; }} /></span>
-                  <span><b lang="en">{e.name}</b></span>
+                  <span className="thumb"><img src={e.image} alt="" onError={(ev) => { ev.currentTarget.style.visibility = 'hidden'; }} /></span>
+                  <span><b lang={learning}>{e.name}</b></span>
                 </button>
               </li>
             ))}

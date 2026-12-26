@@ -28,7 +28,7 @@ export async function writeQuiz(ai: Ai, { said, known, level, ...tongues }: Tong
     });
     if (new Set(quiz.events.map(letters)).size < 4) problems.push('events must be 4 different things.');
     // A word is only taught with the sentence it was really said in.
-    const words = quiz.words.filter((w) => isIn(tongues.native, w.native) && flat.includes(letters(w.line)) && placesOf(w.line, w.term).length > 0);
+    const words = quiz.words.filter((w) => isIn(tongues.native, w.native) && flat.includes(letters(w.line)) && placesOf(w.line, w.term, tongues.learning).length > 0);
     if (words.length < FEWEST) problems.push(`only ${words.length} of the words are right: each needs a line copied word for word from the transcript, with the term in it, and native in the learner's language.`);
     return problems.length ? { ok: false, problems } : { ok: true, value: { ...quiz, words } };
   };

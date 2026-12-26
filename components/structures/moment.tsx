@@ -10,18 +10,18 @@ import { usePlayer } from '../library/use-player';
 const SLOW = 0.75;
 const nothing = () => {};
 
-/** The seconds of the video in which the sentence is said, played at once and again with `play`. */
-export function useMoment({ video, from, to }: Moment, rate = 1) {
-  const { box, state, playing, playSpan } = usePlayer(video, from, rate, nothing, false);
+/** The seconds of the video, or the audio, in which the sentence is said, played at once and again with `play`. */
+export function useMoment({ video, audio, from, to }: Moment, rate = 1) {
+  const { box, state, playing, playSpan } = usePlayer(video, from, rate, nothing, { audio, library: false });
   const play = () => playSpan(from, to, nothing);
   useEffect(() => playSpan(from, to, nothing), [playSpan, from, to]);
   return { box, state, playing, play };
 }
 
-/** Plays the moment inside a lesson. The video is only loaded when it is asked for. */
+/** Plays the moment inside a lesson. It is only loaded when it is asked for. */
 export function MomentPlayer({ moment }: { moment: Moment }) {
   const [open, setOpen] = useState(false);
-  if (!open) return <Button type="button" variant="secondary" className="moment-open" onClick={() => setOpen(true)}><Icon name="play" />Watch this moment</Button>;
+  if (!open) return <Button type="button" variant="secondary" className="moment-open" onClick={() => setOpen(true)}><Icon name={moment.audio ? 'sound' : 'play'} />{moment.audio ? 'Hear this moment' : 'Watch this moment'}</Button>;
   return <Playing moment={moment} onClose={() => setOpen(false)} />;
 }
 
@@ -31,10 +31,10 @@ function Playing({ moment, onClose }: { moment: Moment; onClose: () => void }) {
   const failed = state === 'failed';
   return (
     <div className="moment">
-      <div className="screen" ref={box} hidden={failed} aria-label="Video" />
-      {failed && <p className="sm" role="status">This video can’t be played here. Its owner may not allow it, or YouTube can’t be reached.</p>}
+      {!moment.audio && <div className="screen" ref={box} hidden={failed} aria-label="Video" />}
+      {failed && <p className="sm" role="status">{moment.audio ? 'This episode can’t be played now. Check your connection.' : 'This video can’t be played here. Its owner may not allow it, or YouTube can’t be reached.'}</p>}
       <div className="flex flex-wrap items-center gap-1">
-        {failed ? <a className={buttonVariants({ variant: 'secondary' })} href={watchLink(moment.video, moment.from)} target="_blank" rel="noreferrer"><Icon name="play" />Open it on YouTube</a> : (
+        {failed && moment.audio ? null : failed ? <a className={buttonVariants({ variant: 'secondary' })} href={watchLink(moment.video, moment.from)} target="_blank" rel="noreferrer"><Icon name="play" />Open it on YouTube</a> : (
           <>
             <Button type="button" variant="secondary" autoFocus disabled={state !== 'ready'} onClick={play}><Icon name="retry" />Again</Button>
             <Button type="button" variant="ghost" aria-pressed={slow} disabled={state !== 'ready'} onClick={() => { setSlow(!slow); play(); }}>{slow ? 'Normal speed' : 'Slower'}</Button>

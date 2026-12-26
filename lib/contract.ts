@@ -130,14 +130,16 @@ export interface StructureRow {
   cardId: string | null;
 }
 /** The YouTube video a text comes from. `title` is empty when YouTube didn't tell it; `cues` are its captions with their times, in seconds. */
-export const Video = z.object({
+export const YouTubeVideo = z.object({
   id: z.string().regex(/^[\w-]{11}$/),
   title: z.string().max(300),
   cues: z.array(z.object({ from: z.number().min(0), to: z.number().min(0), text: z.string().max(2000) })).max(20_000),
 });
+/** The same for an episode of the library, which can also be audio. */
+export const Video = YouTubeVideo.extend({ id: z.string().regex(/^[\w-]{11,40}$/), audio: z.url().optional() });
 export type Video = z.infer<typeof Video>;
-/** The part of a video where something is said. */
-export interface Moment { video: string; from: number; to: number }
+/** The part of a video, or of audio, where something is said. */
+export interface Moment { video: string; audio?: string; from: number; to: number }
 export interface TextRow {
   id: string;
   learning: Learning;
@@ -193,7 +195,7 @@ export type Chapter = z.infer<typeof Chapter>;
 export interface ChapterRow { id: string; storyId: string; number: number; data: Chapter; createdAt: number; readAt: number | null; /** Right answers of the last time, out of how many. */ score: { right: number; of: number } | null }
 export interface StoryRow { id: string; learning: Learning; native: Native; level: Cefr; title: string; genre: Genre; /** How many chapters it will have. */ total: number; chapters: ChapterRow[] }
 /** Where the library's episodes come from. */
-export const SOURCES = ['bbc', 'teded'] as const;
+export const SOURCES = ['bbc', 'teded', 'listening', 'slowgerman', 'immer', 'sprechen', 'escargot', 'coach', 'coachplus', 'principiante', 'onair'] as const;
 export type SourceId = (typeof SOURCES)[number];
 export const TOPICS = ['language', 'mind', 'health', 'food', 'nature', 'science', 'tech', 'money', 'people', 'history', 'arts', 'riddles'] as const;
 export type Topic = (typeof TOPICS)[number];
@@ -203,9 +205,15 @@ export const EpisodeQuiz = z.object({
   words: z.array(z.object({ term: z.string(), gloss: z.string(), native: z.string(), line: z.string() })),
 });
 export type EpisodeQuiz = z.infer<typeof EpisodeQuiz>;
-/** `id` is that of its video. `at` is the second the learner stopped at. */
+/** `id` is that of its video, or made from what its feed calls it. `at` is the second the learner stopped at. */
 export interface Episode {
   id: string; source: SourceId; title: string; name: string; speaker: string | null; topic: Topic | null; seconds: number; about: string; page: string | null;
+  /** Null for a video. */
+  audio: string | null;
+  /** Always one: of the video, of the episode, or drawn. */
+  image: string;
+  /** Where its text or its times are. */
+  script: string | null;
   /** What is said, a sentence a line. Null until it was fetched. A pasted transcript can be without times. */
   lines: Video['cues'] | null;
   quiz: EpisodeQuiz | null; at: number; openedAt: number | null; watchedAt: number | null; score: ChapterRow['score']; textId: string | null;
@@ -215,12 +223,12 @@ export interface Episode {
   stars: number[];
 }
 /** An episode among the others. `mine` counts the learner's words in it, and is null while its text was not read. */
-export type EpisodeCard = Pick<Episode, 'id' | 'source' | 'name' | 'speaker' | 'topic' | 'seconds' | 'at' | 'saved'> & { state: 'new' | 'started' | 'watched'; score: ChapterRow['score']; mine: number | null };
+export type EpisodeCard = Pick<Episode, 'id' | 'source' | 'name' | 'speaker' | 'topic' | 'seconds' | 'image' | 'at' | 'saved'> & { state: 'new' | 'started' | 'watched'; score: ChapterRow['score']; mine: number | null };
 export const SHOWN = ['all', 'new', 'watched', 'saved'] as const;
 export interface EpisodeFilter { source: SourceId | null; topic: Topic | null; show: (typeof SHOWN)[number]; q: string; from: number }
 export interface EpisodeList { total: number; episodes: EpisodeCard[] }
 /** What the library shows first. */
-export interface LibraryState { /** `getting` while the lists arrive for the first time. */ state: 'getting' | 'ready' | 'failed'; counts: Record<SourceId, number>; going: EpisodeCard[]; picks: (EpisodeCard & { why: string })[] }
+export interface LibraryState { /** `getting` while the lists arrive for the first time. */ state: 'getting' | 'ready' | 'failed'; /** The ones in the language being learned. */ sources: SourceId[]; total: number; /** Whether the titles are sorted into topics. */ topics: boolean; going: EpisodeCard[]; picks: (EpisodeCard & { why: string })[] }
 /** What the page of one episode follows. */
 export interface EpisodeState { episode: Omit<Episode, 'quiz'>; quiz: EpisodeQuiz | null; /** The learner's words in it. */ mine: StoryWord[]; text: 'getting' | 'ready' | 'refused'; writing: boolean; stopped: { reason: Reason; provider: ProviderId } | null }
 

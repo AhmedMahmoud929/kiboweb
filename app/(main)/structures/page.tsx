@@ -8,16 +8,18 @@ import { dayLabel } from '@/lib/client/format';
 import { markFrame } from '@/lib/core/frame';
 import { nextUp } from '@/lib/core/practice';
 import { picturesOf } from '@/lib/core/pictures';
+import { sourcesOf } from '@/lib/core/sources';
+import { videoIn } from '@/lib/structures';
 
 export const metadata: Metadata = { title: 'Structures' };
 
 export default function Page() {
   const { store } = app();
   const texts = store.structures.texts();
-  if (!texts.length) return <NewText recent={store.episodes.recent()} first />;
+  if (!texts.length) return <NewText recent={store.episodes.recent(sourcesOf(store.settings().learning))} first />;
   const all = store.structures.all();
   const [next] = nextUp(all.filter((s) => s.lesson));
-  const videoOf = (textId: string) => texts.find((t) => t.id === textId)?.video?.id ?? null;
+  const videoOf = (textId: string) => videoIn(texts.find((t) => t.id === textId)?.video ?? null);
   return (
     <>
       <Fresh />
@@ -27,7 +29,7 @@ export default function Page() {
         texts={texts.map((t) => {
           const rows = all.filter((s) => s.textId === t.id);
           return {
-            id: t.id, title: t.title, when: dayLabel(t.createdAt), video: t.video?.id ?? null, photo: rows.find((s) => s.lesson?.card.image)?.lesson?.card.image?.url ?? null,
+            id: t.id, title: t.title, when: dayLabel(t.createdAt), video: videoIn(t.video), photo: rows.find((s) => s.lesson?.card.image)?.lesson?.card.image?.url ?? null,
             state: t.status === 'ready' || t.status === 'failed' ? t.status : 'busy', owned: rows.filter((s) => s.right >= OWNED).length, total: rows.length,
           };
         })} />

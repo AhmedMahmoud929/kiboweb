@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Slider } from '@/components/ui/slider';
 import { Textarea } from '@/components/ui/textarea';
 import { api, messageOf } from '@/lib/client/api';
 import { flush } from '@/lib/client/clock';
@@ -12,18 +13,19 @@ import { hush } from '@/lib/client/voice';
 import { watchLink } from '@/lib/client/youtube';
 import type { EpisodeQuiz, EpisodeState, ProviderId } from '@/lib/contract';
 import { askedAs } from '@/lib/core/episodes';
-import type { Native } from '@/lib/languages';
+import type { Learning, Native } from '@/lib/languages';
 import { problemOf } from '@/lib/providers';
 import { WATCHING_COOKIE, type Watching } from '@/lib/core/watching';
-import { photoOf } from '@/lib/core/pictures';
+import { portionsOf, type Portion } from '@/lib/core/shows';
+import { SOURCE_INFO } from '@/lib/core/sources';
 import { Gap, Hear, Key, Own, Segmented, Trouble } from '../common';
 import { Icon } from '../icon';
 import { useShell } from '../shell';
 import { MissedList, Questions, type Missed } from '../stories/questions';
 import { Lines } from './lines';
 import { One } from './one';
-import { usePlayer } from './use-player';
-import { SOURCE_NAMES, TOPIC_NAMES } from './words';
+import { usePlayer, type VideoPlayer } from './use-player';
+import { clockTime, TOPIC_NAMES } from './words';
 
 const POLL_MS = 1500;
 const SAVE_MS = 15_000;
@@ -32,11 +34,13 @@ const NEARLY = 0.92;
 const SLOW = 0.75;
 /** Going back this soon after a sentence began means the one before it. */
 const JUST = 1.5;
+/** Seconds moved at once where nothing tells when a sentence begins. */
+const JUMP = 10;
 
 /** One episode: watch it with its text, answer a few questions, then take its words and structures along. */
 export function EpisodePage({ initial, watching, provider }: { initial: EpisodeState; watching: Watching; provider: ProviderId }) {
   const router = useRouter();
-  const { toast, learning, native } = useShell();
+  const { toast, native } = useShell();
   const [state, setState] = useState(initial);
   const [mode, setMode] = useState<'watch' | 'wait' | 'ask' | 'end'>('watch');
   const [score, setScore] = useState(initial.episode.score);
@@ -49,7 +53,8 @@ export function EpisodePage({ initial, watching, provider }: { initial: EpisodeS
     document.cookie = `${WATCHING_COOKIE}=${encodeURIComponent(JSON.stringify(next))}; path=/; max-age=31536000; samesite=lax`;
   };
   const { episode, quiz, mine, text, writing, stopped } = state;
-  const { id, lines, seconds } = episode;
+  const { id, lines, seconds, audio, source } = episode;
+  const { learning, rough } = SOURCE_INFO[source];
   const path = `library/${id}`;
   const watched = useRef(episode.watchedAt !== null);
   const [first] = useState(episode.at < seconds * NEARLY ? episode.at : 0);
@@ -58,7 +63,7 @@ export function EpisodePage({ initial, watching, provider }: { initial: EpisodeS
   const setWatched = useCallback(() => { if (watched.current) return; watched.current = true; act({ do: 'watched' }).catch(() => { watched.current = false; }); }, [act]);
   const [ended, setEnded] = useState(false);
   const [missed, setMissed] = useState<Missed[]>([]);
-  const player = usePlayer(id, first, ways.pace, () => { setWatched(); setEnded(true); });
+  const player = usePlayer(id, first, ways.pace, () => { setWatched(); setEnded(true); }, { audio });
   const { box, state: video, playing, time, play, pause, seek, free } = player;
 
   const busy = text === 'getting' || writing;
@@ -82,7 +87,7 @@ export function EpisodePage({ initial, watching, provider }: { initial: EpisodeS
     return () => { clearInterval(timer); save(); };
   }, [playing, act]);
 
-  useEffect(() => { if (playing) setEnded(false); }, [playing]);
+  useEffect(() => { if (playing) { setEnded(false); setRest(null); } }, [playing]);
   /** Stops for a word or a translation, and goes on once it is closed. */
   const held = useRef<ReturnType<typeof setInterval> | null>(null);
   const hold = () => {
@@ -111,16 +116,31 @@ export function EpisodePage({ initial, watching, provider }: { initial: EpisodeS
 
   const timed = lines?.some((l) => l.to > 0) ?? false;
   const now = useMemo(() => (timed && lines && video !== 'poster' ? lines.findLastIndex((l) => l.from <= time + 0.15) : -1), [timed, lines, time, video]);
+  const parts = useMemo(() => portionsOf(seconds, lines), [seconds, lines]);
+  /** The part of a long episode that was just heard to its end: a good place to rest. Without times, it would stop in the middle of a sentence. */
+  const [rest, setRest] = useState<number | null>(null);
+  const before = useRef(first);
+  useEffect(() => {
+    const at = parts.findIndex((p) => before.current < p.to && time >= p.to);
+    const passed = time - before.current < 1;
+    before.current = time;
+    if (!timed || !playing || !passed || at < 0 || at === parts.length - 1 || ways.view === 'one') return;
+    pause();
+    setRest(at);
+  }, [time, timed, playing, parts, ways.view, pause]);
   const terms = useMemo(() => mine.map((w) => w.term), [mine]);
-  const chapter = useMemo(() => (quiz && lines ? askedAs(episode.name, lines, quiz, mine) : null), [quiz, lines, mine, episode.name]);
+  const chapter = useMemo(() => (quiz && lines ? askedAs(episode.name, lines, quiz, mine, learning) : null), [quiz, lines, mine, episode.name, learning]);
 
   const leave = () => { pause(); hush(); flush(); router.push('/library'); router.refresh(); };
   const step = (by: -1 | 0 | 1) => {
-    if (!lines || !timed || video !== 'ready') return;
+    if (video !== 'ready') return;
+    if (audio !== null && !timed) return seek(Math.max(0, Math.min(seconds - 1, time + (by || -1) * JUMP)));
+    if (!lines || !timed) return;
     const back = by === -1 && time - (lines[now]?.from ?? 0) > JUST ? 0 : by;
     const line = lines[Math.max(0, Math.min(lines.length - 1, now + back))];
     if (line) seek(line.from);
   };
+  const back = audio !== null && !timed ? `${JUMP} seconds back` : 'Sentence back';
   const toggle = () => (playing ? pause() : play());
   const slow = ways.pace < 1;
   const changePace = () => change({ pace: slow ? 1 : SLOW });
@@ -151,8 +171,8 @@ export function EpisodePage({ initial, watching, provider }: { initial: EpisodeS
   useKeys(mode === 'watch' ? (one ? common : { ...common, Escape: leave, Space: toggle, ArrowLeft: () => step(-1), ArrowRight: () => step(1), KeyR: () => step(0), KeyS: changePace }) : mode === 'wait' ? { Escape: () => setMode('watch') } : {});
 
   if (mode === 'ask' && chapter && lines)
-    return <Questions path={`${path}/check`} chapter={chapter} story={{ learning, native }} noun="episode" look={<Lines lines={lines} terms={terms} now={-1} onPlay={null} />} provider={provider} onBack={() => setMode('watch')} onDone={done} />;
-  if (mode === 'end' && quiz) return <End episode={episode} quiz={quiz} score={score} missed={missed} native={native} onBack={() => setMode('watch')} onStructures={structures} onLeave={leave} />;
+    return <Questions path={`${path}/check`} chapter={chapter} story={{ learning, native }} noun="episode" look={<Lines lines={lines} learning={learning} terms={terms} now={-1} onPlay={null} />} provider={provider} onBack={() => setMode('watch')} onDone={done} />;
+  if (mode === 'end' && quiz) return <End episode={episode} learning={learning} quiz={quiz} score={score} missed={missed} native={native} onBack={() => setMode('watch')} onStructures={structures} onLeave={leave} />;
   const problem = stopped && problemOf(stopped.reason, stopped.provider);
   if (mode === 'wait')
     return (
@@ -174,12 +194,14 @@ export function EpisodePage({ initial, watching, provider }: { initial: EpisodeS
       </header>
       <main className={one ? 'one' : hidden ? 'alone-in' : undefined}>
         <div className="film">
-          <div className="screen">
+          {audio !== null ? (
+            <Sound episode={episode} player={player} parts={parts} rest={rest} ended={ended} first={first} canAsk={lines !== null} onToggle={toggle} onQuestions={questions} />
+          ) : <div className="screen">
             <div ref={box} hidden={video === 'failed'} />
             {video === 'poster' && (
               <button type="button" className="poster" onClick={play} aria-label={first ? 'Go on watching' : 'Play the episode'}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={photoOf(id)} alt="" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} /><span><Icon name="play" /></span>
+                <img src={episode.image} alt="" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} /><span><Icon name="play" /></span>
               </button>
             )}
             {ended && (
@@ -189,16 +211,17 @@ export function EpisodePage({ initial, watching, provider }: { initial: EpisodeS
               </div>
             )}
             {video === 'failed' && <div className="no-film"><p>This video can’t be played here. YouTube can’t be reached, or its owner doesn’t allow it.</p><a className={buttonVariants({ variant: 'secondary' })} href={watchLink(id, time)} target="_blank" rel="noreferrer"><Icon name="play" />Open it on YouTube</a></div>}
-          </div>
-          {one ? <One id={id} lines={lines} terms={terms} player={player} ways={ways} onWays={change} hidden={hidden} stars={stars} onStar={star} onQuestions={questions} onHold={hold} onLeave={leave} /> : <div className="keys">
+          </div>}
+          {one ? <One id={id} learning={learning} lines={lines} terms={terms} player={player} ways={ways} onWays={change} hidden={hidden} stars={stars} onStar={star} onQuestions={questions} onHold={hold} onLeave={leave} /> : <div className="keys">
             <Button type="button" variant="secondary" disabled={video === 'loading' || video === 'failed'} onClick={toggle}><Icon name={playing ? 'pause' : 'play'} />{playing ? 'Pause' : 'Play'}<Key>Space</Key></Button>
-            <Button type="button" variant="ghost" disabled={!timed || video !== 'ready'} aria-label="Sentence back" onClick={() => step(-1)}><Icon name="left" /><span className="t">Sentence back</span><Key>←</Key></Button>
+            <Button type="button" variant="ghost" disabled={(!timed && audio === null) || video !== 'ready'} aria-label={back} onClick={() => step(-1)}><Icon name="left" /><span className="t">{back}</span><Key>←</Key></Button>
             <Button type="button" variant="ghost" disabled={video !== 'ready'} aria-pressed={slow} onClick={changePace}>{slow ? 'Normal speed' : 'Slower'}<Key>S</Key></Button>
           </div>}
-          <h1 lang="en">{episode.name}</h1>
-          <p className="sm muted mt-1">{[SOURCE_NAMES[episode.source], episode.topic && TOPIC_NAMES[episode.topic], episode.speaker && `By ${episode.speaker}`, quiz && `${quiz.level} level`].filter(Boolean).join(', ')}</p>
-          {episode.about && <p className="mt-3 about-it" lang="en">{episode.about}</p>}
-          {mine.length > 0 && <p className="mt-3 sm"><b className="font-medium">{count(mine.length, 'word')} you’re learning</b> <span className="muted">{mine.length === 1 ? 'is' : 'are'} said in it: <span lang="en">{mine.slice(0, 8).map((w) => w.term).join(', ')}</span></span></p>}
+          <h1 lang={learning}>{episode.name}</h1>
+          <p className="sm muted mt-1">{[SOURCE_INFO[source].name, episode.topic && TOPIC_NAMES[episode.topic], episode.speaker && `By ${episode.speaker}`, quiz && `${quiz.level} level`].filter(Boolean).join(', ')}</p>
+          {episode.about && <p className="mt-3 about-it" lang={learning}>{episode.about}</p>}
+          {audio !== null && lines && (rough || !timed) && <p className="mt-3 sm muted">{rough ? 'This text was written by a machine, so some words can be wrong.' : 'This text comes without times, so it doesn’t follow the voice.'}</p>}
+          {mine.length > 0 && <p className="mt-3 sm"><b className="font-medium">{count(mine.length, 'word')} you’re learning</b> <span className="muted">{mine.length === 1 ? 'is' : 'are'} said in it: <span lang={learning}>{mine.slice(0, 8).map((w) => w.term).join(', ')}</span></span></p>}
           <div className="acts">
             <Button type="button" variant={ended ? 'secondary' : 'default'} size="lg" disabled={!lines} onClick={questions}>{score ? 'Answer the questions again' : 'Answer the questions'}</Button>
             <Button type="button" variant="secondary" size="lg" disabled={!lines} onClick={structures}><Icon name="blocks" />{episode.textId ? 'Its structures' : 'Find its structures'}</Button>
@@ -206,9 +229,9 @@ export function EpisodePage({ initial, watching, provider }: { initial: EpisodeS
         </div>
         {!hidden && !one && (
           <section className="said-in" aria-label="What is said">
-            {lines ? <Lines lines={lines} terms={terms} now={now} onPlay={timed && video !== 'failed' ? seek : null} onWord={hold} />
+            {lines ? <Lines lines={lines} learning={learning} parts={parts} terms={terms} now={now} onPlay={timed && video !== 'failed' ? seek : null} onWord={hold} />
               : text === 'getting' ? <div role="status" className="waiting-for"><span className="sr">Getting the text</span>{[90, 70, 85, 60, 80, 75].map((w, i) => <Gap key={i} w={`${w}%`} h={20} mt={i ? 22 : 0} />)}</div>
-              : <Paste id={id} page={episode.page} onAgain={() => act({ do: 'again' }).then(setState, () => {})} onText={(next) => setState(next)} />}
+              : <Paste id={id} learning={learning} sound={audio !== null} page={episode.page} onAgain={() => act({ do: 'again' }).then(setState, () => {})} onText={(next) => setState(next)} />}
           </section>
         )}
       </main>
@@ -216,16 +239,55 @@ export function EpisodePage({ initial, watching, provider }: { initial: EpisodeS
   );
 }
 
+/** An episode that is only heard: its picture, where it is, and its parts when it is long. */
+function Sound({ episode: { image, seconds, name }, player: { state, playing, time, seek }, parts, rest, ended, first, canAsk, onToggle, onQuestions }: {
+  episode: EpisodeState['episode']; player: VideoPlayer; parts: Portion[]; /** The part that has just ended. */ rest: number | null; ended: boolean; first: number; canAsk: boolean; onToggle: () => void; onQuestions: () => void;
+}) {
+  /** Where the learner is dragging to. */
+  const [drag, setDrag] = useState<number | null>(null);
+  const at = drag ?? time;
+  const part = parts.findLastIndex((p) => p.from <= at + 0.15);
+  const next = rest === null ? undefined : parts[rest + 1];
+  if (ended || next)
+    return (
+      <div className="screen sound over" role="status">
+        <h2>{next ? `Part ${(rest ?? 0) + 1} of ${parts.length} done` : 'You heard it all. What did you catch?'}</h2>
+        <div className="acts">
+          <Button type="button" variant="secondary" size="lg" onClick={() => seek(next ? parts[rest ?? 0]?.from ?? 0 : 0)}><Icon name="retry" />Hear it again</Button>
+          {next ? <Button type="button" size="lg" autoFocus onClick={() => seek(next.from)}>Go on with part {(rest ?? 0) + 2}</Button> : <Button type="button" size="lg" disabled={!canAsk} onClick={onQuestions}>Answer the questions</Button>}
+        </div>
+      </div>
+    );
+  return (
+    <div className="screen sound">
+      <button type="button" className="poster" onClick={onToggle} disabled={state === 'loading' || state === 'failed'} aria-label={playing ? 'Pause' : first && state === 'poster' ? 'Go on listening' : 'Play the episode'}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={image} alt="" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} /><span>{state === 'loading' ? <span className="spin" /> : <Icon name={playing ? 'pause' : 'play'} />}</span>
+      </button>
+      <div className="where">
+        {state === 'failed' ? <p role="status">This episode can’t be played now. Check your connection, then open it again.</p> : (
+          <>
+            <Slider aria-label={`Place in ${name}`} aria-valuetext={`${clockTime(at)} of ${clockTime(seconds)}`} value={[Math.min(at, seconds)]} max={seconds} step={1} disabled={state === 'loading'}
+              onValueChange={([to]) => setDrag(to ?? 0)} onValueCommit={([to]) => { setDrag(null); seek(to ?? 0); }} />
+            <p className="sm muted num"><span>{clockTime(at)}</span><span>{clockTime(seconds)}</span></p>
+          </>
+        )}
+        {parts.length > 0 && state !== 'failed' && <Segmented label="Parts" className="parts" value={part} options={parts.map((_, i) => ({ value: i, label: i === part ? `Part ${i + 1}` : i + 1 }))} onChange={(i) => seek(parts[i]?.from ?? 0)} />}
+      </div>
+    </div>
+  );
+}
+
 /** When no source gave the text, the learner can bring it. */
-function Paste({ id, page, onAgain, onText }: { id: string; page: string | null; onAgain: () => void; onText: (state: EpisodeState) => void }) {
+function Paste({ id, learning, sound, page, onAgain, onText }: { id: string; learning: Learning; sound: boolean; page: string | null; onAgain: () => void; onText: (state: EpisodeState) => void }) {
   const [typed, setTyped] = useState('');
   const [error, setError] = useState('');
   const use = () => void api<EpisodeState>('POST', `library/${id}`, { do: 'paste', text: typed }).then(onText, (e: unknown) => setError(messageOf(e)));
   return (
     <div className="bring">
       <h2>The text didn’t arrive</h2>
-      <p className="sm muted">You can still watch. To read along, {page && <><a href={page} target="_blank" rel="noreferrer">open the episode’s page</a> and copy its transcript, or </>}<a href={watchLink(id)} target="_blank" rel="noreferrer">open it on YouTube</a>, choose Show transcript in the description and copy it here.</p>
-      <Textarea aria-label="Transcript" lang="en" dir="ltr" spellCheck={false} rows={8} placeholder="Paste the transcript here" value={typed} onChange={(e) => { setTyped(e.target.value); setError(''); }} />
+      {sound ? <p className="sm muted">You can still listen. {page ? <>To read along, <a href={page} target="_blank" rel="noreferrer">open the episode’s page</a>, and if it has the text, copy it here.</> : 'If you have the text, paste it here.'}</p> : <p className="sm muted">You can still watch. To read along, {page && <><a href={page} target="_blank" rel="noreferrer">open the episode’s page</a> and copy its transcript, or </>}<a href={watchLink(id)} target="_blank" rel="noreferrer">open it on YouTube</a>, choose Show transcript in the description and copy it here.</p>}
+      <Textarea aria-label="Transcript" lang={learning} dir="ltr" spellCheck={false} rows={8} placeholder="Paste the transcript here" value={typed} onChange={(e) => { setTyped(e.target.value); setError(''); }} />
       {error && <p className="sm err" role="alert">{error}</p>}
       <div className="flex flex-wrap gap-2"><Button type="button" disabled={!typed.trim()} onClick={use}>Use this text</Button><Button type="button" variant="ghost" onClick={onAgain}><Icon name="retry" />Try to get it again</Button></div>
     </div>
@@ -233,7 +295,7 @@ function Paste({ id, page, onAgain, onText }: { id: string; page: string | null;
 }
 
 /** What stays from an episode: how it went, its words, and its structures. */
-function End({ episode, quiz, score, missed, native, onBack, onStructures, onLeave }: { episode: EpisodeState['episode']; quiz: EpisodeQuiz; score: EpisodeState['episode']['score']; missed: Missed[]; native: Native; onBack: () => void; onStructures: () => void; onLeave: () => void }) {
+function End({ episode, learning, quiz, score, missed, native, onBack, onStructures, onLeave }: { episode: EpisodeState['episode']; learning: Learning; quiz: EpisodeQuiz; score: EpisodeState['episode']['score']; missed: Missed[]; native: Native; onBack: () => void; onStructures: () => void; onLeave: () => void }) {
   const { toast, refreshBatch } = useShell();
   const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
   const add = async (words: EpisodeQuiz['words']) => {
@@ -250,14 +312,14 @@ function End({ episode, quiz, score, missed, native, onBack, onStructures, onLea
   return (
     <main className="fin nofoot told">
       <h1>{score ? `${score.right} of ${score.of} right` : 'Episode done'}</h1>
-      <p className="muted mt-2" lang="en">{episode.name}</p>
-      <MissedList missed={missed} story={{ learning: 'en', native }} />
+      <p className="muted mt-2" lang={learning}>{episode.name}</p>
+      <MissedList missed={missed} story={{ learning, native }} />
       <section className="met take">
         <div className="t"><h2>Words worth keeping</h2>{left.length > 1 && <Button type="button" variant="ghost" onClick={() => void add(left)}><Icon name="plus" />Add all</Button>}</div>
         <ul>
           {quiz.words.map((w) => (
             <li key={w.term}>
-              <div><b lang="en">{w.term}</b><Hear text={w.term} label={`Hear ${w.term}`} learning="en" /><Own native={native} className="muted">{w.native}</Own></div>
+              <div><b lang={learning}>{w.term}</b><Hear text={w.term} label={`Hear ${w.term}`} learning={learning} /><Own native={native} className="muted">{w.native}</Own></div>
               {added.has(w.term) ? <span className="standing on"><Icon name="check" />Added</span> : <Button type="button" variant="secondary" aria-label={`Add ${w.term}`} onClick={() => void add([w])}><Icon name="plus" />Add</Button>}
             </li>
           ))}

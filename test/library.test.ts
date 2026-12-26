@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { linesOfText, marked, matchFeed, metIn, nameOf, readPage, readPlaylist, tedNames, topicOf, type FeedItem } from '../lib/core/episodes';
+import { portionsOf, readScript, readShow, readable, withTimes } from '../lib/core/shows';
+import { sourcesOf } from '../lib/core/sources';
 import { translate } from '../lib/core/lookup';
 import { writeQuiz } from '../lib/core/quiz';
 import { createLibrary } from '../lib/library';
@@ -25,8 +27,8 @@ test('an episode finds its own description, and another one gets none', () => {
 
 test('the words of the learner are found in what is said, and marked', () => {
   const words = [{ term: 'postpone' }, { term: 'hinder' }];
-  assert.deepEqual(metIn('They postponed it.', words), [{ term: 'postpone' }]);
-  assert.equal(marked('They postponed it.', ['postpone']), 'They *postponed* it.');
+  assert.deepEqual(metIn('They postponed it.', words, 'en'), [{ term: 'postpone' }]);
+  assert.equal(marked('They postponed it.', ['postpone'], 'en'), 'They *postponed* it.');
   assert.equal(linesOfText(LINES.join('\n')).length, LINES.length);
   assert.equal(typeof readPage('<html><body><p>no transcript</p></body></html>'), 'string');
   assert.deepEqual(readPlaylist({}, 'bbc'), { videos: [], next: [] });
@@ -71,4 +73,65 @@ test('a translation in the wrong language is asked for again', async () => {
   const w = fake({ translate: [{ translation: 'They had to delay it.' }, { translation: 'اضطروا يأجلوه.' }] });
   assert.equal(await translate(w.ai, { learning: 'en', native: 'arz' }, 'B1', 'They had to postpone it.'), 'اضطروا يأجلوه.');
   assert.equal(w.calls.length, 2);
+});
+
+const feed = (items: string) => `<rss><channel><title>A show</title>${items}</channel></rss>`;
+const item = (n: number, inside = '') => `<item><title><![CDATA[E${n} El caf\u00e9 - Espa\u00f1ol Intermedio]]></title><guid>key-${n}</guid><link>https://example.com/${n}?from=feed</link><itunes:duration>00:20:00</itunes:duration><enclosure url="https://example.com/${n}.mp3" type="audio/mpeg"/>${inside}</item>`;
+const script = '<podcast:transcript url="https://example.com/t.html" type="text/html"/><podcast:transcript url="https://example.com/t.vtt" type="text/vtt"/>';
+
+test('a feed becomes episodes, with the best of its texts', () => {
+  const [one, two] = readShow(feed(item(1, script) + item(2) + '<item><title>No sound</title></item>'), 'coach');
+  assert.deepEqual([one?.key, one?.seconds, one?.audio, one?.page, one?.script], ['key-1', 1200, 'https://example.com/1.mp3', 'https://example.com/1', 'https://example.com/t.vtt']);
+  assert.equal(two?.script, null);
+  const names = [['coach', 'E7 El caf\u00e9 - Espa\u00f1ol Intermedio', 'El caf\u00e9'], ['slowgerman', 'Der Zug \u2013 SG #210', 'Der Zug'], ['immer', '12: Der Zug | Learn German Listening Practice', 'Der Zug'], ['listening', 'English Listening - Trains', 'Trains'], ['onair', 'Il treno \ud83d\ude82 - Ep. 2 (stagione 12)', 'Il treno']] as const;
+  for (const [source, title, name] of names) assert.equal(nameOf({ source, title }).name, name);
+});
+
+test('texts of podcasts become sentences', () => {
+  assert.deepEqual(readable('Am 3. Oktober ist frei. \u201eGut\u201c, sagt sie. \u00bfY t\u00fa?').map((l) => l.text), ['Am 3. Oktober ist frei.', '\u201eGut\u201c, sagt sie.', '\u00bfY t\u00fa?']);
+  const vtt = readScript('WEBVTT\n\n00:00:01.000 --> 00:00:05.000\nSpeaker 0: Hola a todos. Hoy hablamos.\n\n00:00:05.000 --> 00:00:07.000\nSpeaker 1: Muy bien.\n\n00:00:07.000 --> 00:00:08.000\nVamos.\n');
+  assert.deepEqual(vtt.map((l) => l.text), ['Hola a todos.', 'Hoy hablamos.', 'Muy bien.', 'Vamos.']);
+  assert.ok((vtt[0]?.to ?? 0) > 1 && vtt[0]?.to === vtt[1]?.from && Math.round(vtt[1]?.to ?? 0) === 5);
+  const said = (who: string, text: string) => `<cite>${who}</cite><p>${text}</p>\n`;
+  const page = readScript(['Ciao!', 'Come va?', 'Bene.'].map((t) => said('Anna', t)).join('').replaceAll('</cite>', '</cite>\n'));
+  assert.equal(page[0]?.text, 'Anna: Ciao!');
+});
+
+test('a written text takes the times of what a machine heard, unless it is another one', () => {
+  const written = readable('Der Zug f\u00e4hrt um acht Uhr ab. Wir warten am Bahnsteig. Dann steigen wir ein.');
+  const heard = [{ from: 1, to: 4, text: 'der zug fehrt um acht uhr ab' }, { from: 4, to: 6, text: 'wir warten am bahnsteig' }, { from: 7, to: 9, text: 'dann steigen wir ein' }];
+  const timed = withTimes(written, heard);
+  assert.deepEqual(timed?.map((l) => [l.from, Math.round(l.to)]), [[1, 4], [4, 6], [7, 9]]);
+  assert.equal(withTimes(written, [{ from: 0, to: 9, text: 'etwas ganz anderes wird hier heute erz\u00e4hlt' }]), null);
+});
+
+test('only long episodes have parts, and each begins with a sentence', () => {
+  const lines = Array.from({ length: 240 }, (_, i) => ({ from: i * 5, to: i * 5 + 4, text: 'One sentence.' }));
+  assert.deepEqual(portionsOf(600, lines), []);
+  const parts = portionsOf(1200, lines);
+  assert.equal(parts.length, 3);
+  assert.deepEqual(parts.map((p) => p.from), parts.map((p) => lines[p.line]?.from));
+  assert.equal(parts.at(-1)?.to, 1200);
+  assert.equal(portionsOf(1200, lines.map((l) => ({ ...l, from: 0, to: 0 }))).length, 3);
+});
+
+test('each language has its own sources, and a podcast is added once with its sound', async () => {
+  const store = openStore(':memory:');
+  store.saveSettings({ learning: 'es' });
+  const get = (async (url: string | URL | Request) => String(url).endsWith('.rss') ? new Response(feed(item(2, script) + item(1, script) + item(3))) : new Response('')) as typeof fetch;
+  const library = createLibrary(store, () => fake({}).deps, { get, pause: 0 });
+  library.open();
+  await library.settled();
+  const state = library.state();
+  assert.deepEqual([state.state, state.sources, state.topics], ['ready', sourcesOf('es'), false]);
+  const { episodes } = library.find({ source: 'coach', topic: null, show: 'all', q: '', from: 0 });
+  assert.equal(episodes.length, 2, 'one without a text is left out');
+  const id = episodes[0]?.id ?? '';
+  assert.match(id, /^coach-[\w-]+$/);
+  assert.equal(store.episodes.get(id).audio, 'https://example.com/2.mp3');
+  store.episodes.setLines(id, [{ from: 1, to: 2, text: 'Hola.' }]);
+  const text = library.toStructures(id);
+  assert.equal(store.structures.text(text).video?.audio, 'https://example.com/2.mp3');
+  store.saveSettings({ learning: 'en' });
+  assert.equal(library.state().total, 0);
 });

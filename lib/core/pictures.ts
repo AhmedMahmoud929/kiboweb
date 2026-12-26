@@ -1,7 +1,19 @@
-import type { Lesson } from '../contract';
+import type { Episode, Lesson, Topic } from '../contract';
 import { draw } from './drawing';
+import { SOURCE_INFO } from './sources';
 
 export const photoOf = (video: string) => `https://i.ytimg.com/vi/${video}/hqdefault.jpg`;
+/** The picture of an episode: the one it brings, that of its video, or one drawn for it. */
+export function coverOf({ id, source, name, topic, audio, image }: Pick<Episode, 'id' | 'source' | 'name' | 'topic' | 'audio'> & { image: string | null }): string {
+  if (image) return image;
+  if (audio === null) return photoOf(id);
+  const { symbols } = SOURCE_INFO[source];
+  const sum = [...name].reduce((n, c) => n + (c.codePointAt(0) ?? 0), 0);
+  return `data:image/svg+xml,${encodeURIComponent(draw(name, [topic ? TOPIC_SYMBOLS[topic] : symbols[sum % symbols.length] ?? '', '🎧']))}`;
+}
+const TOPIC_SYMBOLS: Record<Topic, string> = {
+  language: '💬', mind: '🧠', health: '🩺', food: '🍲', nature: '🌿', science: '🔬', tech: '💻', money: '💼', people: '👥', history: '🏛️', arts: '🎨', riddles: '🧩',
+};
 /** The large one, which not every video has, and a small one of the same shape. */
 export const stillsOf = (video: string) => ['maxresdefault', 'mqdefault'].map((size) => `https://i.ytimg.com/vi/${video}/${size}.jpg`);
 

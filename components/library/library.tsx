@@ -10,27 +10,30 @@ import { api, messageOf } from '@/lib/client/api';
 import { count } from '@/lib/client/format';
 import { videoId } from '@/lib/core/cues';
 import { SHOWN, TOPICS, type EpisodeCard, type EpisodeFilter, type EpisodeList, type LibraryState, type SourceId, type Topic } from '@/lib/contract';
-import { photoOf } from '@/lib/core/pictures';
+import { SOURCE_INFO } from '@/lib/core/sources';
 import { Bar, Gap, Segmented } from '../common';
 import { Icon } from '../icon';
 import { useShell } from '../shell';
-import { clockTime, SOURCE_NAMES, TOPIC_ICONS, TOPIC_NAMES } from './words';
+import { clockTime, TOPIC_ICONS, TOPIC_NAMES } from './words';
 
 const POLL_MS = 1500;
 const TYPING_MS = 250;
+/** More sources than this don't fit beside the search. */
+const MOST_SIDE = 2;
 /** The choice stays while the learner opens an episode and comes back. */
 let kept: Omit<EpisodeFilter, 'from'> = { source: null, topic: null, show: 'all', q: '' };
-const SHOW_NAMES: Record<EpisodeFilter['show'], string> = { all: 'Watched or not', new: 'Not watched', watched: 'Watched', saved: 'Saved' };
+const SHOW_NAMES: Record<EpisodeFilter['show'], string> = { all: 'Finished or not', new: 'Not finished', watched: 'Finished', saved: 'Saved' };
 
 export function Library({ initial, first }: { initial: LibraryState; first: EpisodeList }) {
   const [state, setState] = useState(initial);
-  const [filter, setFilter] = useState(kept);
-  const [list, setList] = useState<EpisodeList | null>(kept.source || kept.topic || kept.q || kept.show !== 'all' ? null : first);
+  const { sources, topics, total } = state;
+  // What was chosen in another language is not here.
+  const [filter, setFilter] = useState(() => ({ ...kept, source: kept.source && sources.includes(kept.source) ? kept.source : null, topic: topics ? kept.topic : null }));
+  const [list, setList] = useState<EpisodeList | null>(filter.source || filter.topic || filter.q || filter.show !== 'all' ? null : first);
   const [failed, setFailed] = useState(false);
   const [more, setMore] = useState(false);
   const asked = useRef(0);
   const { source, topic, show, q } = filter;
-  const total = state.counts.bbc + state.counts.teded;
   const getting = state.state === 'getting';
 
   useEffect(() => {
@@ -55,6 +58,7 @@ export function Library({ initial, first }: { initial: LibraryState; first: Epis
     setMore(false);
   };
   const again = () => void api<LibraryState>('POST', 'library', { do: 'again' }).then(setState, () => {});
+  const setSource = (s: SourceId | 'all') => setFilter({ ...filter, source: s === 'all' ? null : s });
   const plain = !source && !topic && !q && show === 'all';
   const link = videoId(q);
   // What is shown above is not shown twice.
@@ -64,15 +68,15 @@ export function Library({ initial, first }: { initial: LibraryState; first: Epis
     return (
       <main className="wrap">
         <h1>Library</h1>
-        <div className="empty"><h2>The episodes didn’t arrive</h2><p className="muted">The lists come from YouTube. Check your connection and try again.</p><Button type="button" onClick={again}><Icon name="retry" />Try again</Button></div>
+        <div className="empty"><h2>The episodes didn’t arrive</h2><p className="muted">The lists come from the internet. Check your connection and try again.</p><Button type="button" onClick={again}><Icon name="retry" />Try again</Button></div>
       </main>
     );
   return (
     <main className="wrap library">
-      <div className="head"><div><h1>Library</h1><p className="sm muted mt-1 num" role="status">{getting ? `Getting the episodes, ${total.toLocaleString('en')} so far` : `${total.toLocaleString('en')} episodes to watch and read along`}</p></div></div>
+      <div className="head"><div><h1>Library</h1><p className="sm muted mt-1 num" role="status">{getting ? `Getting the episodes, ${total.toLocaleString('en')} so far` : `${total.toLocaleString('en')} episodes to follow with their text`}</p></div></div>
       {plain && state.going.length > 0 && (
         <section>
-          <h2>Keep watching</h2>
+          <h2>Go on with</h2>
           <ul className="going">{state.going.map((e) => <li key={e.id}><Going episode={e} /></li>)}</ul>
         </section>
       )}
@@ -85,21 +89,26 @@ export function Library({ initial, first }: { initial: LibraryState; first: Epis
       <section>
         <h2 className={plain && state.picks.length ? undefined : 'sr'}>All episodes</h2>
         <div className="tools">
-          <Segmented<SourceId | 'all'> label="Source" value={source ?? 'all'} options={[{ value: 'all', label: 'All' }, { value: 'bbc', label: SOURCE_NAMES.bbc }, { value: 'teded', label: SOURCE_NAMES.teded }]} onChange={(s) => setFilter({ ...filter, source: s === 'all' ? null : s })} />
+          {sources.length > MOST_SIDE ? (
+            <Select value={source ?? 'all'} onValueChange={(s) => setSource(s as SourceId | 'all')}>
+              <SelectTrigger aria-label="Source"><SelectValue>{source ? SOURCE_INFO[source].name : 'All sources'}</SelectValue></SelectTrigger>
+              <SelectContent><SelectItem value="all">All sources</SelectItem>{sources.map((s) => <SelectItem key={s} value={s}>{SOURCE_INFO[s].name}</SelectItem>)}</SelectContent>
+            </Select>
+          ) : sources.length > 1 && <Segmented<SourceId | 'all'> label="Source" value={source ?? 'all'} options={[{ value: 'all', label: 'All' }, ...sources.map((s) => ({ value: s, label: SOURCE_INFO[s].name }))]} onChange={setSource} />}
           <div className="srch"><Icon name="search" /><label className="sr" htmlFor="episodes">Search episodes</label><Input id="episodes" type="search" placeholder="Search titles" value={q} maxLength={100} onChange={(e) => setFilter({ ...filter, q: e.target.value })} /></div>
           <Select value={show} onValueChange={(s) => setFilter({ ...filter, show: s as EpisodeFilter['show'] })}>
             <SelectTrigger aria-label="Which episodes"><SelectValue>{SHOW_NAMES[show]}</SelectValue></SelectTrigger>
             <SelectContent>{SHOWN.map((s) => <SelectItem key={s} value={s}>{SHOW_NAMES[s]}</SelectItem>)}</SelectContent>
           </Select>
         </div>
-        <ToggleGroup type="single" className="chips" aria-label="Topic" value={topic ?? ''} onValueChange={(t) => setFilter({ ...filter, topic: (t || null) as Topic | null })}>
+        {topics && <ToggleGroup type="single" className="chips" aria-label="Topic" value={topic ?? ''} onValueChange={(t) => setFilter({ ...filter, topic: (t || null) as Topic | null })}>
           {TOPICS.map((t) => <ToggleGroupItem key={t} value={t}><Icon name={TOPIC_ICONS[t]} />{TOPIC_NAMES[t]}</ToggleGroupItem>)}
-        </ToggleGroup>
+        </ToggleGroup>}
         {failed ? <p className="muted" role="status">The list didn’t load. Check that KiboWeb is still running.</p>
           : !list || (getting && !list.total) ? <ul className="eps" aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <li key={i}><Gap w="100%" h={150} /><Gap w="80%" h={20} mt={12} /></li>)}</ul>
           : list.total === 0 && link ? <div className="empty"><h2>This one isn’t in the library</h2><p className="muted">You can still learn structures from it.</p><Link className={buttonVariants()} href={`/structures/new?video=${link}`}>Learn structures from it</Link></div>
           : list.total === 0 && plain === false && show === 'saved' && !source && !topic && !q ? <div className="empty"><h2>Nothing saved yet</h2><p className="muted">Press the bookmark on an episode to keep it here for later.</p><Button type="button" variant="secondary" onClick={() => setFilter({ ...filter, show: 'all' })}>Show all</Button></div>
-          : list.total === 0 ? <div className="empty"><h2>No episodes found</h2><p className="muted">Try another word or topic.</p><Button type="button" variant="secondary" onClick={() => setFilter({ source: null, topic: null, show: 'all', q: '' })}>Show all</Button></div>
+          : list.total === 0 ? <div className="empty"><h2>No episodes found</h2><p className="muted">Try another word, or show all of them.</p><Button type="button" variant="secondary" onClick={() => setFilter({ source: null, topic: null, show: 'all', q: '' })}>Show all</Button></div>
           : (
             <>
               {!plain && <p className="sm muted mb-4 num" role="status">{count(list.total, 'episode')}</p>}
@@ -112,11 +121,11 @@ export function Library({ initial, first }: { initial: LibraryState; first: Epis
   );
 }
 
-const Shot = ({ episode: { id, seconds, at, state } }: { episode: EpisodeCard }) => (
+const Shot = ({ episode: { image, seconds, at, state } }: { episode: EpisodeCard }) => (
   <span className="shot">
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={photoOf(id)} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
-    {state === 'watched' ? <span className="len"><Icon name="check" />Watched</span> : <span className="len num">{clockTime(seconds)}</span>}
+    <img src={image} alt="" decoding="async" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
+    {state === 'watched' ? <span className="len"><Icon name="check" />Finished</span> : <span className="len num">{clockTime(seconds)}</span>}
     {state === 'started' && <Bar label={`${clockTime(at)} of ${clockTime(seconds)}`} value={at} max={seconds} />}
   </span>
 );
@@ -128,8 +137,8 @@ function Tile({ episode, why }: { episode: EpisodeCard; why?: string }) {
     <div className="savable">
       <Link className="ep" href={`/episode/${id}`} prefetch={false}>
         <Shot episode={episode} />
-        <b lang="en">{name}</b>
-        <span className="tags"><span className="sm muted">{SOURCE_NAMES[source]}</span>{topic && <Badge className="of-topic"><Icon name={TOPIC_ICONS[topic]} />{TOPIC_NAMES[topic]}</Badge>}</span>
+        <b lang={SOURCE_INFO[source].learning}>{name}</b>
+        <span className="tags"><span className="sm muted">{SOURCE_INFO[source].name}</span>{topic && <Badge className="of-topic"><Icon name={TOPIC_ICONS[topic]} />{TOPIC_NAMES[topic]}</Badge>}</span>
         {note && <span className="sm note-of num">{note}</span>}
       </Link>
       <Save episode={episode} />
@@ -151,6 +160,6 @@ function Save({ episode: { id, name, saved: first } }: { episode: EpisodeCard })
 const Going = ({ episode }: { episode: EpisodeCard }) => (
   <Link className="ep wide" href={`/episode/${episode.id}`} prefetch={false}>
     <Shot episode={episode} />
-    <span><b lang="en">{episode.name}</b><span className="sm muted">{SOURCE_NAMES[episode.source]}</span><span className="sm muted num">{count(Math.max(1, Math.round((episode.seconds - episode.at) / 60)), 'minute')} left</span></span>
+    <span><b lang={SOURCE_INFO[episode.source].learning}>{episode.name}</b><span className="sm muted">{SOURCE_INFO[episode.source].name}</span><span className="sm muted num">{count(Math.max(1, Math.round((episode.seconds - episode.at) / 60)), 'minute')} left</span></span>
   </Link>
 );

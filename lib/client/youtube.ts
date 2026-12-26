@@ -7,7 +7,8 @@ export interface Player {
   getCurrentTime(): number;
   destroy(): void;
 }
-interface Options { host: string; videoId: string; width: string; height: string; playerVars: Record<string, string | number>; events: { onReady: () => void; onError: () => void; onStateChange: (event: { data: number }) => void } }
+export interface Events { onReady: () => void; onError: () => void; onStateChange: (event: { data: number }) => void }
+interface Options { host: string; videoId: string; width: string; height: string; playerVars: Record<string, string | number>; events: Events }
 interface Api { Player: new (element: HTMLElement, options: Options) => Player }
 type WithApi = typeof window & { YT?: Partial<Api>; onYouTubeIframeAPIReady?: () => void };
 
@@ -30,4 +31,5 @@ export function youtube(): Promise<Api> {
 }
 
 export const PLAYING = 1;
+export const ENDED = 0;
 export const watchLink = (video: string, from = 0) => `https://www.youtube.com/watch?v=${video}${from >= 1 ? `&t=${Math.floor(from)}s` : ''}`;

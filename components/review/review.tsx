@@ -380,7 +380,7 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
           {result && <Result result={result} data={data} sample={situation.answer} />}
           {result && (result.verdict === 'fix' || result.otherWord) && (
             <SayAgain key={`say-${at}`} learning={learning} onListening={setSaying}
-              isRight={(said) => (result.otherWord ? (isFrame(data.term) ? markFrame(said, data.term, learning) !== null : metIn(said, [data]).length > 0) : letters(said) === letters(plain(result.better)))} />
+              isRight={(said) => (result.otherWord ? (isFrame(data.term) ? markFrame(said, data.term, learning) !== null : metIn(said, [data], learning).length > 0) : letters(said) === letters(plain(result.better)))} />
           )}
           {phase.at === 'compare' && (
             <>

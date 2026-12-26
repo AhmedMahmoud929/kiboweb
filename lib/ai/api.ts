@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import type { Provider } from '../core/deps';
+import type { AiCall, Provider } from '../core/deps';
 import { AppError, type Reason } from '../core/errors';
-import type { Model } from '../providers';
+import { isFreeRoute, type Model } from '../providers';
 
 interface Transport {
   fetch?: typeof fetch;
@@ -15,13 +15,32 @@ export interface ProviderOptions extends Transport {
 
 const reasonOf = (status: number | 'unknown'): Reason => (status === 401 || status === 403 ? 'bad_key' : status === 402 || status === 429 || status === 529 ? 'limit' : 'other');
 
+const Refusal = z.object({ error: z.object({ message: z.string().default(''), details: z.array(z.object({ retryDelay: z.string().optional(), violations: z.array(z.object({ quotaId: z.string().optional() })).optional() })).optional() }) });
+
+/** What a 429 is about: a free plan that is used up, or a pause of some seconds. Its text is only looked at here, because it can quote what was sent. */
+function limitOf(text: string, headers: Headers): { reason: Reason; seconds: number | null } {
+  const reply = parseJson(text);
+  // Google wraps it in a list.
+  const parsed = Refusal.safeParse(Array.isArray(reply) ? reply[0] : reply);
+  const { message, details = [] } = parsed.success ? parsed.data.error : { message: '' };
+  const quotas = details.flatMap((d) => d.violations ?? []).map((v) => v.quotaId ?? '');
+  const reset = Number(headers.get('x-ratelimit-reset'));
+  const seconds = Number.parseFloat(details.find((d) => d.retryDelay)?.retryDelay ?? headers.get('retry-after') ?? '') || (reset > Date.now() ? (reset - Date.now()) / 1000 : null);
+  if (/limit: 0\b/.test(message) && quotas.some((q) => q.includes('FreeTier'))) return { reason: 'not_free', seconds };
+  if (quotas.some((q) => /PerDay.*FreeTier/.test(q)) || message.includes('free-models-per-day')) return { reason: 'day', seconds };
+  return { reason: 'limit', seconds };
+}
+
+/** A free plan allows a few requests a minute, so a card waits its turn; someone who looks at the page waits less. */
+const PATIENCE = { seconds: 65, urgent: 15 };
+
 /** POSTs and returns the JSON reply, retrying 429 and 5xx twice. `errorIn` finds failures reported inside a 200 reply. */
 async function post(
   transport: Transport,
   url: string,
   headers: Record<string, string>,
   body: string,
-  signal: AbortSignal | undefined,
+  { signal, urgent }: Pick<AiCall, 'signal' | 'urgent'>,
   errorIn: (reply: unknown) => number | 'unknown' | undefined = () => undefined,
 ): Promise<unknown> {
   const send = transport.fetch ?? fetch;
@@ -40,6 +59,7 @@ async function post(
       throw new AppError('unavailable', `AI request failed: ${name}`, name === 'TimeoutError' || name === 'AbortError' ? 'timeout' : 'offline');
     }
     let status: number | 'unknown';
+    let limit: ReturnType<typeof limitOf> | null = null;
     if (response.ok) {
       const reply: unknown = await response.json().catch(() => null);
       const failed = errorIn(reply);
@@ -47,11 +67,13 @@ async function post(
       status = failed;
     } else {
       status = response.status;
-      await response.body?.cancel();
+      if (status === 429) limit = limitOf(await response.text().catch(() => ''), response.headers);
+      else await response.body?.cancel();
     }
-    const retryable = status !== 'unknown' && (status === 429 || status >= 500);
-    if (!retryable || attempt >= 2) throw new AppError('unavailable', `the AI service returned ${status}`, reasonOf(status));
-    await sleep(1000 * 2 ** attempt);
+    const pause = Math.max(2 ** attempt, limit?.seconds ?? 0);
+    const retryable = status !== 'unknown' && (status === 429 || status >= 500) && (!limit || limit.reason === 'limit') && pause <= (urgent ? PATIENCE.urgent : PATIENCE.seconds);
+    if (!retryable || attempt >= 2) throw new AppError('unavailable', `the AI service returned ${status}`, limit?.reason ?? reasonOf(status));
+    await sleep(1000 * pause);
   }
 }
 
@@ -83,7 +105,7 @@ export function createAnthropic(options: ProviderOptions): Provider {
       tools: [{ name: call.toolName, description: 'Return the result.', input_schema: jsonSchema(call.schema) }],
       tool_choice: forced ? { type: 'tool', name: call.toolName } : { type: 'auto' },
     });
-    const reply = Reply.safeParse(await post(options, 'https://api.anthropic.com/v1/messages', { 'x-api-key': options.apiKey, 'anthropic-version': '2023-06-01' }, body, call.signal));
+    const reply = Reply.safeParse(await post(options, 'https://api.anthropic.com/v1/messages', { 'x-api-key': options.apiKey, 'anthropic-version': '2023-06-01' }, body, call));
     if (!reply.success) throw new AppError('unavailable', 'AI reply had an unknown shape', 'bad_reply');
     const { content, usage } = reply.data;
     return {
@@ -137,13 +159,14 @@ export function parseJson(text: string): unknown {
 // Many models think before they answer and that counts as output. It is only a ceiling, so unused room costs nothing.
 const THINKING_ROOM = 4000;
 
-interface Chat { url: string; /** Newer OpenAI models refuse `max_tokens`. */ limit: 'max_tokens' | 'max_completion_tokens'; thinks?: boolean; extra?: object }
+interface Chat { url: string; /** Newer OpenAI models refuse `max_tokens`. */ limit: 'max_tokens' | 'max_completion_tokens'; thinks?: boolean; extra?: (model: string) => object }
 export type ChatService = 'openai' | 'gemini' | 'xai' | 'openrouter';
 const CHAT: Record<ChatService, Chat> = {
   openai: { url: 'https://api.openai.com/v1', limit: 'max_completion_tokens', thinks: true },
   gemini: { url: 'https://generativelanguage.googleapis.com/v1beta/openai', limit: 'max_tokens', thinks: true },
   xai: { url: 'https://api.x.ai/v1', limit: 'max_tokens' },
-  openrouter: { url: 'https://openrouter.ai/api/v1', limit: 'max_tokens', extra: { provider: { require_parameters: true, data_collection: 'deny' } } },
+  openrouter: { url: 'https://openrouter.ai/api/v1', limit: 'max_tokens', // Free models are run by services that may keep what they get. The page says so where one is chosen.
+    extra: (model) => ({ provider: { require_parameters: true, data_collection: isFreeRoute(model) ? 'allow' : 'deny' } }) },
 };
 
 /** OpenAI, and the services that speak its language. */
@@ -163,9 +186,9 @@ export function createChat(service: ChatService, options: ProviderOptions): Prov
         },
       ],
       response_format: { type: 'json_schema', json_schema: { name: call.toolName, strict: true, schema: strictSchema(schema) } },
-      ...extra,
+      ...extra?.(model),
     });
-    const reply = Completion.safeParse(await post(options, `${url}/chat/completions`, { authorization: `Bearer ${options.apiKey}` }, body, call.signal, errorIn));
+    const reply = Completion.safeParse(await post(options, `${url}/chat/completions`, { authorization: `Bearer ${options.apiKey}` }, body, call, errorIn));
     if (!reply.success) throw new AppError('unavailable', 'AI reply had an unknown shape', 'bad_reply');
     const { choices, usage } = reply.data;
     const [choice] = choices;

@@ -1,6 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
+import { useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,7 +18,7 @@ import { Icon } from '../icon';
 import { AddWords } from '../add/add-words';
 import { Key, Logotype, Segmented, Trouble, own } from '../common';
 import { Daily, Hours, HOURS_A_LEVEL, LEVEL_NAMES, levelsAbove, type Models } from './fields';
-import { ExplainsPicker, Flag, Logo, PROGRAMS, SERVICES, type Explains, type Installed } from './pickers';
+import { ExplainsPicker, Flag, GeminiSteps, Logo, PROGRAMS, SERVICES, type Explains, type Installed } from './pickers';
 
 type Open = Exclude<SetupStep, 'done'>;
 /** The steps after the introduction. */
@@ -216,10 +217,11 @@ function Connect({ settings, installed, keys, onBack, onSave }: Step<Pick<Settin
   const savedKey = (p: ProviderId) => { const { key } = PROVIDER_INFO[p]; return key ? keys[key] : null; };
   const usable = (p: ProviderId) => (PROVIDER_INFO[p].kind === 'program' ? installed[p] : Boolean(savedKey(p)?.from));
   const now = settings.jobs.write.provider;
-  const provider = chosen ?? [now, ...PROGRAMS, ...SERVICES].find(usable) ?? 'anthropic';
+  const provider = chosen ?? [now, ...PROGRAMS, ...SERVICES].find(usable) ?? 'gemini';
   const info = PROVIDER_INFO[provider];
   const state = savedKey(provider);
   const ready = usable(provider) || Boolean(typed.trim());
+  const keyField = useRef<HTMLInputElement>(null);
   const choose = (next: string) => { setProvider(next as ProviderId); setTyped(''); setProblem(null); };
 
   const test = async () => {
@@ -240,25 +242,34 @@ function Connect({ settings, installed, keys, onBack, onSave }: Step<Pick<Settin
   };
   useKeys({ Enter: test });
 
-  const card = (p: ProviderId, note: string) => (
-    <RadioCard key={p} value={p} disabled={!installed[p] || testing} autoFocus={p === provider}><Logo provider={p} /><span><b>{PROVIDER_INFO[p].short}</b>{note && <small>{note}</small>}</span></RadioCard>
+  const card = (p: ProviderId, note?: string) => (
+    <RadioCard key={p} value={p} disabled={!installed[p] || testing} autoFocus={p === provider}><Logo provider={p} /><span><b>{PROVIDER_INFO[p].short}</b><small><span className={PROVIDER_INFO[p].free && 'free'}>{PROVIDER_INFO[p].tag}</span>{note && `, ${note}`}</small></span></RadioCard>
   );
   return (
     <>
       <h1 id="q">Who should write and check your cards?</h1>
       <p className="muted">Choose one to start. In Settings each job can have its own.</p>
+      {provider !== 'gemini' && (
+        <div className="offer">
+          <Logo provider="gemini" />
+          <p><b>No paid plan? Use Gemini.</b><span className="sm muted">It’s free with a Google account.</span></p>
+          <Button type="button" variant="secondary" disabled={testing} onClick={() => { flushSync(() => choose('gemini')); keyField.current?.focus(); }}>Use Gemini</Button>
+        </div>
+      )}
       <form onSubmit={(e) => { e.preventDefault(); void test(); }}>
         <RadioGroup aria-labelledby="q" className="mt-6 block" value={provider} onValueChange={choose}>
-          <div className="mb-2 flex items-center justify-between gap-3"><h2>On this computer, with your own plan</h2>{PROGRAMS.some((p) => !installed[p]) && <Button type="button" variant="ghost" className="-mr-3.5 shrink-0" onClick={() => router.refresh()}><Icon name="retry" />Look again</Button>}</div>
-          <div className="choices grid-cols-2">{PROGRAMS.map((p) => { const i = PROVIDER_INFO[p]; return card(p, !installed[p] ? 'Not installed' : i.kind === 'program' ? `Your ${i.plan} plan` : ''); })}</div>
-          <h2 className="mt-6 mb-3">With a key, paid by use</h2>
-          <div className="choices">{SERVICES.map((p) => card(p, savedKey(p)?.from ? 'Key saved' : ''))}</div>
+          <div className="mb-2 flex items-center justify-between gap-3"><h2>On this computer, with your own account</h2>{PROGRAMS.some((p) => !installed[p]) && <Button type="button" variant="ghost" className="-mr-3.5 shrink-0" onClick={() => router.refresh()}><Icon name="retry" />Look again</Button>}</div>
+          <div className="choices grid-cols-2">{PROGRAMS.map((p) => card(p, installed[p] ? undefined : 'not installed'))}</div>
+          <h2 className="mt-6 mb-3">With a key</h2>
+          <div className="choices">{SERVICES.map((p) => card(p, savedKey(p)?.from ? 'key saved' : undefined))}</div>
         </RadioGroup>
+        <p className="sm muted mt-4">{info.about}</p>
         {info.kind === 'key' && (
           <div className="mt-5">
+            {provider === 'gemini' && !state?.from && <div className="mb-5"><h2>Get your free key</h2><GeminiSteps /></div>}
             <Label htmlFor="key">{info.short} API key</Label>
-            <Input key={provider} id="key" type="password" autoComplete="off" readOnly={state?.from === 'env'} placeholder={state?.from ? `${state.from === 'env' ? 'Set in .env' : 'Saved'}, ends in ${state.last4}` : 'Paste the key'} value={typed} onChange={(e) => { setTyped(e.target.value); setProblem(null); }} />
-            <p className="sm muted mt-2">Kept on this computer only. <a href={info.site} target="_blank" rel="noreferrer">Get a key</a></p>
+            <Input ref={keyField} key={provider} id="key" type="password" autoComplete="off" readOnly={state?.from === 'env'} placeholder={state?.from ? `${state.from === 'env' ? 'Set in .env' : 'Saved'}, ends in ${state.last4}` : 'Paste the key'} value={typed} onChange={(e) => { setTyped(e.target.value); setProblem(null); }} />
+            <p className="sm muted mt-2">Kept on this computer only.{provider !== 'gemini' && <> <a href={info.site} target="_blank" rel="noreferrer">Get a key</a></>}</p>
           </div>
         )}
         {problem && <div className="mt-5"><Trouble {...problem} /></div>}

@@ -1,14 +1,29 @@
 // Where the library gets its lists and texts. None of these is a published service, so each can change or refuse.
+import { createHash } from 'node:crypto';
 import type { Episode, SourceId } from './contract';
 import type { Cue } from './core/cues';
 import { AppError } from './core/errors';
-import { isEpisode, linesOf, linesOfText, readFeed, readPage, readPlaylist, readTed, tedNames, type FeedItem, type Listed } from './core/episodes';
+import { isEpisode, linesOf, linesOfText, readFeed, readPage, readPlaylist, readTed, tedNames, type FeedItem } from './core/episodes';
+import { heardIn, isLesson, readPrinted, readScript, readShow, readable, withTimes } from './core/shows';
+import type { Found } from './episode-store';
 import { fetchCaptions } from './youtube';
 
 const BROWSE = 'https://www.youtube.com/youtubei/v1/browse?prettyPrint=false';
 const CLIENT = { clientName: 'WEB', clientVersion: '2.20261220.01.00', hl: 'en' };
 /** The BBC's own playlist of the programme, and everything TED-Ed put up. */
-const PLAYLIST: Record<SourceId, string> = { bbc: 'PLcetZ6gSk96-FECmH9l7Vlx5VDigvgZpt', teded: 'UUsooa4yRKGN_zEE8iknghZA' };
+const PLAYLIST: Partial<Record<SourceId, string>> = { bbc: 'PLcetZ6gSk96-FECmH9l7Vlx5VDigvgZpt', teded: 'UUsooa4yRKGN_zEE8iknghZA' };
+/** The podcasts, each by the feed its makers publish for players like this one. */
+const SHOWS: Partial<Record<SourceId, string>> = {
+  listening: 'https://feeds.simplecast.com/obaHfEr1',
+  slowgerman: 'https://feed.slowgerman.com/feed/mp3',
+  immer: 'https://rss.buzzsprout.com/2620738.rss',
+  sprechen: 'https://deutschsprechenundverstehen.podigee.io/feed/mp3',
+  escargot: 'https://rss.buzzsprout.com/2374277.rss',
+  coach: 'https://rss.buzzsprout.com/2381323.rss',
+  coachplus: 'https://rss.buzzsprout.com/2531655.rss',
+  principiante: 'https://rss.buzzsprout.com/2632944.rss',
+  onair: 'https://rss.buzzsprout.com/1985114.rss',
+};
 const FEED = 'https://podcasts.files.bbci.co.uk/p02pc9tn.rss';
 const TED = 'https://www.ted.com/graphql';
 const TIMEOUT = 20_000;
@@ -19,12 +34,13 @@ const MOST_PAGES = 40;
 
 export type Get = typeof fetch;
 
-async function read(get: Get, url: string, init: RequestInit = {}): Promise<string> {
+async function ask(get: Get, url: string, init: RequestInit = {}): Promise<Response> {
   const response = await get(url, { ...init, headers: { ...BROWSER, ...(init.headers as Record<string, string> | undefined) }, signal: AbortSignal.timeout(TIMEOUT) })
     .catch(() => { throw new AppError('unavailable', 'The internet couldn’t be reached. Check your connection and try again.', 'offline'); });
   if (!response.ok) throw new AppError('unavailable', `${new URL(url).hostname} answered ${response.status}`, 'other');
-  return response.text();
+  return response;
 }
+const read = async (get: Get, url: string, init?: RequestInit) => (await ask(get, url, init)).text();
 async function post(get: Get, url: string, body: unknown): Promise<unknown> {
   const reply = await read(get, url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   try {
@@ -35,7 +51,11 @@ async function post(get: Get, url: string, body: unknown): Promise<unknown> {
 }
 
 /** The episodes of a source, newest first, a page at a time. */
-export async function* fetchList(source: SourceId, get: Get = fetch): AsyncGenerator<Listed[]> {
+export async function* fetchList(source: SourceId, get: Get = fetch): AsyncGenerator<Found[]> {
+  const show = SHOWS[source];
+  if (show) return yield readShow(await read(get, show), source).filter(isLesson).map((item) => ({
+    ...item, id: `${source}-${createHash('sha1').update(item.key).digest('hex').slice(0, 16)}`, lines: item.text === null ? null : readable(item.text),
+  }));
   const seen = new Set<string>();
   const asked = new Set<string>();
   const queue: Record<string, string>[] = [{ browseId: `VL${PLAYLIST[source]}` }];
@@ -62,8 +82,28 @@ async function fromTed(title: string, get: Get): Promise<Cue[]> {
   return [];
 }
 
+/** The text that a podcast's makers publish: next to the sound or as a document. */
+async function fromShow({ source, script, lines }: Pick<Episode, 'source' | 'script' | 'lines'>, get: Get): Promise<Cue[]> {
+  if (script === null) return [];
+  if (source === 'listening') {
+    const { extractText, getDocumentProxy } = await import('unpdf');
+    const bytes = new Uint8Array(await (await ask(get, script)).arrayBuffer());
+    const { text } = await extractText(await getDocumentProxy(bytes), { mergePages: true }).catch(() => { throw new AppError('unavailable', 'The transcript of this episode couldn’t be read.', 'other'); });
+    return readPrinted(text);
+  }
+  const body = await read(get, script);
+  // What its author wrote is better than what a machine heard.
+  if (lines) return withTimes(lines, heardIn(body)) ?? lines;
+  return readScript(body);
+}
+
 /** What is said in an episode. The first source that has it wins; when none has, the last reason is thrown. */
-export async function fetchLines({ id, source, title, page }: Pick<Episode, 'id' | 'source' | 'title' | 'page'>, get: Get = fetch): Promise<Cue[]> {
+export async function fetchLines({ id, source, title, page, audio, script, lines: has }: Pick<Episode, 'id' | 'source' | 'title' | 'page' | 'audio' | 'script' | 'lines'>, get: Get = fetch): Promise<Cue[]> {
+  if (audio) {
+    const lines = await fromShow({ source, script, lines: has }, get);
+    if (lines.length < FEWEST_LINES) throw new AppError('unavailable', 'This episode has no text to read along.', 'other');
+    return lines;
+  }
   const captions = async () => linesOf((await fetchCaptions(id, 'en', get)).cues);
   // The transcript on the page has no times, so it comes after the captions.
   const ways = source === 'teded' ? [() => fromTed(title, get), captions]

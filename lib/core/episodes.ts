@@ -1,4 +1,5 @@
 // What the library's sources send, read into episodes: titles, topics, descriptions and what was said.
+import type { Learning } from '../languages';
 import type { Chapter, Episode, EpisodeQuiz, SourceId, StoryWord, Topic } from '../contract';
 import { cueText, type Cue } from './cues';
 import { isFrame } from './frame';
@@ -44,9 +45,25 @@ export function nameOf({ source, title }: Pick<Listed, 'source' | 'title'>): { n
     const name = title.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').replace(/(english rewind\W*)?(bbc )?6[ -]minute english/gi, '').replace(/\s+/g, ' ').replace(/^[\s\-–|:]+|[\s\-–|:]+$/g, '');
     return { name: name || title, speaker: null };
   }
+  if (source !== 'teded') {
+    const name = (TIDY[source]?.(title) ?? title).replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u200D]/gu, '').replace(/\s+/g, ' ').replace(/^[\s\-–|:]+|[\s\-–|:#]+$/g, '');
+    return { name: name || title, speaker: null };
+  }
   const at = title.lastIndexOf(' - ');
   return at > 0 ? { name: title.slice(0, at).trim(), speaker: title.slice(at + 3).trim() } : { name: title, speaker: null };
 }
+
+/** What each podcast puts around the titles of its episodes. */
+const TIDY: Partial<Record<SourceId, (title: string) => string>> = {
+  listening: (t) => t.replace(/^English Listening( Practice)?\s*[-–:]\s*/i, ''),
+  slowgerman: (t) => t.replace(/^(SG|Slow German)\s*#?\d+\s*:?\s*/i, '').replace(/\s*[-–]\s*SG\s*#?\d+\s*$/i, ''),
+  immer: (t) => t.replace(/\s*\|[^|]*$/, '').replace(/^#?\d+\s*[-–:]\s*/, '').replace(/\s*\([ABC][12][^)]*\)$/, ''),
+  escargot: (t) => t.replace(/^Easy & Slow\s*-\s*/i, '').replace(/\s*(?:[-–#]\s*)*\b(?:FREE episode|DELF|(?:French )?intermediate level|Compréhension orale|Nouvelle version)\b[\s\S]*$/i, '').replace(/\s#[^#]*$/, ''),
+  coach: (t) => t.replace(/^E\d+\s*[-:.]?\s*/, '').replace(/\s*[-–|]\s*(Intermediate Spanish|Español Intermedio)[^-]*$/i, ''),
+  coachplus: (t) => t.replace(/^E\d+\s*[-:.]?\s*/, '').replace(/\s*[-–|]\s*(Advanced Spanish|Español Avanzado)[^-]*$/i, ''),
+  principiante: (t) => t.replace(/^#?\d+\s*[-–]\s*/, ''),
+  onair: (t) => t.replace(/\s*[-–]?\s*Ep(isodio|\.)?\s*\d+\s*(\(.*?\)?)?\s*$/i, ''),
+};
 
 /* ---------- Topics ---------- */
 
@@ -76,10 +93,10 @@ export function topicOf(title: string, about = ''): Topic | null {
 /* ---------- The BBC's podcast feed: descriptions and the page with the transcript ---------- */
 
 export interface FeedItem { title: string; about: string; page: string | null; at: number }
-const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', ndash: '–', mdash: '—', hellip: '…', pound: '£' };
-const decode = (text: string) => text.replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi, (all, dec?: string, hex?: string, name?: string) =>
+const entities: Record<string, string> = { agrave: 'à', aacute: 'á', acirc: 'â', auml: 'ä', ccedil: 'ç', egrave: 'è', eacute: 'é', ecirc: 'ê', euml: 'ë', igrave: 'ì', iacute: 'í', icirc: 'î', iuml: 'ï', ntilde: 'ñ', ograve: 'ò', oacute: 'ó', ocirc: 'ô', ouml: 'ö', oelig: 'œ', ugrave: 'ù', uacute: 'ú', ucirc: 'û', uuml: 'ü', szlig: 'ß', laquo: '«', raquo: '»', iquest: '¿', iexcl: '¡', bdquo: '„', sbquo: '‚', euro: '€', deg: '°', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', ndash: '–', mdash: '—', hellip: '…', pound: '£' };
+export const decode = (text: string) => text.replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi, (all, dec?: string, hex?: string, name?: string) =>
   dec ? String.fromCodePoint(Number(dec)) : hex ? String.fromCodePoint(parseInt(hex, 16)) : entities[name?.toLowerCase() ?? ''] ?? all);
-const plain = (html: string) => decode(html.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
+export const plain = (html: string) => decode(html.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
 
 export function readFeed(xml: string): FeedItem[] {
   return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].flatMap(([, item = '']) => {
@@ -193,26 +210,31 @@ export function readTed(data: unknown): Cue[] {
 /* ---------- The learner's words in it ---------- */
 
 const WORD = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu;
-const essence = (term: string) => tokens(term).filter((w) => !['a', 'an', 'the', 'to', 'someone', 'something', "one's"].includes(w));
+/** Said around a word when it is learned, and not always with it. */
+const AROUND: Record<Learning, ReadonlySet<string>> = {
+  en: new Set(['a', 'an', 'the', 'to', 'someone', 'something', "one's"]), de: new Set(['der', 'die', 'das', 'ein', 'eine', 'sich', 'jemanden', 'jemandem', 'etwas']),
+  fr: new Set(['le', 'la', 'les', 'un', 'une', 'se', "s'", 'quelqu’un', 'quelque', 'chose']), es: new Set(['el', 'la', 'los', 'las', 'un', 'una', 'alguien', 'algo']), it: new Set(['il', 'lo', 'la', 'i', 'gli', 'le', 'un', 'uno', 'una', 'qualcuno', 'qualcosa']),
+};
+const essence = (term: string, learning: Learning) => tokens(term.replace(/^(l|s)['’]/i, '')).filter((w) => !AROUND[learning].has(w));
 
 /** The places in a text where a term is used, in any of its forms. All words of a phrase have to be there, in order. */
-export function placesOf(text: string, term: string): [number, number][] {
-  const wanted = isFrame(term) ? [] : essence(term);
+export function placesOf(text: string, term: string, learning: Learning): [number, number][] {
+  const wanted = isFrame(term) ? [] : essence(term, learning);
   if (!wanted.length) return [];
   const words = [...text.matchAll(WORD)].map((m) => ({ at: m.index, end: m.index + m[0].length, word: m[0].toLowerCase().replaceAll('’', "'") }));
-  return words.flatMap((w, i): [number, number][] => (wanted.every((part, k) => isFormOf(words[i + k]?.word ?? '', part, 'en')) ? [[w.at, words[i + wanted.length - 1]?.end ?? w.end]] : []));
+  return words.flatMap((w, i): [number, number][] => (wanted.every((part, k) => isFormOf(words[i + k]?.word ?? '', part, learning)) ? [[w.at, words[i + wanted.length - 1]?.end ?? w.end]] : []));
 }
 
 /** Of these words, the ones that are said in the episode. */
-export function metIn<T extends { term: string }>(said: string, words: T[]): T[] {
+export function metIn<T extends { term: string }>(said: string, words: T[], learning: Learning): T[] {
   // One look at the first letters spares most of the comparing.
   const starts = new Set(tokens(said).map((w) => w.slice(0, 1)));
-  return words.filter((w) => starts.has(essence(w.term)[0]?.slice(0, 1) ?? '') && placesOf(said, w.term).length > 0);
+  return words.filter((w) => starts.has(essence(w.term, learning)[0]?.slice(0, 1) ?? '') && placesOf(said, w.term, learning).length > 0);
 }
 
 /** Puts asterisks around these words. */
-export function marked(text: string, terms: string[]): string {
-  const places = terms.flatMap((t) => placesOf(text, t)).sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+export function marked(text: string, terms: string[], learning: Learning): string {
+  const places = terms.flatMap((t) => placesOf(text, t, learning)).sort((a, b) => a[0] - b[0] || b[1] - a[1]);
   let out = '';
   let from = 0;
   for (const [start, end] of places) {
@@ -224,10 +246,10 @@ export function marked(text: string, terms: string[]): string {
 }
 
 /** The questions of an episode in the form stories have them. Words the learner is learning come first in the gaps. */
-export function askedAs(title: string, lines: Cue[], quiz: EpisodeQuiz, mine: StoryWord[]): Chapter {
+export function askedAs(title: string, lines: Cue[], quiz: EpisodeQuiz, mine: StoryWord[], learning: Learning): Chapter {
   const words = [...mine, ...quiz.words.filter((w) => !mine.some((m) => m.term.toLowerCase() === w.term.toLowerCase())).map((w): StoryWord => ({ cardId: null, term: w.term, gloss: w.gloss, native: w.native }))];
   const terms = words.map((w) => w.term);
-  return { heading: title, teaser: title, paragraphs: lines.map((l) => marked(l.text, terms)), words, choices: quiz.choices, events: quiz.events, talk: quiz.talk };
+  return { heading: title, teaser: title, paragraphs: lines.map((l) => marked(l.text, terms, learning)), words, choices: quiz.choices, events: quiz.events, talk: quiz.talk };
 }
 
 export const saidIn = (lines: Cue[]): string => cueText(lines);

@@ -5,7 +5,7 @@ import { app } from '@/lib/app';
 import { OWNED } from '@/lib/contract';
 import { nextUp } from '@/lib/core/practice';
 import { needSetup } from '@/lib/setup';
-import { momentsOf } from '@/lib/structures';
+import { momentsOf, videoIn } from '@/lib/structures';
 
 export const metadata: Metadata = { title: 'Practise a structure' };
 
@@ -27,7 +27,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   const from = { title: store.structures.texts().find((t) => t.id === chosen.textId)?.title ?? '', owned: inText.filter((s) => s.right >= OWNED && s.id !== chosen.id).length, total: inText.length };
   // The next one starts afresh, also when it is reached from the end of this one.
   return (
-    <Practice key={chosen.id} item={{ id: chosen.id, lesson: chosen.lesson, right: chosen.right, video: video?.id ?? null, moment: momentsOf(video, [chosen])[chosen.id] ?? null }}
+    <Practice key={chosen.id} item={{ id: chosen.id, lesson: chosen.lesson, right: chosen.right, video: videoIn(video), moment: momentsOf(video, [chosen])[chosen.id] ?? null }}
       from={from} next={next} back={back} provider={store.settings().jobs.check.provider} />
   );
 }

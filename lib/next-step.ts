@@ -1,5 +1,5 @@
 import { OWNED, type NextStep } from './contract';
-import { photoOf } from './core/pictures';
+import { sourcesOf } from './core/sources';
 import { nextUp } from './core/practice';
 import { frameText } from './core/frame';
 import type { createStories } from './stories';
@@ -17,8 +17,8 @@ export function nextStep(store: Store, stories: ReturnType<typeof createStories>
   const talk = store.talks.ready().find((t) => t.kind === 'chat' && t.open) ?? store.talks.ready().find((t) => t.kind === 'chat');
   const said = (left: string): NextStep | null => talk ? { kind: 'talk', title: talk.title, left, href: `/talk/${talk.id}`, image: talk.image } : null;
   if (talk?.open) return said('A conversation you began');
-  const episode = store.settings().learning === 'en' ? store.episodes.halfway() : null;
-  if (episode) return { kind: 'episode', title: episode.name, left: `${count(Math.max(1, Math.round((episode.seconds - episode.at) / 60)), 'minute')} left`, href: `/episode/${episode.id}`, image: photoOf(episode.id) };
+  const episode = store.episodes.halfway(sourcesOf(store.settings().learning));
+  if (episode) return { kind: 'episode', title: episode.name, left: `${count(Math.max(1, Math.round((episode.seconds - episode.at) / 60)), 'minute')} left`, href: `/episode/${episode.id}`, image: episode.image };
   // Nothing was left in the middle: something new to begin.
   const unseen = fresh && nextUp(store.structures.all().filter((s) => s.lesson && !s.right), [])[0];
   if (unseen) return { kind: 'lesson', title: frameText(unseen.frame), left: 'A new structure, about 3 minutes', href: `/practice?one=${unseen.id}`, image: unseen.lesson?.card.image?.url ?? null };

@@ -14,7 +14,7 @@ import { JOBS, PROVIDERS, type Job, type JobSetting, type Profile, type Provider
 import { DAY_NEEDS } from '@/lib/core/streak';
 import type { Goals } from '@/lib/game-store';
 import { LEARNING_INFO } from '@/lib/languages';
-import { KEYS, PROVIDER_INFO, type KeyName, type KeyState } from '@/lib/providers';
+import { defaultsFor, KEYS, PROVIDER_INFO, warningOf, type KeyName, type KeyState } from '@/lib/providers';
 import { ChooseGoals } from '../goals/choose';
 import { LanguageList } from '../languages/list';
 import { Icon } from '../icon';
@@ -23,7 +23,7 @@ import { Segmented, Trouble } from '../common';
 import { YourData } from './your-data';
 import { TasteFields } from '../stories/taste';
 import { Daily, GoalFields, useModels, type Models } from './fields';
-import { Logo, ModelPicker, ProviderPicker, type Installed } from './pickers';
+import { GeminiSteps, Logo, ModelPicker, ProviderPicker, type Installed } from './pickers';
 
 const JOB_NAMES: Record<Job, string> = { write: 'Write cards', check: 'Check answers', photo: 'Choose photo' };
 /** What each job is asked for. */
@@ -39,7 +39,7 @@ const PHOTO_KEYS = {
 };
 const keyNames = (key: KeyName) => {
   const owner = ownerOf(key);
-  return owner ? { name: `${PROVIDER_INFO[owner].short} API key`, note: `Used when you choose ${PROVIDER_INFO[owner].name} above.`, site: PROVIDER_INFO[owner].site } : PHOTO_KEYS[key as keyof typeof PHOTO_KEYS];
+  return owner ? { name: `${PROVIDER_INFO[owner].short} API key`, note: `Used when you choose ${PROVIDER_INFO[owner].name} above.${owner === 'gemini' ? ' The key is free.' : ''}`, site: PROVIDER_INFO[owner].site } : PHOTO_KEYS[key as keyof typeof PHOTO_KEYS];
 };
 
 export function SettingsPage({ profiles, initial, keys: initialKeys, installed, stories }: { profiles: Profile[]; stories: StoryTaste | null; initial: Settings; keys: Record<KeyName, KeyState>; installed: Installed }) {
@@ -67,6 +67,12 @@ export function SettingsPage({ profiles, initial, keys: initialKeys, installed, 
   const [goals, setGoals] = useState<Goals | null>(null);
   const { learning, level, goal, goalHours, dailyMinutes, voice, sounds, jobs } = settings;
   const language = LEARNING_INFO[learning];
+  const used = [...new Set(JOBS.map((job) => jobs[job].provider))];
+  const useGemini = () => {
+    const free = defaultsFor('gemini', null);
+    put({ jobs: Object.fromEntries(JOBS.map((job) => [job, { provider: 'gemini', model: free[job] }])) as Settings['jobs'] }, keys.GEMINI_API_KEY.from ? 'Gemini does every job now' : 'Gemini does every job now. Add its key below');
+    if (!keys.GEMINI_API_KEY.from) setAdding([...adding, 'GEMINI_API_KEY']);
+  };
   const inUse = (key: KeyName) => key in PHOTO_KEYS || Boolean(keys[key].from) || adding.includes(key) || JOBS.some((job) => PROVIDER_INFO[jobs[job].provider].key === key);
   const startAgain = () => api('POST', 'setup', { step: 'intro' }).then(() => router.push('/welcome'), (e: unknown) => toast(messageOf(e)));
   return (
@@ -78,8 +84,10 @@ export function SettingsPage({ profiles, initial, keys: initialKeys, installed, 
           <LanguageList profiles={profiles} />
         </section>
         <section className="sec">
-          <div><h2><Icon name="spark" />AI</h2><p className="sm muted">Choose who does each job. Test sends a small example and shows the reply.</p><p className="sm"><Link href="/usage">See AI usage</Link></p></div>
-          <div>{JOBS.map((job) => <JobRow key={job} job={job} value={jobs[job]} keys={keys} installed={installed} onChange={(value, name) => put({ jobs: { ...jobs, [job]: value } }, `${JOB_NAMES[job]}: ${PROVIDER_INFO[value.provider].name}, ${name}`)} />)}</div>
+          <div><h2><Icon name="spark" />AI</h2><p className="sm muted">Choose who does each job. Test sends a small example and shows the reply.</p><p className="sm"><Link href="/usage">See AI usage</Link></p>
+            {used.every((p) => !PROVIDER_INFO[p].free) && <p className="sm muted mt-3">No paid plan? <button type="button" className="link" onClick={useGemini}>Use Gemini for everything</button>. It’s free.</p>}</div>
+          <div>{JOBS.map((job) => <JobRow key={job} job={job} value={jobs[job]} keys={keys} installed={installed} onChange={(value, name) => put({ jobs: { ...jobs, [job]: value } }, `${JOB_NAMES[job]}: ${PROVIDER_INFO[value.provider].name}, ${name}`)} />)}
+            <ul className="abouts">{used.map((p) => <li key={p}><Logo provider={p} /><span><b>{PROVIDER_INFO[p].name}</b> {PROVIDER_INFO[p].about}</span></li>)}</ul></div>
         </section>
         <section className="sec" id="keys">
           <div><h2><Icon name="key" />Keys</h2><p className="sm muted">Kept on this computer only. Nobody else sees them.</p></div>
@@ -153,6 +161,7 @@ function JobRow({ job, value, keys, installed, onChange }: { job: Job; value: Jo
   const { learning } = useShell();
   const [result, setResult] = useState<TestResult | 'testing' | null>(null);
   const { models } = useModels(value.provider, keys);
+  const warning = warningOf(value.provider, value.model);
   const change = (next: JobSetting, name: string) => { setResult(null); onChange(next, name); };
   const changeProvider = async (provider: ProviderId) => {
     const { models: list, defaults }: Models = provider === 'claude-code' ? PROVIDER_INFO[provider] : await api<Models>('GET', `settings/models?provider=${provider}`).catch(() => PROVIDER_INFO[provider]);
@@ -172,6 +181,7 @@ function JobRow({ job, value, keys, installed, onChange }: { job: Job; value: Jo
         <div><Label htmlFor={`m-${job}`}>Model</Label><ModelPicker id={`m-${job}`} value={value.model} models={models} onChange={(model, name) => change({ ...value, model }, name)} /></div>
         <Button type="button" variant="secondary" aria-busy={result === 'testing' || undefined} aria-label={result === 'testing' ? undefined : `Test ${JOB_NAMES[job].toLowerCase()}`} onClick={test}>{result === 'testing' ? <><span className="spin" />Testing</> : 'Test'}</Button>
       </div>
+      {warning && <p className="sm muted mt-2">{warning}</p>}
       {result && result !== 'testing' && (result.ok ? (
         <div className="job-r" role="status"><p><Icon name="check" /><span>{PROVIDER_INFO[value.provider].short} answered in <strong className="num font-medium">{result.seconds} s</strong></span></p><q lang={learning}>“{result.reply}”</q></div>
       ) : (
@@ -216,9 +226,10 @@ function KeyRow({ name, state, autoFocus = false, onSaved }: { name: KeyName; st
       )}
       <p className={error ? 'sm err' : 'sm muted'} role={error ? 'alert' : undefined} id={`${name}-note`}>
         {error || (state.from === 'env' ? 'Change it in the .env file, then restart KiboWeb.' : note)}
-        {!state.from && !error && <> <a href={site} target="_blank" rel="noreferrer">Get one</a></>}
+        {!state.from && !error && name !== 'GEMINI_API_KEY' && <> <a href={site} target="_blank" rel="noreferrer">Get one</a></>}
         {replacing && !error && <> <button type="button" className="link" onClick={() => { setReplacing(false); setTyped(''); }}>Keep the old one</button> or <button type="button" className="link" onClick={() => save('')}>remove it</button>.</>}
       </p>
+      {name === 'GEMINI_API_KEY' && !state.from && <div className="sm"><GeminiSteps /></div>}
     </form>
   );
 }

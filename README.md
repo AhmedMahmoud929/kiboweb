@@ -16,7 +16,7 @@ KiboWeb is a small website that runs on your own computer. It teaches **English,
 | **Keeping at it** | [Streak, goals and badges](#streak-goals-and-badges) · [Progress](#progress) |
 | **Making it yours** | [Languages](#languages) · [Settings and AI](#settings-and-ai) · [Dark mode and phones](#dark-mode-and-phones) |
 
-The pictures show sample words and progress. The Library pictures use an episode we made up, with a drawing where the video plays.
+The pictures show sample words and progress. The episodes opened in the Library pictures are made up, and so is the German list; a drawing stands where the video plays.
 
 ### Setup
 
@@ -32,7 +32,7 @@ The first run asks a few short questions: which language, your level, where you 
 <table>
 <tr>
 <td width="50%" valign="top"><img src="docs/images/welcome-3.webp" alt="Choosing a level"><br>Choose the last sentence you understand.</td>
-<td width="50%" valign="top"><img src="docs/images/welcome-5.webp" alt="Choosing an AI"><br>A key, or a program you already have on your computer.</td>
+<td width="50%" valign="top"><img src="docs/images/welcome-5.webp" alt="Choosing an AI"><br>Each one says what it costs. Gemini works with a free key.</td>
 </tr>
 </table>
 
@@ -156,12 +156,31 @@ Scenes made for you, with your own words in them. You can also describe somethin
 
 ### Library
 
-For English: the episodes of BBC 6 Minute English and TED-Ed, to watch and read together. They play in YouTube's own player. The text follows the video; tap a line to hear it, or a word to learn it.
+Ready episodes to hear and read together. Each language shows its own sources:
+
+| | Sources |
+| --- | --- |
+| **English** | BBC 6 Minute English, TED-Ed, Listening Time |
+| **German** | Slow German, Immer wieder Deutsch, Deutsch sprechen und verstehen |
+| **French** | Escargot |
+| **Spanish** | Español Intermedio, Español Avanzado |
+| **Italian** | Podcast Italiano Principiante, Italiano ON-Air |
+
+Videos play in YouTube's own player, podcasts from their makers' own files. Where the text has times, it follows the voice; tap a line to hear it, or a word to learn it. An episode longer than 12 minutes comes in parts of about six, and goes on where you stopped.
 
 <table>
 <tr>
 <td width="50%" valign="top"><img src="docs/images/library.webp" alt="The library"><br>Search and filter by topic</td>
 <td width="50%" valign="top"><img src="docs/images/episode.webp" alt="An episode with its text beside it"><br>The video with its text</td>
+</tr>
+</table>
+
+**Podcasts** have a player of their own, with the parts of a long episode under it.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/library-german.webp" alt="The library while learning German"><br>The library for German</td>
+<td width="50%" valign="top"><img src="docs/images/podcast.webp" alt="A German podcast episode with its text beside it"><br>A podcast with its text</td>
 </tr>
 </table>
 
@@ -271,7 +290,7 @@ Learn more than one. Each language has its own words, level, goal and hours; the
 
 ### Settings and AI
 
-Use one AI for everything or a different one for each job: writing cards, checking answers, choosing photos. It works with Anthropic, OpenAI, Gemini, xAI and OpenRouter keys, or with Claude Code, Codex, Grok Build and Antigravity on your computer.
+Use one AI for everything or a different one for each job: writing cards, checking answers, choosing photos. It works with Anthropic, OpenAI, Gemini, xAI and OpenRouter keys, or with Claude Code, Codex, Grok Build and Antigravity on your computer. Each one says whether it is free, part of a subscription or paid by use.
 
 <table>
 <tr>
@@ -317,7 +336,7 @@ Every page fits a narrow screen too. KiboWeb answers only to the computer it run
 
 Needs Node.js 22.13 or newer, and one AI. The first run asks which one to use:
 
-- **An API key** from Anthropic, OpenAI, Gemini, xAI or OpenRouter. Choose this one if you are not sure.
+- **An API key** from Gemini, Anthropic, OpenAI, xAI or OpenRouter. Choose this one if you are not sure. You don't need a paid plan: a Gemini key is free with a Google account, and the setup shows the steps. On the free plan Google may use what is sent, such as your sentences, to improve its products.
 - A program you installed and signed in to yourself: Claude Code, Codex, Grok Build or Antigravity. KiboWeb starts the unmodified program on your computer and never sees your login. Your use of it counts towards your own plan and falls under its provider's terms; read [Services it uses](#services-it-uses) first.
 
 Grok Build and Antigravity cannot look at photos here, so they choose them by their tags.
@@ -371,7 +390,9 @@ No lesson, transcript, photo or key is in this repository. The app fetches what 
 
 - **YouTube captions and lists** come from the addresses YouTube's own apps use, not from its official API. When they refuse, paste the transcript instead.
 - **BBC 6 Minute English and TED-Ed** texts belong to the BBC and TED. TED's [terms](https://ted.com/about/our-organization/our-policies-terms/ted-com-terms-of-use) limit automated collection and use with AI, and allow personal and educational use under CC BY-NC-ND. Do not republish what the library fetches. KiboWeb is not connected to either.
+- **Podcasts** are read from the public feeds their makers publish for podcast players, and played from there. The texts are the transcripts they put beside them. All of it belongs to them: [Listening Time](https://podcasts.apple.com/us/podcast/id1556878879) (Conner Pe), [Slow German](https://slowgerman.com) (Annik Rubens), [Immer wieder Deutsch](https://immerwiederdeutsch.com), [Deutsch sprechen und verstehen](https://richtig-deutsch-sprechen.de/), [Escargot](https://escargot-frenchpodcast.buzzsprout.com), [Español Intermedio and Avanzado](https://www.spanishlanguagecoach.com/), [Podcast Italiano](https://www.podcastitaliano.com/podcast/principiante) and [Italiano ON-Air](https://podcast.scuolaleonardo.com) (Scuola Leonardo da Vinci). It is for your own study: do not republish it. If you like a show, support it. KiboWeb is not connected to any of them.
 - **AI programs on your own plan.** Anthropic [asks developers](https://code.claude.com/docs/en/legal-and-compliance) to use API keys, and does not let an app route requests through a plan on behalf of its users; it does let you sign in to the unmodified Claude Code yourself. Whether a tool like this one fits is not something Anthropic has confirmed to us, and we have not confirmed it with OpenAI, xAI or Google either. An API key avoids the question.
+- **Free models of OpenRouter** may be run by services that keep what they get, so KiboWeb allows that for them only. For its paid models it asks for services that do not.
 - **Photos** come from Pixabay, Pexels, Wikimedia Commons and Openverse, each with its own license.
 
 ## Security

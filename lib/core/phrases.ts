@@ -11,7 +11,9 @@ export interface Phrase extends Cue {
 export type PhraseSize = 'sentence' | 'part';
 
 const SPEAKER = /^(\p{Lu}[\p{L}.'’]*(?: \p{Lu}[\p{L}.'’]*){0,2}):\s+(?=\S)/u;
-const SHORTENED = /\b(?:mr|mrs|ms|dr|prof|st|vs|etc|e\.g|i\.e|no|\p{Lu})\.$/iu;
+const SHORTENED = /\b(?:mr|mrs|ms|dr|prof|st|vs|etc|e\.g|i\.e|no|bzw|usw|ca|bspw|sig|dott|sra|srta|mme|\p{Lu})\.$/iu;
+/** "Am 3. Oktober" goes on, as German writes it. */
+const DATE = /(?:^|\s)\d{1,2}\.$/;
 /** Shorter than this, a piece is not worth saying by itself. */
 const FEW = 3;
 /** A part longer than this is cut again, before a joining word. */
@@ -21,11 +23,12 @@ const MARGIN = 0.15;
 
 const wordsIn = (text: string) => text.split(/\s+/).filter((w) => letters(w)).length;
 
-function sentences(text: string): string[] {
+/** The sentences of a paragraph. */
+export function sentences(text: string): string[] {
   const out: string[] = [];
-  for (const piece of text.split(/(?<=[.?!…]["”’')\]]*)\s+(?=["“‘'([]*[\p{Lu}\d])/u)) {
+  for (const piece of text.split(/(?<=[.?!…]["”“’'»)\]]*)\s+(?=["“„‘'«¿¡([–—-]*\s?[\p{Lu}\d¿¡])/u)) {
     const last = out.at(-1);
-    if (last && SHORTENED.test(last)) out[out.length - 1] = `${last} ${piece}`;
+    if (last && (SHORTENED.test(last) || DATE.test(last))) out[out.length - 1] = `${last} ${piece}`;
     else out.push(piece);
   }
   return out;

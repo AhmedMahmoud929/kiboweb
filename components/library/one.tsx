@@ -10,6 +10,7 @@ import { canSpeak, hush, speakAll } from '@/lib/client/voice';
 import type { Cue } from '@/lib/core/cues';
 import { marked } from '@/lib/core/episodes';
 import { nudged, phraseAt, phrasesOf, type Nudge } from '@/lib/core/phrases';
+import type { Learning } from '@/lib/languages';
 import type { Watching } from '@/lib/core/watching';
 import { Key, Segmented, Trouble } from '../common';
 import { Icon } from '../icon';
@@ -40,7 +41,7 @@ const readNudges = (key: string): Record<string, Nudge> => {
 };
 
 /** The video with one sentence under it, to go through slowly or to shadow. */
-export function One({ id, lines, terms, player, ways, onWays, hidden, stars, onStar, onQuestions, onHold, onLeave }: { /** The lines to come back to. */ stars: ReadonlySet<number>; onStar: (line: number) => void; onQuestions: () => void; /** Stops the video until a word is closed. */ onHold: () => void; id: string; lines: Cue[]; terms: string[]; player: VideoPlayer; ways: Watching; onWays: (some: Partial<Watching>) => void; hidden: boolean; onLeave: () => void }) {
+export function One({ id, learning, lines, terms, player, ways, onWays, hidden, stars, onStar, onQuestions, onHold, onLeave }: { learning: Learning; /** The lines to come back to. */ stars: ReadonlySet<number>; onStar: (line: number) => void; onQuestions: () => void; /** Stops the video until a word is closed. */ onHold: () => void; id: string; lines: Cue[]; terms: string[]; player: VideoPlayer; ways: Watching; onWays: (some: Partial<Watching>) => void; hidden: boolean; onLeave: () => void }) {
   const { state, playing, time, play, pause, seek, playSpan, free } = player;
   const { size, after, pace } = ways;
   const phrases = useMemo(() => phrasesOf(lines, size), [lines, size]);
@@ -88,7 +89,7 @@ export function One({ id, lines, terms, player, ways, onWays, hidden, stars, onS
     }
     if (!canSpeak()) { done(); return () => {}; }
     setReading(true);
-    speakAll([p.text], pace < 1 ? 'slow' : 'normal', 'en', (index) => { if (index === null) { setReading(false); done(); } });
+    speakAll([p.text], pace < 1 ? 'slow' : 'normal', learning, (index) => { if (index === null) { setReading(false); done(); } });
     return () => { setReading(false); hush(); };
   };
   const again = (i: number) => void original(i, () => {
@@ -163,9 +164,9 @@ export function One({ id, lines, terms, player, ways, onWays, hidden, stars, onS
 
   return (
     <section className="by-one" aria-label="One sentence at a time">
-      <p className="sm muted num">{phrase.who && <b lang="en">{phrase.who}</b>}{at + 1} of {phrases.length}{stars.size > 0 && `, ${stars.size} starred`}</p>
+      <p className="sm muted num">{phrase.who && <b lang={learning}>{phrase.who}</b>}{at + 1} of {phrases.length}{stars.size > 0 && `, ${stars.size} starred`}</p>
       <div className="phrase" onClickCapture={(e) => { if (now && (e.target as Element).closest('.tap, .translate')) stop(); else if ((e.target as Element).closest('.tap, .translate')) onHold(); }}>
-        <p className={veiled ? 'veiled' : undefined} aria-hidden={veiled || undefined} inert={veiled}><Sentence key={name} text={marked(phrase.text, terms)} learning="en" /></p>
+        <p className={veiled ? 'veiled' : undefined} aria-hidden={veiled || undefined} inert={veiled}><Sentence key={name} text={marked(phrase.text, terms, learning)} learning={learning} /></p>
         {veiled && <Button type="button" variant="secondary" onClick={() => setPeek(at)}><Icon name="show" />Show this one</Button>}
       </div>
       <div className="coach">

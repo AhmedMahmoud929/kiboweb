@@ -8,12 +8,14 @@ import type { Store } from './store';
 
 const AT_ONCE = 4;
 
+/** The YouTube video of a text; audio has none. */
+export const videoIn = (video: TextRow['video']): string | null => (video && !video.audio ? video.id : null);
 /** Where in the video of a text its structures were said. */
 export function momentsOf(video: TextRow['video'], structures: StructureRow[]): Record<string, Moment> {
   if (!video) return {};
   return Object.fromEntries(structures.flatMap(({ id, lesson }) => {
     const at = lesson && momentOf(video.cues, lesson.line);
-    return at ? [[id, { video: video.id, ...at }]] : [];
+    return at ? [[id, { video: video.id, ...(video.audio && { audio: video.audio }), ...at }]] : [];
   }));
 }
 
@@ -87,7 +89,7 @@ export function createStructures(store: Store, deps: () => Deps) {
       const text = structures.text(id);
       const found = structures.of(id);
       const left = [text, ...found].some((x) => x.status === 'waiting' || x.status === 'reading' || x.status === 'writing');
-      return { text: { ...text, video: text.video?.id ?? null }, moments: momentsOf(text.video, found), structures: found, busy: left && !stopped, looking, stopped: stopped && left ? { reason: stopped, provider } : null };
+      return { text: { ...text, video: videoIn(text.video) }, moments: momentsOf(text.video, found), structures: found, busy: left && !stopped, looking, stopped: stopped && left ? { reason: stopped, provider } : null };
     },
   };
 }

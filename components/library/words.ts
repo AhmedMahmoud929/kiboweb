@@ -1,7 +1,6 @@
-import type { SourceId, Topic } from '@/lib/contract';
+import type { Topic } from '@/lib/contract';
 import type { IconName } from '../icon';
 
-export const SOURCE_NAMES: Record<SourceId, string> = { bbc: 'BBC 6 Minute English', teded: 'TED-Ed' };
 export const TOPIC_NAMES: Record<Topic, string> = {
   language: 'Language', mind: 'Mind', health: 'Health', food: 'Food', nature: 'Nature', science: 'Science', tech: 'Technology',
   money: 'Work and money', people: 'People', history: 'History', arts: 'Art and stories', riddles: 'Riddles',
