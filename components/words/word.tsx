@@ -19,6 +19,7 @@ import { PhotoDialog } from '../photo-dialog';
 import { Scene } from '../scene';
 import { Moment, Sentence, Told } from '../sentence';
 import { useShell } from '../shell';
+import { FactLink, TypeBadge } from './fact-badge';
 import { STRENGTH_NAMES, StrengthBar } from './strength';
 import { fullMeaning, Hear, homeMeaning, Key, Mixed, Modal, Own, own } from '../common';
 
@@ -47,9 +48,10 @@ export function WordPage({ id, data, reps, paused, strength, facts, about, said 
           ? <Scene image={data.image} alt={data.image.alt || `Photo for ${data.term}`} onBroken={() => setBroken(data.image?.url ?? '')}>{photo}{caption}</Scene>
           : !isFrame(data.term) && <div className="scene"><span className="ph none" />{photo}{caption}</div>}
         <div className="ttl">
-          <h1 lang={data.learning} className={isFrame(data.term) ? 'frame' : undefined}><Frame term={data.term} /></h1><Hear learning={data.learning} text={name} label={`Hear ${name}`} /><span className="muted">{data.ipa && <span lang={data.learning}>{data.ipa}</span>} {data.pos}</span>
+          <h1 lang={data.learning} className={isFrame(data.term) ? 'frame' : undefined}><Frame term={data.term} /></h1><Hear learning={data.learning} text={name} label={`Hear ${name}`} />{data.ipa && <span className="muted" lang={data.learning}>{data.ipa}</span>}
           <div className="r"><Button type="button" variant="ghost" onClick={() => pause(!paused)}><Icon name={paused ? 'play' : 'pause'} />{paused ? 'Start reviews' : 'Pause reviews'}</Button><Button type="button" variant="ghost" onClick={() => setOpen('edit')}><Icon name="edit" />Edit</Button><Button type="button" variant="ghost" onClick={() => setOpen('delete')}><Icon name="trash" />Delete</Button></div>
         </div>
+        {!isFrame(data.term) && <div className="tags large mt-3">{data.facts ? <><FactLink by="type" value={data.facts.type} /><FactLink by="cefr" value={data.facts.cefr} /><FactLink by="topic" value={data.facts.topic} /></> : data.pos && <TypeBadge pos={data.pos} />}</div>}
         {isFrame(data.term) && !data.image && <Own native={data.native} known={homeMeaning(data)} className="mt-3 text-xl">{fullMeaning(data)}</Own>}
         <div className="two">
           <div>

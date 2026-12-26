@@ -19,7 +19,7 @@ export function YourData() {
   };
   return (
     <section className="sec" id="data">
-      <div><h2>Your data</h2><p className="sm muted">Everything is on this computer only. Save a copy now and then, and keep it somewhere else.</p></div>
+      <div><h2><Icon name="data" />Your data</h2><p className="sm muted">Everything is on this computer only. Save a copy now and then, and keep it somewhere else.</p></div>
       <div>
         <div className="flex flex-wrap gap-2">
           <a className={buttonVariants({ variant: 'secondary' })} href="/api/backup" download><Icon name="file" />Save a copy</a>

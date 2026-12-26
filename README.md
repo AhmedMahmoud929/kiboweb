@@ -63,7 +63,7 @@ Every card gets a picture. It looks for a photo in Pixabay and Pexels if you add
 
 ### My words
 
-Everything you are learning, as a list or as a grid of pictures. Search in either language, and filter by when the word is due, its level, its type or its topic.
+Everything you are learning, as a list or as a grid of pictures. Search in either language, and filter by when the word is due, its level, its type or its topic. Each type of word has its own color.
 
 <table>
 <tr>

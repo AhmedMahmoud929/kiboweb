@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { WordFacts } from '@/lib/contract';
 import { count } from '@/lib/client/format';
+import { FactBadge, toneOf } from '../words/fact-badge';
 import { BY, countBy, factName } from '../words/facts';
 
 const SHOWN = 6;
@@ -23,7 +24,7 @@ export function WordStats({ facts }: { facts: WordFacts[] }) {
               <h3>{label}</h3>
               <ul>
                 {all.slice(0, SHOWN).map(({ value, count: n }) => (
-                  <li key={value}><Link href={`/words?${by}=${encodeURIComponent(value)}`} prefetch={false} aria-label={`${factName(value)}: ${count(n, 'word')}`}><span>{factName(value)}</span><span className="track"><i style={{ width: `${(n / most) * 100}%` }} /></span><b className="num">{n}</b></Link></li>
+                  <li key={value} className={toneOf(by, value)}><Link href={`/words?${by}=${encodeURIComponent(value)}`} prefetch={false} aria-label={`${factName(value)}: ${count(n, 'word')}`}><FactBadge by={by} value={value} /><span className="track"><i style={{ width: `${(n / most) * 100}%` }} /></span><b className="num">{n}</b></Link></li>
                 ))}
               </ul>
               {all.length > SHOWN && <p className="sm muted">And {all.slice(SHOWN).map((c) => `${c.value} ${c.count}`).join(', ')}</p>}

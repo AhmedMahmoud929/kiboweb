@@ -1,5 +1,5 @@
 /* Settings and first run. */
-.set{max-width:1040px;margin:0 auto}.sec{display:grid;grid-template-columns:260px minmax(0,1fr);gap:var(--s7);padding:var(--s6) 0;border-top:1px solid var(--line)}.sec>div>p{margin-top:6px}
+.set{max-width:1040px;margin:0 auto}.sec{display:grid;grid-template-columns:260px minmax(0,1fr);gap:var(--s7);padding:var(--s6) 0;border-top:1px solid var(--line)}.sec>div>p{margin-top:6px}.sec h2{display:flex;align-items:center;gap:10px}.sec h2 .ic{color:var(--green)}
 .job{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:var(--s3);align-items:end}.job:not(:first-child){margin-top:var(--s6)}.job h3{grid-column:1/-1;font-size:var(--text-md);font-weight:500}.job h3 small{display:block;font-size:var(--text-sm);font-weight:var(--regular);color:var(--muted)}.job .btn{min-height:48px;min-width:92px}
 .job-r{margin-top:var(--s3);padding:14px 20px;border-radius:var(--r-field);background:var(--panel);font-size:var(--text-sm)}.job-r p:first-child{display:flex;align-items:center;gap:8px}.job-r .ic{color:var(--green)}.job-r q{display:block;margin-top:6px;quotes:none;font-weight:300;font-size:var(--text-md)}
 .kf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.kf .label{grid-column:1/-1;margin:0}.kf+.kf{margin-top:var(--s5)}.kf .btn{min-height:48px;min-width:116px}.kf .sm{grid-column:1/-1}

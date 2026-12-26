@@ -9,7 +9,7 @@ export const LOGS: { kind: Activity; name: string; minutes: number; ask: string 
   { kind: 'speaking', name: 'Speaking', minutes: 15, ask: 'How long did you speak?' },
 ];
 export const KIND: Record<Activity | Counted, { name: string; icon: IconName }> = {
-  site: { name: 'Cards', icon: 'list' }, library: { name: 'Library', icon: 'play' }, watching: { name: 'Watching', icon: 'watching' }, reading: { name: 'Reading', icon: 'reading' }, lesson: { name: 'Lesson', icon: 'lesson' }, speaking: { name: 'Speaking', icon: 'speaking' },
+  site: { name: 'Cards', icon: 'cards' }, library: { name: 'Library', icon: 'play' }, watching: { name: 'Watching', icon: 'watching' }, reading: { name: 'Reading', icon: 'reading' }, lesson: { name: 'Lesson', icon: 'lesson' }, speaking: { name: 'Speaking', icon: 'speaking' },
 };
 /** The longest entry, in minutes. */
 export const LONGEST = 720;

@@ -9,7 +9,7 @@ import { useKeys } from '@/lib/client/use-keys';
 import type { ProviderId, TalkRound, TalkRow } from '@/lib/contract';
 import type { Reason } from '@/lib/core/errors';
 import { problemOf } from '@/lib/providers';
-import { Key, own, Trouble } from '../common';
+import { Key, Own, Trouble } from '../common';
 import { useShell } from '../shell';
 import { Place } from '../structures/place';
 import { Chat } from './chat';
@@ -117,7 +117,7 @@ export function Talk({ talk: first, provider }: { talk: TalkRow; provider: Provi
     return <Kind key={last.id} talk={talk} round={last} go={go} kept={piece} onLeave={leave} onDone={(made) => void finish(made)} />;
   }
   if (stage.at === 'after' && last)
-    return <Feedback key={last.id} talk={talk} round={last} onAgain={() => begin(talk.kind === 'tell')} onDone={leave} onCheck={() => void check()}
+    return <Feedback key={last.id} talk={talk} round={last} onAgain={() => begin(talk.kind === 'tell' && last.turns.some((t) => t.aloud))} onDone={leave} onCheck={() => void check()}
       onDropped={(ids) => last.review && put({ ...last, review: { ...last.review, fixes: last.review.fixes.filter((f) => !ids.includes(f.id)) } })} />;
   if (stage.at === 'reading' || stage.at === 'failed') {
     const problem = stage.at === 'failed' ? problemOf(stage.reason, provider) : null;
@@ -154,11 +154,11 @@ export function Talk({ talk: first, provider }: { talk: TalkRow; provider: Provi
     <div className="rv nofoot tk">
       <Top label="Back" onEnd={leave} middle={<span className="sm muted">{KIND[kind].name}</span>} />
       <main>
-        <Place pictures={picturesOf(scene.image?.url ?? null, scene.title)}><div className="cap own" {...own(talk.native)}>{scene.place}</div></Place>
+        <Place pictures={picturesOf(scene.image?.url ?? null, scene.title)}><Own native={talk.native} className="cap">{scene.place}</Own></Place>
         <div className="col intro">
           <h1 lang={talk.learning}>{scene.title}</h1>
           {scene.partner && <p className="muted">{kind === 'write' ? 'You write to' : 'You talk with'} <span lang={talk.learning}>{scene.partner.name}, {scene.partner.who}</span></p>}
-          <Goals talk={talk} reached={[]} />
+          <Goals told talk={talk} reached={[]} />
           <ToUse talk={talk} fixes={lessonsOf(talk, { number: talk.rounds.length + 1 })} text="" />
           <div className="acts"><Button type="button" size="lg" autoFocus aria-busy={busy} onClick={() => begin()}>{KIND[kind].start}<Key>Enter</Key></Button></div>
         </div>

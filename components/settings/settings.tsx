@@ -74,15 +74,15 @@ export function SettingsPage({ profiles, initial, keys: initialKeys, installed, 
       <div className="set">
         <h1 className="mb-8">Settings</h1>
         <section className="sec" id="languages">
-          <div><h2>Languages</h2><p className="sm muted">Each language you learn has its own words, level and hours. The streak and the daily goals are shared.</p></div>
+          <div><h2><Icon name="translate" />Languages</h2><p className="sm muted">Each language you learn has its own words, level and hours. The streak and the daily goals are shared.</p></div>
           <LanguageList profiles={profiles} />
         </section>
         <section className="sec">
-          <div><h2>AI</h2><p className="sm muted">Choose who does each job. Test sends a small example and shows the reply.</p><p className="sm"><Link href="/usage">See AI usage</Link></p></div>
+          <div><h2><Icon name="spark" />AI</h2><p className="sm muted">Choose who does each job. Test sends a small example and shows the reply.</p><p className="sm"><Link href="/usage">See AI usage</Link></p></div>
           <div>{JOBS.map((job) => <JobRow key={job} job={job} value={jobs[job]} keys={keys} installed={installed} onChange={(value, name) => put({ jobs: { ...jobs, [job]: value } }, `${JOB_NAMES[job]}: ${PROVIDER_INFO[value.provider].name}, ${name}`)} />)}</div>
         </section>
         <section className="sec" id="keys">
-          <div><h2>Keys</h2><p className="sm muted">Kept on this computer only. Nobody else sees them.</p></div>
+          <div><h2><Icon name="key" />Keys</h2><p className="sm muted">Kept on this computer only. Nobody else sees them.</p></div>
           <div>
             {KEYS.filter(inUse).map((name) => <KeyRow key={name} name={name} state={keys[name]} autoFocus={adding.at(-1) === name} onSaved={(state) => { setKeys({ ...keys, [name]: state }); toast(`${keyNames(name).name} ${state.from ? 'saved' : 'removed'}`); }} />)}
             {KEYS.some((k) => !inUse(k)) && (
@@ -93,11 +93,11 @@ export function SettingsPage({ profiles, initial, keys: initialKeys, installed, 
           </div>
         </section>
         <section className="sec" id="goal">
-          <div><h2>Goal</h2><p className="sm muted">For {language.name}. About 200 hours take most people from one level to the next.</p></div>
+          <div><h2><Icon name="target" />Goal</h2><p className="sm muted">For {language.name}. About 200 hours take most people from one level to the next.</p></div>
           <div className="gl"><GoalFields value={{ level, goal, goalHours }} onChange={(g) => put(g, `Goal is now ${g.level} → ${g.goal}, ${g.goalHours} hours`)} /></div>
         </section>
         <section className="sec">
-          <div><h2>Study a day</h2><p className="sm muted">Your plan for a day. For the streak, {DAY_NEEDS.reviews} reviews or {Math.min(DAY_NEEDS.minutes, dailyMinutes)} minutes are enough.</p></div>
+          <div><h2><Icon name="calendar" />Study a day</h2><p className="sm muted">Your plan for a day. For the streak, {DAY_NEEDS.reviews} reviews or {Math.min(DAY_NEEDS.minutes, dailyMinutes)} minutes are enough.</p></div>
           <div><Daily value={dailyMinutes} onChange={(m) => m !== dailyMinutes && put({ dailyMinutes: m }, `Your plan is now ${duration(m)} a day`)} />
             <Button type="button" variant="secondary" className="mt-4" onClick={() => api<Goals>('GET', 'goals').then(setGoals, (e: unknown) => toast(messageOf(e)))}><Icon name="check" />Choose daily goals</Button>
             {goals && <ChooseGoals goals={goals} onClose={() => setGoals(null)} onSaved={({ plan }) => setSettings((s) => ({ ...s, dailyMinutes: plan }))} />}
@@ -105,26 +105,26 @@ export function SettingsPage({ profiles, initial, keys: initialKeys, installed, 
         </section>
         {stories && <Stories initial={stories} />}
         <section className="sec">
-          <div><h2>Voice speed</h2><p className="sm muted">How fast {language.name} is read to you.</p></div>
+          <div><h2><Icon name="sound" />Voice speed</h2><p className="sm muted">How fast {language.name} is read to you.</p></div>
           <div className="flex flex-wrap items-center">
             <Segmented label="Voice speed" value={voice} options={[{ value: 'slow', label: 'Slow' }, { value: 'normal', label: 'Normal' }, { value: 'fast', label: 'Fast' }]} onChange={(v) => v !== voice && put({ voice: v }, `Voice speed is now ${v}`)} />
             <Button type="button" variant="secondary" onClick={() => speak(language.voiceTest, voice, learning)}><Icon name="sound" />Hear it</Button>
           </div>
         </section>
         <section className="sec">
-          <div><h2>Sounds</h2><p className="sm muted">A short chime when you win a badge.</p></div>
+          <div><h2><Icon name="bell" />Sounds</h2><p className="sm muted">A short chime when you win a badge.</p></div>
           <div className="flex flex-wrap items-center">
             <Segmented label="Sounds" value={sounds ? 'on' : 'off'} options={[{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]} onChange={(v) => (v === 'on') !== sounds && put({ sounds: v === 'on' }, `Sounds are ${v}`)} />
             <Button type="button" variant="secondary" onClick={() => void fanfare()}><Icon name="sound" />Hear it</Button>
           </div>
         </section>
         <section className="sec">
-          <div><h2>Appearance</h2><p className="sm muted">System follows your computer, also when it changes in the evening.</p></div>
+          <div><h2><Icon name="culture" />Appearance</h2><p className="sm muted">System follows your computer, also when it changes in the evening.</p></div>
           <div><Segmented label="Appearance" value={theme} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'system', label: 'System' }]} onChange={setTheme} /></div>
         </section>
         <YourData />
         <section className="sec">
-          <div><h2>First steps</h2><p className="sm muted">Go through the setup again. Your words are kept.</p></div>
+          <div><h2><Icon name="flag" />First steps</h2><p className="sm muted">Go through the setup again. Your words are kept.</p></div>
           <div><Button type="button" variant="secondary" onClick={startAgain}><Icon name="retry" />Start setup again</Button></div>
         </section>
       </div>
@@ -143,7 +143,7 @@ function Stories({ initial }: { initial: StoryTaste }) {
   };
   return (
     <section className="sec" id="stories">
-      <div><h2>Stories</h2><p className="sm muted">Changes count from the next story.</p></div>
+      <div><h2><Icon name="reading" />Stories</h2><p className="sm muted">Changes count from the next story.</p></div>
       <TasteFields value={taste} onChange={change} />
     </section>
   );

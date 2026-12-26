@@ -11,7 +11,7 @@ import { useKeys } from '@/lib/client/use-keys';
 import { MAX_WISH, TALK_KINDS, type TalkCard, type TalkHome, type ProviderId, type TalkKind } from '@/lib/contract';
 import { TELL_ROUNDS } from '@/lib/core/talk-sizes';
 import { problemOf } from '@/lib/providers';
-import { Key, own, Segmented, Trouble } from '../common';
+import { Key, own, Own, Segmented, Trouble } from '../common';
 import { Icon } from '../icon';
 import { useShell } from '../shell';
 import { Place } from '../structures/place';
@@ -55,7 +55,7 @@ export function TalkHomePage({ initial, provider }: { initial: TalkHome; provide
       {top ? (
         <Place pictures={picturesOf(top.image, top.title)}>
           <section className="hero">
-            <div><h2 lang={learning}>{top.title}</h2><p className="size">{sizeOf(top)}</p><p className="own" {...own(native)}>{top.place}</p></div>
+            <div><h2 lang={learning}>{top.title}</h2><p className="size">{sizeOf(top)}</p><Own native={native}>{top.place}</Own></div>
             <Link className={buttonVariants({ variant: 'secondary', size: 'lg' })} href={`/talk/${top.id}`} autoFocus>{top.open ? 'Go on' : 'See the scene'}<Key>Enter</Key></Link>
           </section>
         </Place>
@@ -63,7 +63,7 @@ export function TalkHomePage({ initial, provider }: { initial: TalkHome; provide
         <section className="hero solo"><div><h2>Your first scenes are being written</h2><p>They are made around your own words. It takes about half a minute.</p></div><span className="spin" /></section>
       )}
       {problem && <div className="mt-5"><Trouble title={`New scenes weren’t written. ${problem.title}`} fix={problem.fix} /><Button type="button" variant="secondary" className="mt-3" onClick={() => tell('fill')}><Icon name="retry" />Try again</Button></div>}
-      {slips > 0 && <div className="ready"><p><strong className="font-medium">{count(slips, 'sentence')} to say right.</strong> You made these mistakes before.</p><Link className={buttonVariants({ variant: 'secondary' })} href="/talk/fixes">Say them right</Link></div>}
+      {slips > 0 && <div className="ready"><p><strong className="font-medium">{count(slips, 'old mistake')} to say right</strong></p><Link className={buttonVariants({ variant: 'secondary' })} href="/talk/fixes">Say them right</Link></div>}
       <Wish provider={provider} />
       {(rest.length > 0 || (busy && top)) && (
         <section>

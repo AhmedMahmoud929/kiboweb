@@ -35,6 +35,23 @@ html[data-theme=dark] { color-scheme: dark; }
   --danger-soft: light-dark(#FBE9E6, #3B201C);
   /* Color: a frozen day */
   --ice: light-dark(#D9EDF9, #1D3747);
+  /* Color: the types of words. Each is used for its type only. */
+  --noun: light-dark(#00528D, #AAD6FF);      --noun-soft: light-dark(#CFEAFF, #18324B);
+  --verb: light-dark(#593E88, #D6C7FD);      --verb-soft: light-dark(#E9E0FF, #342A48);
+  --phrasal: light-dark(#793064, #F3BEE1);   --phrasal-soft: light-dark(#FCDBF0, #432539);
+  --adjective: light-dark(#813700, #FAC4A4); --adjective-soft: light-dark(#FFDFCB, #462814);
+  --adverb: light-dark(#005E69, #A3DDE4);    --adverb-soft: light-dark(#CCEEF2, #0F373B);
+  --idiom: light-dark(#634E00, #DFD19F);     --idiom-soft: light-dark(#EEE7C8, #383010);
+  --phrase: light-dark(#773B3C, #F2C4C3);    --phrase-soft: light-dark(#FBDEDE, #422828);
+  --connector: light-dark(#405167, #C6D2E2); --connector-soft: light-dark(#DFE7F1, #2A313A);
+  --other: light-dark(#49524E, #CCD3CF);     --other-soft: light-dark(#E3E7E5, #2D312F);
+  /* Color: levels, one green that gets stronger. */
+  --a1: light-dark(#E2F1E9, #1E3029); --on-a1: light-dark(#14513F, #BFE6D3);
+  --a2: light-dark(#C6E6D6, #24463A); --on-a2: light-dark(#14513F, #CDEEDD);
+  --b1: light-dark(#9BD0B8, #2E6350); --on-b1: light-dark(#0D3B2E, #E3F7EC);
+  --b2: light-dark(#3A7E63, #5BA688); --on-b2: light-dark(#FFFFFF, #0A2219);
+  --c1: light-dark(#246750, #93D9B8); --on-c1: light-dark(#FFFFFF, #0A2219);
+  --c2: light-dark(#0F3E30, #D3F5E4); --on-c2: light-dark(#FFFFFF, #0A2219);
   --overlay: light-dark(rgb(16 33 27 / .55), rgb(0 0 0 / .66));
 
   /* Type. One family for both scripts. */

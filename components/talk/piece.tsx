@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { useKeys, type Keys } from '@/lib/client/use-keys';
+import { hasKeyboard, useKeys, type Keys } from '@/lib/client/use-keys';
 import { count } from '@/lib/client/format';
 import { touch } from '@/lib/client/clock';
 import { hush } from '@/lib/client/voice';
@@ -31,7 +31,9 @@ export function Tell({ talk, round, go = false, kept, onLeave, onDone }: Props) 
   const { learning, scene, level } = talk;
   const turn = ((round.number - 1) % TELL_ROUNDS) + 1;
   const time = timeOf(level, turn);
-  const [phase, setPhase] = useState<'ready' | 'count' | 'listen' | 'read'>(kept ? 'read' : go ? 'count' : 'ready');
+  /** Whoever typed the last time types again. */
+  const before = talk.rounds.findLast((r) => r.number < round.number);
+  const [phase, setPhase] = useState<'ready' | 'count' | 'listen' | 'read'>(kept || (turn > 1 && !go && before?.turns.at(-1)?.aloud === false) ? 'read' : go ? 'count' : 'ready');
   const [text, setText] = useState(kept?.text ?? '');
   const [seconds, setSeconds] = useState(kept?.seconds ?? 0);
   const [spoken, setSpoken] = useState(kept?.aloud ?? false);
@@ -86,7 +88,7 @@ export function Tell({ talk, round, go = false, kept, onLeave, onDone }: Props) 
     const timer = setTimeout(() => setThree(three - 1), 900);
     return () => clearTimeout(timer);
   }, [phase, three]);
-  const again = () => { setThree(3); setPhase('count'); };
+  const again = () => { if (trouble === 'unsupported') return; setThree(3); setPhase('count'); };
   const said = useRef<HTMLParagraphElement>(null);
   useEffect(() => { if (said.current) said.current.scrollTop = said.current.scrollHeight; }, [speech.transcript]);
   const cancel = () => {
@@ -96,6 +98,9 @@ export function Tell({ talk, round, go = false, kept, onLeave, onDone }: Props) 
     setPhase('ready');
   };
   const type = () => { setSpoken(false); setSeconds(0); setPhase('read'); };
+  const paper = useRef<HTMLTextAreaElement>(null);
+  // On a phone the keyboard would cover what is there to be read.
+  useEffect(() => { if (phase === 'read' && (!spoken || hasKeyboard())) paper.current?.focus(); }, [phase, spoken]);
   const heard = Boolean(speech.transcript.sure || speech.transcript.rest);
   const usable = Boolean(letters(text));
   const done = () => usable && onDone({ text: text.trim(), seconds, check: turn !== 2, aloud: spoken });
@@ -112,7 +117,8 @@ export function Tell({ talk, round, go = false, kept, onLeave, onDone }: Props) 
       <Top label="Leave" onEnd={onLeave} esc={phase === 'ready'} middle={<div className="segs" role="progressbar" aria-label="Times" aria-valuenow={turn - 1} aria-valuemin={0} aria-valuemax={TELL_ROUNDS}>{Array.from({ length: TELL_ROUNDS }, (_, i) => <i key={i}><b style={{ width: i < turn - 1 ? '100%' : 0 }} /></i>)}</div>} right={`${turn} of ${TELL_ROUNDS}`} />
       <main className={phase === 'listen' ? 'talks-now' : undefined}>
         <h1 className="question"><Sentence text={scene.opener} learning={learning} /></h1>
-        {phase !== 'read' && <Goals talk={talk} reached={[]} />}
+        {phase !== 'read' && <Goals told={phase === 'ready'} talk={talk} reached={[]} />}
+        {phase !== 'read' && turn > 1 && <Missing talk={talk} before={round.number} label="Missing last time" />}
         {phase !== 'read' && <ToUse talk={talk} fixes={lessonsOf(talk, round)} text={phase === 'listen' ? `${speech.transcript.sure} ${speech.transcript.rest}` : ''} />}
         {phase === 'count' && <><p className="countdown num" role="timer" aria-label="Starts in">{three || 'Go'}</p><div className="acts"><Button type="button" variant="secondary" size="lg" onClick={() => setPhase('ready')}>Not yet<Key>Esc</Key></Button></div></>}
         {phase === 'ready' && (
@@ -120,9 +126,9 @@ export function Tell({ talk, round, go = false, kept, onLeave, onDone }: Props) 
             {trouble && <Trouble {...SPEECH[trouble]} />}
             {nothing && <p className="muted mt-5" role="status">Nothing was heard. Move closer to the microphone and try again.</p>}
             <div className="acts">
-              {turn === 2 && spoken && usable ? <Button type="button" variant="ghost" size="lg" onClick={done}>Use what I said</Button> : <Button type="button" variant="ghost" size="lg" onClick={type}>Type instead</Button>}
+              {turn === 2 && spoken && usable ? <Button type="button" variant="ghost" size="lg" onClick={done}>Use what I said</Button> : <Button type="button" variant={trouble === 'unsupported' ? 'default' : 'ghost'} size="lg" onClick={type}>Type instead</Button>}
               <Button type="button" variant="secondary" size="lg" aria-expanded={helping} onClick={() => setHelping(!helping)}><Icon name="hint" />{helping ? 'Hide help' : 'Help me'}<Key>Ctrl /</Key></Button>
-              <Button type="button" size="lg" autoFocus disabled={trouble === 'unsupported'} onClick={again}><Icon name="mic" />Talk for {clockOf(time)}<Key>Enter</Key></Button>
+              {trouble !== 'unsupported' && <Button type="button" size="lg" autoFocus onClick={again}><Icon name="mic" />Talk for {clockOf(time)}<Key>Enter</Key></Button>}
             </div>
             {helping && <Help talk={talk} ideas={scene.ideas} />}
             <p className="sm muted mt-5">{turn === 1 ? 'You’ll say it three times, each time in less. Don’t stop for mistakes.' : turn === 2 ? 'The same talk, with less time. Skip what isn’t needed.' : 'The last time. Say it as if you told it a hundred times.'}</p>
@@ -140,7 +146,7 @@ export function Tell({ talk, round, go = false, kept, onLeave, onDone }: Props) 
         {phase === 'read' && (
           <>
             <label className="sm muted mt-6" htmlFor="piece">{spoken ? 'Fix any word that was heard wrong. Leave your own mistakes.' : `Type what you would say in ${clockOf(time)}.`}</label>
-            <textarea id="piece" className="field paper" autoFocus lang={learning} dir="ltr" spellCheck={false} maxLength={MAX_PIECE} value={text} onChange={(e) => setText(e.target.value)} />
+            <textarea id="piece" ref={paper} className="field paper" lang={learning} dir="ltr" spellCheck={false} maxLength={MAX_PIECE} value={text} onChange={(e) => setText(e.target.value)} />
             <div className="acts">
               <Button type="button" variant="secondary" size="lg" disabled={trouble === 'unsupported'} onClick={start}><Icon name="mic" />Start over<Key>Ctrl M</Key></Button>
               <Button type="button" size="lg" disabled={!usable} onClick={done}>{turn === 2 ? 'Go on' : 'Get feedback'}<Key>Ctrl Enter</Key></Button>
@@ -176,7 +182,7 @@ export function Write({ talk, round, kept, onLeave, onDone }: Props) {
       <main>
         {free ? <h1>{fixes.length ? 'Repair your text' : 'Write or paste anything'}</h1> : <Own native={native} className="brief">{scene.place}</Own>}
         {scene.opener && <div className="letter"><span className="who">{scene.partner?.name}</span><p><Sentence text={scene.opener} learning={learning} /></p><Hear text={scene.opener} learning={learning} label="Hear the message" /></div>}
-        {!fixes.length && (scene.goals.length > 0 || scene.words.length > 0) && <div className="plan"><Goals talk={talk} reached={[]} /><ToUse talk={talk} fixes={[]} text={text} /></div>}
+        {!fixes.length && (scene.goals.length > 0 || scene.words.length > 0) && <div className="plan"><Goals told talk={talk} reached={[]} /><ToUse talk={talk} fixes={[]} text={text} /></div>}
         {fixes.length > 0 && <Missing talk={talk} before={round.number} label="Still missing" />}
         {fixes.length > 0 && (
           <ol className="mend small" aria-label="What to repair">

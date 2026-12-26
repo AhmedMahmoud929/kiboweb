@@ -34,10 +34,8 @@ export default async function Page({ params }: Props) {
   ];
   const known = card.data.facts;
   const about: [string, string][] = known ? [
-    ['Level', known.cefr],
     ['Use', factName(known.common)],
     ...(known.register === 'neutral' ? [] : [['Style', factName(known.register)] as [string, string]]),
-    ['Topic', factName(known.topic)],
     ...(known.family.length ? [['Family', known.family.join(', ')] as [string, string]] : []),
   ] : [];
   const said = app().store.said(card.id).map((s) => ({ ...s, when: dayLabel(s.at) }));

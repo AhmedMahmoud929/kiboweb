@@ -30,8 +30,8 @@ export function speak(text: string, speed: Voice, learning: Learning) {
 }
 export const hush = () => canSpeak() && speechSynthesis.cancel();
 
-/** Reads one text after another. `onAt` gets the number of the one being read, and null at the end. */
-export function speakAll(texts: string[], speed: Voice, learning: Learning, onAt: (index: number | null) => void) {
+/** Reads one text after another. `onAt` gets the number of the one being read, and null at the end; `cut` says that something else stopped it. */
+export function speakAll(texts: string[], speed: Voice, learning: Learning, onAt: (index: number | null, cut?: boolean) => void) {
   if (!canSpeak()) return;
   speechSynthesis.cancel();
   const { speech } = LEARNING_INFO[learning];
@@ -44,7 +44,7 @@ export function speakAll(texts: string[], speed: Voice, learning: Learning, onAt
     // Listening counts as studying.
     said.onstart = () => { touch(); onAt(i); };
     if (i === texts.length - 1) said.onend = () => onAt(null);
-    said.onerror = () => onAt(null);
+    said.onerror = ({ error }) => onAt(null, error === 'canceled' || error === 'interrupted');
     speechSynthesis.speak(said);
   });
 }

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/client/api';
 import { flush } from '@/lib/client/clock';
-import { useKeys } from '@/lib/client/use-keys';
+import { hasKeyboard, useKeys } from '@/lib/client/use-keys';
 import { hush } from '@/lib/client/voice';
 import { MAX_LINE, type Slip } from '@/lib/contract';
 import { isRepaired, veiled, wordCount } from '@/lib/core/talk';
@@ -66,7 +66,7 @@ export function Fixes({ slips }: { slips: Slip[] }) {
   const last = useRef(settle);
   useEffect(() => void (last.current = settle));
   useEffect(() => () => { hush(); last.current(); }, []);
-  useEffect(() => { if (phase === 'ask') field.current?.focus(); }, [phase, at]);
+  useEffect(() => { if (phase === 'ask' && hasKeyboard()) field.current?.focus(); }, [phase, at]);
   const leave = () => { flush(); router.push('/talk'); };
   const next = () => { hush(); settle(); setNothing(false); setAloud(false); setAt(at + 1); setPhase('ask'); setText(''); setAgain(''); setMended(false); setHint(0); window.scrollTo(0, 0); };
   const listen = () => { if (trouble === 'unsupported') return; setTrouble(null); setNothing(false); setPhase('listen'); speech.start(); };

@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -13,7 +14,7 @@ import { photoOf } from '@/lib/core/pictures';
 import { Bar, Gap, Segmented } from '../common';
 import { Icon } from '../icon';
 import { useShell } from '../shell';
-import { clockTime, SOURCE_NAMES, TOPIC_NAMES } from './words';
+import { clockTime, SOURCE_NAMES, TOPIC_ICONS, TOPIC_NAMES } from './words';
 
 const POLL_MS = 1500;
 const TYPING_MS = 250;
@@ -92,7 +93,7 @@ export function Library({ initial, first }: { initial: LibraryState; first: Epis
           </Select>
         </div>
         <ToggleGroup type="single" className="chips" aria-label="Topic" value={topic ?? ''} onValueChange={(t) => setFilter({ ...filter, topic: (t || null) as Topic | null })}>
-          {TOPICS.map((t) => <ToggleGroupItem key={t} value={t}>{TOPIC_NAMES[t]}</ToggleGroupItem>)}
+          {TOPICS.map((t) => <ToggleGroupItem key={t} value={t}><Icon name={TOPIC_ICONS[t]} />{TOPIC_NAMES[t]}</ToggleGroupItem>)}
         </ToggleGroup>
         {failed ? <p className="muted" role="status">The list didn’t load. Check that KiboWeb is still running.</p>
           : !list || (getting && !list.total) ? <ul className="eps" aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <li key={i}><Gap w="100%" h={150} /><Gap w="80%" h={20} mt={12} /></li>)}</ul>
@@ -128,7 +129,7 @@ function Tile({ episode, why }: { episode: EpisodeCard; why?: string }) {
       <Link className="ep" href={`/episode/${id}`} prefetch={false}>
         <Shot episode={episode} />
         <b lang="en">{name}</b>
-        <span className="sm muted">{[SOURCE_NAMES[source], topic && TOPIC_NAMES[topic]].filter(Boolean).join(', ')}</span>
+        <span className="tags"><span className="sm muted">{SOURCE_NAMES[source]}</span>{topic && <Badge className="of-topic"><Icon name={TOPIC_ICONS[topic]} />{TOPIC_NAMES[topic]}</Badge>}</span>
         {note && <span className="sm note-of num">{note}</span>}
       </Link>
       <Save episode={episode} />

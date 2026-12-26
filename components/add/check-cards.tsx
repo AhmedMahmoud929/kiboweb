@@ -14,6 +14,7 @@ import { Moment, Sentence } from '../sentence';
 import { useShell } from '../shell';
 import { Hear, Key, Own } from '../common';
 import { FindPhotos } from '../find-photos';
+import { FactBadge, TypeBadge } from '../words/fact-badge';
 import { Edit } from '../words/word';
 import { Failed, nameOf, RemoveAll, useRemove } from './failed';
 
@@ -99,6 +100,7 @@ export function CheckCards() {
                 <>
                   <div>
                     <div className="t"><h2 lang={c.data.learning}>{c.data.term}</h2><Hear learning={c.data.learning} text={c.data.term} label={`Hear ${c.data.term}`} /><Own native={c.data.native} known={c.data.home?.short}>{c.data.short.native}</Own></div>
+                    <p className="tags">{c.data.facts ? <><FactBadge by="type" value={c.data.facts.type} /><FactBadge by="cefr" value={c.data.facts.cefr} /><FactBadge by="topic" value={c.data.facts.topic} /></> : c.data.pos && <TypeBadge pos={c.data.pos} />}</p>
                     <p className="ex"><Sentence text={c.data.example} learning={c.data.learning} /></p>
                     <Situations data={c.data} />
                   </div>

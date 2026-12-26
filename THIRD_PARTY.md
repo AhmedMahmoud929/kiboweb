@@ -7,6 +7,7 @@ The license in `LICENSE` covers KiboWeb's own code. These parts keep their own:
 | `app/fonts/readex-*.woff2` | [Readex Pro](https://github.com/ThomasJockin/readexpro) | SIL Open Font License 1.1, `app/fonts/readex-LICENSE.txt` |
 | `public/flags/` | [circle-flags](https://github.com/HatScripts/circle-flags) | MIT, `public/flags/LICENSE.md` |
 | `public/logos/` | [lobe-icons](https://github.com/lobehub/lobe-icons) | MIT, `public/logos/LICENSE.md` |
+| Some icons in `components/icon.tsx`, marked there | [Lucide](https://github.com/lucide-icons/lucide) | ISC, `components/icon-LICENSE.txt` |
 | `widget/app/Microsoft.Web.WebView2.*.dll`, `WebView2Loader.dll` | [Microsoft Edge WebView2](https://www.nuget.org/packages/Microsoft.Web.WebView2) | BSD style, `widget/app/WebView2-LICENSE.txt` and `WebView2-NOTICE.txt` |
 
 The photos seen in the screenshots in `docs/images/` are from [Unsplash](https://unsplash.com/license), under the Unsplash License.

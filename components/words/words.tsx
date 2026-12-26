@@ -3,7 +3,9 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { api, messageOf } from '@/lib/client/api';
 import { count } from '@/lib/client/format';
 import type { Strength, WordFacts } from '@/lib/contract';
@@ -11,11 +13,12 @@ import { LEARNING_INFO, NATIVE_INFO, type Native } from '@/lib/languages';
 import { isFrame } from '@/lib/core/frame';
 import { Frame } from '../frame';
 import { Icon } from '../icon';
-import { StrengthBar } from './strength';
+import { STRENGTH_NAMES, StrengthBar } from './strength';
 import { useShell } from '../shell';
 import { own, Segmented } from '../common';
 import { FindPhotos } from '../find-photos';
-import { BY, countBy, factName, fits, type FactFilter } from './facts';
+import { FactBadge, TopicIcon, toneOf } from './fact-badge';
+import { BY, countBy, factName, fits, type By, type FactFilter } from './facts';
 
 export interface WordRow { id: string; term: string; meaning: string; native: Native; /** The meaning in the learner's own language, where a card has both. */ also: string | null; photo: string | null; isNew: boolean; isDue: boolean; paused: boolean; strength: Strength; lapses: number; createdAt: number; when: string; facts: WordFacts | null }
 export type View = 'list' | 'grid';
@@ -32,6 +35,9 @@ const SORTS = {
 let kept: { q: string; tab: Tab; sort: Sort; filter: FactFilter } = { q: '', tab: 'all', sort: 'next', filter: {} };
 
 const ANY = 'any';
+const ORDER: By[] = ['type', 'cefr', 'topic'];
+/** Few enough to be seen all at once; the topics are in a list. */
+const AS_BADGES = BY.filter((b) => b.by !== 'topic').toSorted((a, b) => ORDER.indexOf(a.by) - ORDER.indexOf(b.by));
 
 // Arabic is searched the way it is typed: without vowel marks, and with any form of alef.
 const flat = (text: string) => text.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[أإآ]/g, 'ا').trim();
@@ -81,6 +87,8 @@ export function Words({ rows, view: first, filter: from }: { rows: WordRow[]; vi
       toast(messageOf(e));
     }
   };
+  // Each count is what a press would show, with the other choices as they are.
+  const left = (by: By, value: string) => rows.filter((r) => (tab === 'all' || (tab === 'due' ? r.isDue : tab === 'new' ? r.isNew : r.paused)) && fits(r.facts, { ...filter, [by]: value })).length;
   const name = (label: string, t: Tab) => ({ value: t, label: <>{label} <span className="num">{inTab[t].length}</span></> });
   return (
     <main className="wrap">
@@ -89,20 +97,30 @@ export function Words({ rows, view: first, filter: from }: { rows: WordRow[]; vi
         <div className="srch"><Icon name="search" /><label className="sr" htmlFor="search">Search words</label><Input id="search" type="search" dir="auto" placeholder={`Search in ${language} or ${NATIVE_INFO[home].name.replace(/^(Egyptian|Standard) /, '')}`} value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <Segmented label="Filter" value={tab} options={[name('All', 'all'), name('Due', 'due'), name('New', 'new'), ...(tab === 'paused' || rows.some((r) => r.paused) ? [name('Paused', 'paused')] : [])]} onChange={setTab} />
         <Segmented<View> className="views" label="View" value={view} options={[{ value: 'list', label: <><Icon name="list" /><span className="sr">List</span></> }, { value: 'grid', label: <><Icon name="grid" /><span className="sr">Grid</span></> }]} onChange={show} />
-        <div className="by">
-            <Select value={sort} onValueChange={(v) => setSort(v as Sort)}>
-              <SelectTrigger aria-label="Order"><SelectValue>{SORTS[sort].label}</SelectValue></SelectTrigger>
-              <SelectContent>{(Object.keys(SORTS) as Sort[]).map((s) => <SelectItem key={s} value={s}>{SORTS[s].label}</SelectItem>)}</SelectContent>
-            </Select>
-            {facts.length > 0 && BY.map(({ by, label, any }) => (
-              <Select key={by} value={filter[by] ?? ANY} onValueChange={(v) => setFilter({ ...filter, [by]: v === ANY ? undefined : v })}>
-                <SelectTrigger aria-label={label}><SelectValue>{filter[by] ? factName(filter[by]) : label}</SelectValue></SelectTrigger>
-                <SelectContent><SelectItem value={ANY}>{any}</SelectItem>{countBy(facts, by).map(({ value, count }) => <SelectItem key={value} value={value} side={String(count)}>{factName(value)}</SelectItem>)}</SelectContent>
-              </Select>
-            ))}
-            {filtered && <Button type="button" variant="ghost" aria-label="Clear the filters" onClick={() => setFilter({})}><Icon name="x" /><span className="t">Clear</span></Button>}
-        </div>
+        <Select value={sort} onValueChange={(v) => setSort(v as Sort)}>
+          <SelectTrigger className="sort" aria-label="Order"><SelectValue>{SORTS[sort].label}</SelectValue></SelectTrigger>
+          <SelectContent>{(Object.keys(SORTS) as Sort[]).map((s) => <SelectItem key={s} value={s}>{SORTS[s].label}</SelectItem>)}</SelectContent>
+        </Select>
+        {facts.length > 0 && (
+          <Select value={filter.topic ?? ANY} onValueChange={(v) => setFilter({ ...filter, topic: v === ANY ? undefined : v })}>
+            <SelectTrigger className="sort" aria-label="Topic"><SelectValue><span className="iconed">{filter.topic ? <><TopicIcon topic={filter.topic} />{factName(filter.topic)}</> : 'Any topic'}</span></SelectValue></SelectTrigger>
+            <SelectContent><SelectItem value={ANY}>Any topic</SelectItem>{countBy(facts, 'topic').map(({ value }) => <SelectItem key={value} value={value} side={String(left('topic', value))}><span className="iconed"><TopicIcon topic={value} />{factName(value)}</span></SelectItem>)}</SelectContent>
+          </Select>
+        )}
       </div>
+      {facts.length > 0 && (
+        <div className="tag-sets">
+          {AS_BADGES.map(({ by, label }) => (
+            <ToggleGroup key={by} type="single" className="badge-set" aria-label={label} value={filter[by] ?? ''} onValueChange={(v) => setFilter({ ...filter, [by]: v || undefined })}>
+              {countBy(facts, by).map(({ value }) => {
+                const n = left(by, value);
+                return <ToggleGroupItem key={value} value={value} className={toneOf(by, value)} data-none={n ? undefined : ''}>{factName(value)}<span className="n num">{n}</span></ToggleGroupItem>;
+              })}
+            </ToggleGroup>
+          ))}
+          {filtered && <Button type="button" variant="ghost" onClick={() => setFilter({})}><Icon name="x" />Clear</Button>}
+        </div>
+      )}
       {tab === 'all' && !query && !filtered && <FindPhotos />}
       {shown.length > 0 && view === 'grid' ? (
         <ul className="wg">
@@ -111,6 +129,7 @@ export function Words({ rows, view: first, filter: from }: { rows: WordRow[]; vi
               <Link href={`/words/${r.id}`} prefetch={false}>
                 <span className="pic">{r.photo ? <img src={r.photo} alt="" loading="lazy" decoding="async" /> : isFrame(r.term) && <Icon name="blocks" />}{!r.isDue && <span className="n">{r.when}</span>}</span>
                 <span className="named"><b lang={learning}><Frame term={r.term} /></b><StrengthBar is={r.strength} /></span><span className="own m muted" {...own(r.native)}>{r.meaning}</span>
+                <About row={r} />
               </Link>
             </li>
           ))}
@@ -121,7 +140,9 @@ export function Words({ rows, view: first, filter: from }: { rows: WordRow[]; vi
             <li key={r.id}>
               <Link href={`/words/${r.id}`} prefetch={false}>
                 {r.photo ? <img src={r.photo} alt="" loading="lazy" decoding="async" /> : <span className="no">{isFrame(r.term) && <Icon name="blocks" />}</span>}
-                <b lang={learning}><Frame term={r.term} /></b><span className="n muted">{r.when}<StrengthBar is={r.strength} /></span><span className="own m" {...own(r.native)}>{r.meaning}</span>
+                <span className="titled"><b lang={learning}><Frame term={r.term} /></b><About row={r} /></span>
+                <span className="own m" {...own(r.native)}>{r.meaning}</span>
+                <span className="n"><When row={r} /><span className="grasp"><StrengthBar is={r.strength} bare />{!r.isNew && <span>{STRENGTH_NAMES[r.strength]}</span>}</span></span>
               </Link>
             </li>
           ))}
@@ -141,3 +162,12 @@ export function Words({ rows, view: first, filter: from }: { rows: WordRow[]; vi
     </main>
   );
 }
+
+/** Its type, level and topic, or that it is a structure. */
+function About({ row: { facts, term } }: { row: WordRow }) {
+  if (!facts) return isFrame(term) && <span className="tags"><Badge><Icon name="blocks" />Structure</Badge></span>;
+  return <span className="tags">{BY.toSorted((a, b) => ORDER.indexOf(a.by) - ORDER.indexOf(b.by)).map(({ by }) => <FactBadge key={by} by={by} value={facts[by]} />)}</span>;
+}
+
+/** When it comes back; what needs the learner stands out. */
+const When = ({ row: { isDue, isNew, paused, when } }: { row: WordRow }) => (paused ? <Badge className="is-other"><Icon name="pause" />{when}</Badge> : isNew ? <Badge className="is-new"><Icon name="sprout" />{when}</Badge> : isDue ? <Badge className="is-due"><Icon name="clock" />{when}</Badge> : <span className="muted">{when}</span>);

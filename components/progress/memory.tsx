@@ -3,6 +3,7 @@ import { count } from '@/lib/client/format';
 import type { Store } from '@/lib/store';
 import { Frame } from '../frame';
 import { Own } from '../common';
+import { Icon } from '../icon';
 import { useShell } from '../shell';
 
 export type Learned = ReturnType<Store['learned']>;
@@ -15,10 +16,10 @@ export function Memory({ learned: { known, learning: middle, new: fresh, hardest
     <section className="memory">
       <h2>What stayed with you</h2>
       <div className="big-ones">
-        <div><b className="num">{known}</b><span>{known === 1 ? 'word' : 'words'} you remember</span></div>
-        <div><b className="num">{middle}</b><span>still learning</span></div>
-        <div><b className="num">{fresh}</b><span>new</span></div>
-        <Link href="/structures"><b className="num">{owned}</b><span>{owned === 1 ? 'structure' : 'structures'} you own</span></Link>
+        <div><span className="spot"><Icon name="mind" /></span><b className="num">{known}</b><span>{known === 1 ? 'word' : 'words'} you remember</span></div>
+        <div><span className="spot"><Icon name="repeat" /></span><b className="num">{middle}</b><span>still learning</span></div>
+        <div><span className="spot"><Icon name="sprout" /></span><b className="num">{fresh}</b><span>new</span></div>
+        <Link href="/structures"><span className="spot"><Icon name="blocks" /></span><b className="num">{owned}</b><span>{owned === 1 ? 'structure' : 'structures'} you own</span></Link>
       </div>
       <div className="mix" aria-hidden="true">{known > 0 && <i className="known" style={{ flexGrow: known }} />}{middle > 0 && <i className="learning" style={{ flexGrow: middle }} />}{fresh > 0 && <i style={{ flexGrow: fresh }} />}</div>
       <p className="sm muted mt-3">A word counts as remembered once it can wait three weeks for its next review.</p>

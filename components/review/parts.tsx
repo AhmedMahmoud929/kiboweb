@@ -10,6 +10,7 @@ import { dayLabel } from '@/lib/client/format';
 import { Icon } from '../icon';
 import { HelpWords, Sentence } from '../sentence';
 import { Frame } from '../frame';
+import { TypeBadge } from '../words/fact-badge';
 import { fullMeaning, Hear, homeMeaning, Key, Mixed, Own } from '../common';
 
 /** The first letters, once they were asked for: shown, or covered again. `last` when they are the newest hint. */
@@ -33,7 +34,7 @@ function Asked({ data, hidden, letters: state, last, onToggle }: { data: CardDat
       <strong className="mark blank" role="img" aria-label={open ? `Hidden word, starts with ${start}` : `Hidden word, ${n} letters`}>
         {cells.map((c) => (c.kind === 'gap' || (open && c.kind === 'shown') ? c.char : '·')).join('')}
       </strong>
-      {!isFrame(data.term) && <span>{state ? data.pos : `${data.pos}, ${n} letters`}</span>}
+      {!isFrame(data.term) && <span className="tags"><TypeBadge pos={data.pos} />{!state && `${n} letters`}</span>}
       {state && <Button type="button" variant="ghost" aria-label={open ? 'Hide the first letters' : 'Show the first letters'} onClick={onToggle}><Icon name={open ? 'hide' : 'show'} /><span className="t">{open ? 'Hide' : 'Show'}</span>{last && <Key>Ctrl .</Key>}</Button>}
     </div>
   );

@@ -9,7 +9,7 @@ import { diffWords } from '@/lib/core/diff';
 import { isMended, isRepaired, perMinute, usedIn, wordCount } from '@/lib/core/talk';
 import { timeOf, TELL_ROUNDS } from '@/lib/core/talk-sizes';
 import { frameText } from '@/lib/core/frame';
-import { Hear, Key, Mixed, own, Own } from '../common';
+import { Hear, Key, Mixed, Own } from '../common';
 import { Icon } from '../icon';
 import { SayAgain } from '../review/say-again';
 import { Sentence } from '../sentence';
@@ -76,7 +76,7 @@ export function Feedback({ talk, round, onAgain, onDone, onCheck, onDropped }: {
   const now = speeds.at(-1) ?? 0;
   const cards = review ? bySentence(review.fixes) : [];
   const left = cards.filter(([f]) => !out.has(f.id));
-  const title = before.length > 0 && mended.length === before.length ? 'All repaired'
+  const title = before.length > 0 && mended.length === before.length ? (review && got < goals ? `Repaired, ${count(goals - got, 'point')} still missing` : 'All repaired')
     : kind === 'tell' && turn > 1 && first > 0 && now > first ? `Faster: ${first} to ${now} words a minute`
     : kind === 'tell' && turn === 2 ? 'Two done, one to go'
     : kind === 'tell' && turn === 3 ? 'Three times done'
@@ -96,6 +96,7 @@ export function Feedback({ talk, round, onAgain, onDone, onCheck, onDropped }: {
         <h1>{title}</h1>
         {review && <Own native={native} className="praise"><Mixed text={review.praise} card={talk} /></Own>}
         {goals > 0 && (kind === 'chat' || review) && <Goals talk={talk} reached={round.reached} />}
+        {kind === 'tell' && !review && <Missing talk={talk} before={round.number} label="Missing last time" />}
         {stats.length > 0 && <dl className="stats">{stats.map(([name, value]) => <div key={name}><dt>{name}</dt><dd className="num">{value}</dd></div>)}</dl>}
         {kind === 'tell' && sameTalk.length > 1 && now > 0 && (
           <section className="speed" aria-label="Words a minute, each time">
@@ -138,7 +139,7 @@ export function Feedback({ talk, round, onAgain, onDone, onCheck, onDropped }: {
         {review && review.nicer.length > 0 && (
           <section className="nicer">
             <h2>People would say</h2>
-            <ul className="rows">{review.nicer.map((n) => <li key={n.said}><p className="muted" lang={learning} dir="ltr">{n.said}</p><p><Sentence text={n.better} learning={learning} /><Hear text={n.better} learning={learning} /></p>{n.why && <p className="sm muted own" {...own(native)}><Mixed text={n.why} card={talk} /></p>}</li>)}</ul>
+            <ul className="rows">{review.nicer.map((n) => <li key={n.said}><p className="muted" lang={learning} dir="ltr">{n.said}</p><p><Sentence text={n.better} learning={learning} /><Hear text={n.better} learning={learning} /></p>{n.why && <Own native={native} className="sm muted"><Mixed text={n.why} card={talk} /></Own>}</li>)}</ul>
           </section>
         )}
         {again && used.length < scene.words.length && <p className="sm muted unused">Not used yet: {scene.words.filter((w) => !used.includes(w)).map((w, i) => <span key={w.term} lang={learning}>{i > 0 && ', '}{frameText(w.term)}</span>)}</p>}

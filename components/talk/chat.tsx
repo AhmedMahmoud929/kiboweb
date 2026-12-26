@@ -11,7 +11,7 @@ import type { Reason } from '@/lib/core/errors';
 import { letters } from '@/lib/core/term';
 import { LEARNING_INFO } from '@/lib/languages';
 import { problemOf } from '@/lib/providers';
-import { Hear, Key, own, Trouble } from '../common';
+import { Key, Own, Trouble } from '../common';
 import { Icon } from '../icon';
 import { Listening } from '../review/listening';
 import { SPEECH, useSpeech, type SpeechTrouble } from '../review/use-speech';
@@ -41,6 +41,8 @@ export function Chat({ talk, round: first, quiet, provider, onLeave, onOver }: {
   /** The line that is on its way, or being said anew. */
   const [mine, setMine] = useState<{ at: number; text: string; aloud: boolean } | null>(null);
   const [redo, setRedo] = useState<number | null>(null);
+  /** The text in the field was spoken, so it can be said again and not only typed. */
+  const [anew, setAnew] = useState(false);
   const [helping, setHelping] = useState(false);
   /** The partner's voice is heard. */
   const [speaking, setSpeaking] = useState(false);
@@ -76,19 +78,28 @@ export function Chat({ talk, round: first, quiet, provider, onLeave, onOver }: {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const read = useCallback((line: string, last: boolean) => {
     const turn = ++reading.current;
-    const after = () => {
+    const after = (cut = false) => {
       if (turn !== reading.current) return;
       reading.current++;
       clearTimeout(timer.current);
       setSpeaking(false);
-      if (latest.current.opens && !last) latest.current.listen();
+      // Not into another voice, and not while the learner looks a word up.
+      if (latest.current.opens && !last && !cut && !document.querySelector('[data-layer]')) latest.current.listen();
     };
     if (!canSpeak()) return after();
     setSpeaking(true);
     clearTimeout(timer.current);
     timer.current = setTimeout(after, longest(line));
-    speakAll([line], voice, learning, (i) => i === null && after());
+    speakAll([line], voice, learning, (i, cut) => i === null && after(cut));
   }, [voice, learning]);
+  /** Whatever is touched among the lines may speak: the microphone does not listen to it. What was said so far stays. */
+  const pause = () => {
+    if (phase.at !== 'listen') return;
+    const so = `${speech.transcript.sure} ${speech.transcript.rest}`.trim();
+    speech.cancel();
+    if (so) { setText(so); setAnew(true); }
+    setPhase({ at: 'turn' });
+  };
   const silent = () => { reading.current++; clearTimeout(timer.current); hush(); setSpeaking(false); };
 
   useEffect(() => {
@@ -129,6 +140,7 @@ export function Chat({ talk, round: first, quiet, provider, onLeave, onOver }: {
     stop.current = control;
     setMine({ at, text: line, aloud });
     setText('');
+    setAnew(false);
     setTrouble(null);
     setHelping(false);
     setHold('');
@@ -153,15 +165,16 @@ export function Chat({ talk, round: first, quiet, provider, onLeave, onOver }: {
     }
   };
   /** Takes the line that is on its way back into the field. */
-  const change = () => { stop.current?.abort(); setText(mine?.text ?? ''); setMine(null); setPhase({ at: 'turn' }); requestAnimationFrame(() => field.current?.focus()); };
+  const change = () => { stop.current?.abort(); setText(mine?.text ?? ''); setAnew(mine?.aloud ?? false); setMine(null); setPhase({ at: 'turn' }); requestAnimationFrame(() => field.current?.focus()); };
   const sayAnew = () => {
     const at = round.turns.findLastIndex((t) => t.by === 'me');
     if (at < 0) return;
     silent();
     setText(round.turns[at]?.text ?? '');
+    setAnew(round.turns[at]?.aloud !== false);
     setRedo(at);
   };
-  const keep = () => { setRedo(null); setText(''); };
+  const keep = () => { setRedo(null); setText(''); setAnew(false); };
   const resend = () => mine && void send(mine.text, mine.aloud);
   const cancel = () => { speech.cancel(); setPhase({ at: 'turn' }); };
   const usable = Boolean(speech.transcript.sure || speech.transcript.rest);
@@ -190,15 +203,15 @@ export function Chat({ talk, round: first, quiet, provider, onLeave, onOver }: {
           middle={<div><span className="sm muted" lang={learning}>{scene.title}</span><div className="segs" role="progressbar" aria-label="Goals reached" aria-valuenow={round.reached.length} aria-valuemin={0} aria-valuemax={scene.goals.length}>{scene.goals.map((g, i) => <i key={g}><b style={{ width: round.reached.includes(i) ? '100%' : 0 }} /></i>)}</div></div>} />
         <Goals talk={talk} reached={round.reached} />
       </div>
-      <main>
+      <main onClickCapture={(e) => e.target instanceof Element && e.target.closest('button:not(.tell-me), .tap') && pause()}>
         <Place pictures={picturesOf(scene.image?.url ?? null, scene.title)} small>
-          {told ? <div className="cap own" {...own(native)}>{scene.place}</div> : <Button type="button" variant="secondary" className="tell-me" onClick={() => setTold(true)}>The situation</Button>}
+          {told ? <Own native={native} className="cap">{scene.place}</Own> : <Button type="button" variant="secondary" className="tell-me" onClick={() => setTold(true)}>The situation</Button>}
         </Place>
         <div className="talking">
           <ol className="bubbles" aria-label="The conversation">
             {turns.map((t, i) => (
               <li key={i} className={t.by}>
-                {t.by === 'them' ? <><span className="face" aria-hidden="true">{partner.name.slice(0, 1)}</span><span className="who">{partner.name}{speaking && i === turns.length - 1 && <span className="lv" role="img" aria-label="is speaking"><i /><i /><i /><i /><i /></span>}</span><p><Sentence text={t.text} learning={learning} /></p><Hear text={t.text} learning={learning} label="Hear it again" /></>
+                {t.by === 'them' ? <><span className="face" aria-hidden="true">{partner.name.slice(0, 1)}</span><span className="who">{partner.name}{speaking && i === turns.length - 1 && <span className="lv" role="img" aria-label="is speaking"><i /><i /><i /><i /><i /></span>}</span><p><Sentence text={t.text} learning={learning} /></p><Button type="button" variant="ghost" size="icon" aria-label="Hear it again" onClick={() => { silent(); read(t.text, over || phase.at === 'waiting' || phase.at === 'failed'); }}><Icon name="sound" /></Button></>
                   : <><span className="sr">You</span><p lang={learning} dir="ltr">{t.text}</p>{i === lastMine && my && redo === null && <Button type="button" variant="ghost" size="icon" aria-label="Change what I said" title="Change what I said" onClick={sayAnew}><Icon name="edit" /></Button>}</>}
               </li>
             ))}
@@ -233,6 +246,7 @@ export function Chat({ talk, round: first, quiet, provider, onLeave, onOver }: {
               {trouble && <Trouble {...SPEECH[trouble]} />}
               <div className="line-in">
                 <textarea ref={field} aria-label="Your line" rows={1} lang={learning} dir="ltr" spellCheck={false} autoComplete="off" maxLength={MAX_LINE} placeholder={speaking ? `${partner.name} is speaking` : redo === null ? `Or type in ${LEARNING_INFO[learning].name}` : 'Say it another way'} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown} />
+                {text && anew && trouble !== 'unsupported' && <Button type="button" variant="secondary" size="lg" className="say-anew" aria-label="Say it again" onClick={listen}><Icon name="mic" /><span>Say it again</span></Button>}
                 {text ? <Button type="button" size="lg" disabled={!letters(text)} onClick={() => void send(text.trim(), false)}>Send<Key>Enter</Key></Button>
                   : <Button ref={speak} type="button" size="lg" disabled={trouble === 'unsupported'} onClick={listen}><Icon name="mic" />{speaking ? 'Answer now' : 'Speak'}<Key>Ctrl M</Key></Button>}
               </div>

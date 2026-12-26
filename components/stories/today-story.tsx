@@ -43,7 +43,7 @@ export function TodayStory({ initial, choose, quiet }: { initial: StoryToday; /*
   if (state === 'found')
     return (
       <>
-        <div className="ready"><p><strong className="font-medium">Stories are open.</strong> A short one every day, with your own words in it.</p><Link className={buttonVariants({ variant: 'secondary' })} href="/stories/setup">Set up</Link></div>
+        <div className="ready led"><span className="spot"><Icon name="reading" /></span><p><strong className="font-medium">Stories are open.</strong> A short one every day, with your own words in it.</p><Link className={buttonVariants({ variant: 'secondary' })} href="/stories/setup">Set up</Link></div>
         {!now.seen && !quiet && <Unlocked onClose={() => void ask({ do: 'seen' })} onStart={() => { void ask({ do: 'seen' }); router.push('/stories/setup'); }} />}
       </>
     );

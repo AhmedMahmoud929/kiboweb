@@ -14,6 +14,7 @@ import type { Goals } from '@/lib/game-store';
 import type { Counts, Progress } from '@/lib/store';
 import { NextBadges } from '../goals/badges';
 import { Day } from '../goals/day';
+import { Icon, type IconName } from '../icon';
 import { NextUp } from '../next-up';
 import { Scene } from '../scene';
 import { useShell } from '../shell';
@@ -62,10 +63,10 @@ function Ready() {
   const { batch: { cards, stopped } } = useShell();
   const ready = cards.filter((c) => c.status === 'draft').length;
   const failed = cards.filter((c) => c.status === 'failed').length;
-  const row = (strong: string, text: string, href: string, action: string) => <div className="ready"><p><strong className="font-medium">{strong}</strong> {text}</p><Link className={buttonVariants({ variant: 'secondary' })} href={href}>{action}</Link></div>;
-  if (ready) return row(ready === 1 ? '1 new card is ready.' : `${ready} new cards are ready.`, `Check ${ready === 1 ? 'it before it joins' : 'them before they join'} your words.`, '/add/check', ready === 1 ? 'Check card' : 'Check cards');
-  if (stopped) return row(problemOf(stopped.reason, stopped.provider).title, 'Your new cards are waiting.', '/add/progress', 'See the cards');
-  if (failed) return row(failed === 1 ? '1 new word needs a look.' : `${failed} new words need a look.`, '', '/add/check', failed === 1 ? 'Fix it' : 'Fix them');
+  const row = (icon: IconName, strong: string, text: string, href: string, action: string) => <div className="ready led"><span className="spot"><Icon name={icon} /></span><p><strong className="font-medium">{strong}</strong> {text}</p><Link className={buttonVariants({ variant: 'secondary' })} href={href}>{action}</Link></div>;
+  if (ready) return row('cards', ready === 1 ? '1 new card is ready.' : `${ready} new cards are ready.`, `Check ${ready === 1 ? 'it before it joins' : 'them before they join'} your words.`, '/add/check', ready === 1 ? 'Check card' : 'Check cards');
+  if (stopped) return row('alert', problemOf(stopped.reason, stopped.provider).title, 'Your new cards are waiting.', '/add/progress', 'See the cards');
+  if (failed) return row('alert', failed === 1 ? '1 new word needs a look.' : `${failed} new words need a look.`, '', '/add/check', failed === 1 ? 'Fix it' : 'Fix them');
   return null;
 }
 

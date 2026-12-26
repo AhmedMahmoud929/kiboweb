@@ -4,6 +4,9 @@ type Handler = (() => void) | false | null | undefined;
 /** By key position, so they work while the keyboard is in Arabic: "Enter", "Escape", "Digit1", "KeyC", "Ctrl+Slash". */
 export type Keys = Record<string, Handler>;
 
+/** Where a field that gets the focus does not cover half the screen with a keyboard. */
+export const hasKeyboard = () => matchMedia('(pointer: fine)').matches;
+
 const isField = (el: Element | null) => el instanceof HTMLElement && el.matches('input, textarea, [contenteditable]');
 
 export function useKeys(keys: Keys) {

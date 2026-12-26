@@ -7,6 +7,7 @@ import type { Reason } from '@/lib/core/errors';
 import { frameText } from '@/lib/core/frame';
 import { isMended, usedIn } from '@/lib/core/talk';
 import { letters } from '@/lib/core/term';
+import { tongueOf } from '@/lib/languages';
 import { cn } from '@/lib/utils';
 import { Key, own, Own } from '../common';
 import { Icon } from '../icon';
@@ -42,12 +43,12 @@ export function Top({ label = 'End', onEnd, middle, right, esc = true }: { label
 }
 
 /** What to get done, ticked as it happens. */
-export const Goals = ({ talk, reached }: { talk: TalkRow; reached: number[] }) => {
+export const Goals = ({ talk, reached, told = false }: { talk: TalkRow; reached: number[]; /** There is time to read them: their words can be tapped. */ told?: boolean }) => {
   const next = talk.scene.goals.findIndex((_, i) => !reached.includes(i));
   if (!talk.scene.goals.length) return null;
   return (
-    <ol className="aims" aria-label="What to get done" {...own(talk.native)}>
-      {talk.scene.goals.map((g, i) => <li key={g} className={cn(reached.includes(i) && 'done', i === next && 'next')}><span className="n" aria-hidden="true">{reached.includes(i) ? <Icon name="check" /> : i + 1}</span><span>{g}</span>{reached.includes(i) && <span className="sr" lang="en"> done</span>}</li>)}
+    <ol className="aims" aria-label="What to get done" {...own(tongueOf(talk.scene.goals.join(' '), talk))}>
+      {talk.scene.goals.map((g, i) => <li key={g} className={cn(reached.includes(i) && 'done', i === next && 'next')}><span className="n" aria-hidden="true">{reached.includes(i) ? <Icon name="check" /> : i + 1}</span>{told ? <Own as="span" native={talk.native}>{g}</Own> : <span>{g}</span>}{reached.includes(i) && <span className="sr" lang="en"> done</span>}</li>)}
     </ol>
   );
 };
@@ -65,7 +66,7 @@ export function ToUse({ talk, fixes, text }: { talk: TalkRow; fixes: TalkFix[]; 
   const group = (label: string, items: { key: string; show: string; native?: string; used: boolean }[]) => items.length > 0 && (
     <div>
       <p className="sm muted">{label}</p>
-      <ul>{items.map((i) => <li key={i.key} className={i.used ? 'used' : undefined}>{i.used && <Icon name="check" />}<span lang={learning} dir="ltr">{i.show}</span>{i.native && <Own native={native} className="sm muted">{i.native}</Own>}{i.used && <span className="sr">used</span>}</li>)}</ul>
+      <ul>{items.map((i) => <li key={i.key} className={i.used ? 'used' : undefined}>{i.used && <Icon name="check" />}<span lang={learning} dir="ltr">{i.show}</span>{i.native && <Own still native={native} className="sm muted">{i.native}</Own>}{i.used && <span className="sr">used</span>}</li>)}</ul>
     </div>
   );
   if (!fixes.length && !words.length) return null;

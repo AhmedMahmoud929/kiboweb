@@ -28,7 +28,7 @@ export function FindPhotos() {
       {problem && <Trouble {...problem} />}
       <div className="find">
         <p className="sm muted" role="status">{result} {lack}</p>
-        <Button type="button" variant="secondary" onClick={find}><Icon name="photo" />{result || problem ? 'Look again' : 'Look for photos'}</Button>
+        <Button type="button" variant="ghost" className="-mr-3.5" onClick={find}><Icon name="photo" />{result || problem ? 'Look again' : 'Look for photos'}</Button>
       </div>
     </>
   );
