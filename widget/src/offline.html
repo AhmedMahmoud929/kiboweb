@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>KiboWeb widget</title>
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box}
+html{overflow:hidden}
+body{margin:0;padding:20px 16px 16px;background:light-dark(#F3F6F3,#0F1613);color:light-dark(#10211B,#E7EFEA);font:400 15px/1.45 "Segoe UI",sans-serif;user-select:none;app-region:drag}
+h1{margin:0;font-size:17px;font-weight:600}
+p{margin:4px 0 16px;font-size:13px;color:light-dark(#4D6158,#A5B7AD)}
+div{display:flex;gap:8px}
+button{app-region:no-drag;min-height:44px;padding:0 20px;border:0;border-radius:999px;background:light-dark(#DFE7E1,#25322C);color:inherit;font:600 15px "Segoe UI",sans-serif;cursor:pointer}
+button:hover{background:light-dark(#CFDBD3,#314139)}
+.go{flex:1;background:light-dark(#14513F,#84D2AF);color:light-dark(#fff,#0A2219)}
+.go:hover{background:light-dark(#0D3B2E,#A3E2C5)}
+button:focus-visible{outline:3px solid light-dark(#14513F,#84D2AF);outline-offset:3px}
+[hidden]{display:none}
+</style>
+<body>
+<h1 id="title" role="status"></h1>
+<p id="text"></p>
+<div><button class="go" id="start">Start KiboWeb</button><button id="menu">Options</button></div>
+<script>
+const say = (type, value) => window.chrome.webview.postMessage({ type, value });
+const $ = (id) => document.getElementById(id);
+const TEXT = {
+  starting: ['KiboWeb is starting…', 'This takes a few seconds.'],
+  stopped: ['KiboWeb is off', 'Start it to see your streak and goals.'],
+  failed: ['KiboWeb didn’t start', 'Options, “Show the start log” says why.'],
+};
+const show = (state) => {
+  const [title, text] = TEXT[state] || TEXT.stopped;
+  $('title').textContent = title;
+  $('text').textContent = text;
+  $('start').hidden = state === 'starting';
+  say('height', Math.ceil(document.body.getBoundingClientRect().height));
+};
+window.chrome.webview.addEventListener('message', (e) => show(e.data));
+$('start').addEventListener('click', () => say('start'));
+$('menu').addEventListener('click', () => say('menu'));
+addEventListener('contextmenu', (e) => { e.preventDefault(); say('menu'); });
+say('offline-ready');
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+/* Add words: paste, making, checking. */
+.paste{min-height:300px;font-size:var(--text-lg)}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);margin-top:var(--s4)}.lead{margin-top:var(--s2);max-width:60ch}
+.jobs li{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:var(--s3);min-height:60px}.jobs .ic{color:var(--green)}.jobs .bad .ic{color:var(--danger)}.jobs .wait{color:var(--muted)}.jobs .spin{color:var(--green)}
+.jobs.pics li{grid-template-columns:28px 72px 1fr auto;min-height:72px}.jobs img,.jobs .no{width:72px;height:48px;border-radius:var(--r-field);object-fit:cover;background:var(--soft)}.jobs img{animation:pop var(--base) var(--ease-out)}
+.jobs li.bad{grid-template-columns:28px minmax(0,1fr) auto auto;padding:10px 0}.signs{display:flex;grid-column:-2/-1}.jobs .bad h2{font-size:inherit;font-weight:inherit}.jobs .btn .ic{color:inherit}
+.jobs .dot{width:10px;height:10px;margin:0 5px;border:2px solid var(--field-line);border-radius:50%}
+@media (max-width:760px){.foot{flex-direction:column;align-items:stretch}.foot .btn{min-height:52px}.paste{min-height:240px}}
+.cards>li{display:grid;grid-template-columns:216px minmax(0,1fr) 44px;gap:var(--s5);padding:var(--s5) 0}
+.cards .im{position:relative;width:216px;height:144px;border-radius:var(--r-field);overflow:hidden;background:var(--soft)}.cards .im img{width:100%;height:100%;object-fit:cover}
+.cards .im .btn{position:absolute;left:8px;bottom:8px;min-height:36px;padding:0 14px;background:var(--panel);font-size:var(--text-xs)}
+.cards .t{display:flex;align-items:center;gap:6px;min-height:44px}.cards .t h2{font-size:1.5rem}.cards .t .own{margin-left:auto;font-size:var(--text-lg)}
+.cards .ex{font-size:var(--text-lg);font-weight:300;margin-top:6px}.cards .sit{color:var(--muted);margin-top:6px}
+.cards .bad{grid-template-columns:minmax(0,1fr) auto auto;gap:var(--s2);align-items:center;padding:18px 0}.bad .btns{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stick{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:var(--s4);padding:var(--s4) 0;background:var(--ground);border-top:1px solid var(--line);margin-top:-1px}
+.cards .ed{display:grid;gap:var(--s4)}
+@media (max-width:760px){.cards>li{grid-template-columns:minmax(0,1fr) 44px;gap:var(--s3)}.cards .im{width:100%;height:190px;grid-column:1/-1}.cards .bad{grid-template-columns:minmax(0,1fr) auto}.cards .bad .btns{grid-column:1/-1;grid-row:2}.jobs li.bad{grid-template-columns:28px minmax(0,1fr) auto}.jobs .bad .btns{grid-column:2/-1;grid-row:2;gap:4px}.bad .signs{grid-row:1}.jobs .bad .btn{padding-inline:14px}.stick{bottom:64px}.cards .t{flex-wrap:wrap}}

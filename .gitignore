@@ -1,0 +1,22 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+# Your words, photos and settings
+data/
+.env
+.env.local
+
+# Building the widget
+widget/src/bin/
+widget/src/obj/
+widget/app/Microsoft.Web.WebView2.Wpf.dll
+widget/app/*.xml
+
+# Update packages
+*.tgz
+# Sample photos of the design: not ours to pass on
+docs/design/assets/**/*.jpg
+docs/design/assets/**/*.jpeg
+docs/design/assets/**/*.png
+docs/design/assets/**/*.webp

@@ -1,0 +1,414 @@
+// Types shared by the server and the pages.
+import { z } from 'zod';
+import type { Reason } from './core/errors';
+import { LEARNING, NATIVE, type Learning, type Native } from './languages';
+
+export const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
+export type Cefr = (typeof CEFR)[number];
+
+export const MAX_TERM = 60;
+export const MAX_CONTEXT = 200;
+export const MAX_ANSWER = 300;
+export const MAX_WORDS = 50;
+
+/** The same text in the language that explains and in the one being learned. */
+export const Bi = z.object({ native: z.string().min(1), target: z.string().min(1) });
+/** A sentence with the studied word between asterisks: "We had to *postpone* the trip." A structure has one marked part for each of its fixed parts. */
+export const Marked = z.string().regex(/^[^*]*(?:\*[^*]+\*[^*]*)+$/, 'the studied word between asterisks: *word*');
+/** A word the learner may be missing for a task, never the studied word itself. */
+export const HelpWord = z.object({ target: z.string().min(1).max(40), native: z.string().min(1).max(40) });
+export type HelpWord = z.infer<typeof HelpWord>;
+/** `ask` tells the moment. `task` is its last line, in the native language, which says what to do: "قول لمديرك." */
+export const Situation = z.object({ ask: Bi, task: z.string().min(1).max(80), answer: Marked, words: z.array(HelpWord).min(2).max(4) });
+export type Situation = z.infer<typeof Situation>;
+export const CardImage = z.object({ url: z.string(), alt: z.string(), credit: z.string(), page: z.string() });
+export type CardImage = z.infer<typeof CardImage>;
+
+export const WORD_TYPES = ['noun', 'verb', 'phrasal verb', 'adjective', 'adverb', 'connector', 'idiom', 'phrase', 'other'] as const;
+export const WORD_TOPICS = ['daily life', 'people', 'feelings', 'health', 'food', 'home', 'travel', 'work', 'money', 'study', 'technology', 'nature', 'culture', 'society', 'ideas'] as const;
+export const REGISTERS = ['informal', 'neutral', 'formal'] as const;
+export const COMMON = ['very common', 'common', 'less common', 'rare'] as const;
+/** What is known about a word. It is not on the card: Progress counts with it and My words filters by it. */
+export const WordFacts = z.object({
+  type: z.enum(WORD_TYPES),
+  /** The level at which learners usually meet this meaning. The level of the card is the learner's. */
+  cefr: z.enum(CEFR),
+  topic: z.enum(WORD_TOPICS),
+  register: z.enum(REGISTERS),
+  common: z.enum(COMMON),
+  /** Related words: "decision", "decisive". */
+  family: z.array(z.string().min(1).max(40)).max(5),
+});
+export type WordFacts = z.infer<typeof WordFacts>;
+
+export const CardData = z.object({
+  /** Fixed when the card is made, so it stays readable after the settings change. */
+  learning: z.enum(LEARNING),
+  native: z.enum(NATIVE),
+  /** A word or phrase, or a structure with its slots in brackets: "[something] comes down to [something]". */
+  term: z.string(),
+  ipa: z.string(),
+  pos: z.string(),
+  /** A short English label of the meaning, to tell two meanings of one word apart. */
+  gloss: z.string(),
+  level: z.enum(CEFR),
+  short: Bi,
+  meaning: Bi,
+  example: Marked,
+  phrases: z.array(z.string()).max(3),
+  tip: z.string().nullable(),
+  situations: z.array(Situation).length(3),
+  image: CardImage.nullable(),
+  /** Photo searches, kept for "find another". */
+  queries: z.array(z.string()),
+  /** Missing on cards made before 26 December 2026 until they are looked up. */
+  facts: WordFacts.nullish(),
+});
+export type CardData = z.infer<typeof CardData>;
+
+/** A piece of the learner's sentence laid over its repair: `cut` was wrong, `added` takes its place. */
+export const Part = z.object({ t: z.string(), k: z.enum(['plain', 'cut', 'added']) });
+export type Part = z.infer<typeof Part>;
+/** One correction: what they said, what to say, and why in one line. */
+export const CheckPoint = z.object({ from: z.string(), to: z.string(), why: z.string() });
+export type CheckPoint = z.infer<typeof CheckPoint>;
+export const CheckResult = z.object({
+  verdict: z.enum(['correct', 'fix']),
+  said: z.array(Part),
+  /** Their own sentence repaired. */
+  better: z.string(),
+  points: z.array(CheckPoint).max(2),
+  /** A right sentence without the card's word: how that word differs from what they said. */
+  otherWord: z.string().nullable(),
+});
+export type CheckResult = z.infer<typeof CheckResult>;
+
+export const RATINGS = ['again', 'hard', 'good', 'easy'] as const;
+export type Rating = (typeof RATINGS)[number];
+
+export const RATING_NAMES: Record<Rating, string> = { again: 'Forgot', hard: 'Hard', good: 'Medium', easy: 'Easy' };
+/** Right answers in a row, without "Hard", after which a card gets new situations. */
+export const EASY_AFTER = 3;
+/** When a card would come back, as a time, for each way to grade it. */
+export type Next = Record<Rating, number>;
+
+/** The longest text to take structures from: about half an hour of talking. */
+export const MAX_TEXT = 40_000;
+export const MIN_TEXT_WORDS = 15;
+/** Right sentences of one's own that make a structure "owned". */
+export const OWNED = 2;
+/** What a structure teaches beyond its card. `native` texts are in the language that explains. */
+export const Lesson = z.object({
+  card: CardData,
+  /** The sentence of the text it was found in. */
+  line: z.string(),
+  when: z.string(),
+  how: z.string(),
+  /** A usual mistake. */
+  trap: z.object({ wrong: z.string(), right: z.string(), why: z.string() }).nullable(),
+  examples: z.array(Marked).length(2),
+  /** Another way to say it, for later. */
+  levelUp: z.string().nullable(),
+  /** Beginnings to finish. */
+  starts: z.array(z.string()).length(2),
+});
+export type Lesson = z.infer<typeof Lesson>;
+export interface StructureRow {
+  id: string;
+  textId: string;
+  frame: string;
+  /** The sentence of the text, with the fixed words marked when they are in it as they are. */
+  line: string;
+  status: 'waiting' | 'writing' | 'ready' | 'failed';
+  lesson: Lesson | null;
+  /** Right sentences of one's own so far. */
+  right: number;
+  best: string | null;
+  /** Its card, once added. */
+  cardId: string | null;
+}
+/** The YouTube video a text comes from. `title` is empty when YouTube didn't tell it; `cues` are its captions with their times, in seconds. */
+export const Video = z.object({
+  id: z.string().regex(/^[\w-]{11}$/),
+  title: z.string().max(300),
+  cues: z.array(z.object({ from: z.number().min(0), to: z.number().min(0), text: z.string().max(2000) })).max(20_000),
+});
+export type Video = z.infer<typeof Video>;
+/** The part of a video where something is said. */
+export interface Moment { video: string; from: number; to: number }
+export interface TextRow {
+  id: string;
+  learning: Learning;
+  title: string;
+  level: Cefr | null;
+  text: string;
+  status: 'waiting' | 'reading' | 'ready' | 'failed';
+  createdAt: number;
+  /** Structures of this text that the learner already had. */
+  known: string[];
+  video: Video | null;
+}
+/** What the page of one text follows. */
+export interface TextState { text: Omit<TextRow, 'video'> & { video: string | null }; /** By structure: where it was said. */ moments: Record<string, Moment>; structures: StructureRow[]; busy: boolean; /** Pictures are still being looked for. */ looking: boolean; stopped: { reason: Reason; provider: ProviderId } | null }
+/** Finishing a sentence that was begun, or saying one's own in a situation. */
+export const PRACTICE = ['finish', 'say'] as const;
+export type PracticeStep = (typeof PRACTICE)[number];
+
+export const GENRES = ['mystery', 'funny', 'thriller', 'adventure', 'drama', 'scifi', 'fantasy', 'everyday'] as const;
+export type Genre = (typeof GENRES)[number];
+export const LENGTHS = ['short', 'medium', 'long'] as const;
+export const SHAPES = ['single', 'chapters', 'mix'] as const;
+export const MAX_LIKES = 160;
+/** How the learner likes their stories. */
+export const StoryTaste = z.object({
+  genres: z.array(z.enum(GENRES)).min(1),
+  length: z.enum(LENGTHS),
+  /** Stories that end the same day, stories in chapters, or both in turn. */
+  shape: z.enum(SHAPES),
+  likes: z.string().trim().max(MAX_LIKES),
+});
+export type StoryTaste = z.infer<typeof StoryTaste>;
+/** A word or structure of the learner that a chapter was written around. */
+export const StoryWord = z.object({ cardId: z.string().nullable(), term: z.string(), gloss: z.string(), native: z.string() });
+export type StoryWord = z.infer<typeof StoryWord>;
+export const Choice = z.object({ ask: z.string(), options: z.array(z.string()).length(3), right: z.number().int().min(0).max(2), why: z.string() });
+export type Choice = z.infer<typeof Choice>;
+export const Chapter = z.object({
+  heading: z.string(),
+  /** Its words are between asterisks. */
+  paragraphs: z.array(z.string()).min(1),
+  /** One line that makes someone want to read it. */
+  teaser: z.string(),
+  /** The words that are really in it. */
+  words: z.array(StoryWord),
+  choices: z.array(Choice).min(1),
+  /** What happened, in order. */
+  events: z.array(z.string()).length(4),
+  /** A question without a wrong answer. */
+  talk: z.string(),
+});
+export type Chapter = z.infer<typeof Chapter>;
+export interface ChapterRow { id: string; storyId: string; number: number; data: Chapter; createdAt: number; readAt: number | null; /** Right answers of the last time, out of how many. */ score: { right: number; of: number } | null }
+export interface StoryRow { id: string; learning: Learning; native: Native; level: Cefr; title: string; genre: Genre; /** How many chapters it will have. */ total: number; chapters: ChapterRow[] }
+/** Where the library's episodes come from. */
+export const SOURCES = ['bbc', 'teded'] as const;
+export type SourceId = (typeof SOURCES)[number];
+export const TOPICS = ['language', 'mind', 'health', 'food', 'nature', 'science', 'tech', 'money', 'people', 'history', 'arts', 'riddles'] as const;
+export type Topic = (typeof TOPICS)[number];
+/** What is asked after an episode, and what is worth learning from it. */
+export const EpisodeQuiz = z.object({
+  level: z.enum(CEFR), choices: z.array(Choice).min(1), events: z.array(z.string()).length(4), talk: z.string(),
+  words: z.array(z.object({ term: z.string(), gloss: z.string(), native: z.string(), line: z.string() })),
+});
+export type EpisodeQuiz = z.infer<typeof EpisodeQuiz>;
+/** `id` is that of its video. `at` is the second the learner stopped at. */
+export interface Episode {
+  id: string; source: SourceId; title: string; name: string; speaker: string | null; topic: Topic | null; seconds: number; about: string; page: string | null;
+  /** What is said, a sentence a line. Null until it was fetched. A pasted transcript can be without times. */
+  lines: Video['cues'] | null;
+  quiz: EpisodeQuiz | null; at: number; openedAt: number | null; watchedAt: number | null; score: ChapterRow['score']; textId: string | null;
+  /** Kept for later. */
+  saved: boolean;
+  /** Sentences to come back to, by their place. */
+  stars: number[];
+}
+/** An episode among the others. `mine` counts the learner's words in it, and is null while its text was not read. */
+export type EpisodeCard = Pick<Episode, 'id' | 'source' | 'name' | 'speaker' | 'topic' | 'seconds' | 'at' | 'saved'> & { state: 'new' | 'started' | 'watched'; score: ChapterRow['score']; mine: number | null };
+export const SHOWN = ['all', 'new', 'watched', 'saved'] as const;
+export interface EpisodeFilter { source: SourceId | null; topic: Topic | null; show: (typeof SHOWN)[number]; q: string; from: number }
+export interface EpisodeList { total: number; episodes: EpisodeCard[] }
+/** What the library shows first. */
+export interface LibraryState { /** `getting` while the lists arrive for the first time. */ state: 'getting' | 'ready' | 'failed'; counts: Record<SourceId, number>; going: EpisodeCard[]; picks: (EpisodeCard & { why: string })[] }
+/** What the page of one episode follows. */
+export interface EpisodeState { episode: Omit<Episode, 'quiz'>; quiz: EpisodeQuiz | null; /** The learner's words in it. */ mine: StoryWord[]; text: 'getting' | 'ready' | 'refused'; writing: boolean; stopped: { reason: Reason; provider: ProviderId } | null }
+
+/** What Today shows. `next` is the chapter to read; without one, today's was read. */
+export interface StoryToday {
+  /** `off` until there is enough to write from; `found` when it was just unlocked and not set up. */
+  state: 'off' | 'found' | 'few' | 'idle' | 'writing' | 'ready' | 'read';
+  /** Whether the unlocking was celebrated. */
+  seen: boolean;
+  story: (Pick<StoryRow, 'id' | 'title' | 'genre' | 'total'> & { chapter: Pick<ChapterRow, 'id' | 'number'> & { teaser: string; minutes: number }; /** Chapters still to come. */ more: number }) | null;
+  stopped: { reason: Reason; provider: ProviderId } | null;
+}
+
+/** The three things the AI does; each has its own provider and model in Settings. */
+export const JOBS = ['write', 'check', 'photo'] as const;
+export type Job = (typeof JOBS)[number];
+export const PROVIDERS = ['claude-code', 'codex', 'grok', 'antigravity', 'anthropic', 'openai', 'gemini', 'xai', 'openrouter'] as const;
+export type ProviderId = (typeof PROVIDERS)[number];
+export const JobSetting = z.object({ provider: z.enum(PROVIDERS), model: z.string().trim().max(100).regex(/^\w[\w./:@[\]-]*$/) });
+export type JobSetting = z.infer<typeof JobSetting>;
+
+export const VOICES = ['slow', 'normal', 'fast'] as const;
+export type Voice = (typeof VOICES)[number];
+
+/** The longest daily plan, in minutes. */
+export const MAX_DAILY = 600;
+export const Settings = z.object({
+  jobs: z.object({ write: JobSetting, check: JobSetting, photo: JobSetting }),
+  learning: z.enum(LEARNING),
+  native: z.enum(NATIVE),
+  level: z.enum(CEFR),
+  goal: z.enum(CEFR),
+  goalHours: z.number().int().min(1).max(5000),
+  /** Minutes studied for goals that were already reached. They no longer count. */
+  minutesBefore: z.number().min(0),
+  /** The plan for a day. The streak asks for less: see lib/core/streak.ts. */
+  dailyMinutes: z.number().int().min(1).max(MAX_DAILY),
+  voice: z.enum(VOICES),
+  /** A chime with a new badge. */
+  sounds: z.boolean(),
+});
+export type Settings = z.infer<typeof Settings>;
+
+/** What the AI used on one day, for one kind of call to one model. */
+export interface UsageRow {
+  day: number;
+  provider: ProviderId;
+  model: string;
+  tool: string;
+  calls: number;
+  /** Calls for which the provider did not say how many tokens it used. */
+  silent: number;
+  input: number;
+  output: number;
+  /** In dollars, only where the provider names a price that is really paid. */
+  cost: number | null;
+}
+export interface Usage { since: number; today: number; rows: UsageRow[] }
+
+export const ACTIVITIES = ['watching', 'reading', 'lesson', 'speaking'] as const;
+export type Activity = (typeof ACTIVITIES)[number];
+/** What the site counts by itself: time on its pages, and time an episode of the library was playing. */
+export type Counted = 'site' | 'library';
+
+export const SETUP_STEPS = ['intro', 'languages', 'level', 'plan', 'ai', 'photos', 'words', 'done'] as const;
+export type SetupStep = (typeof SETUP_STEPS)[number];
+
+/** A language being learned, with what belongs to it. */
+export interface Profile extends Pick<Settings, 'learning' | 'native' | 'level' | 'goal' | 'goalHours'> { /** The one the pages show. */ now: boolean; words: number; texts: number; stories: number; /** Talks that were begun. */ talks: number; /** Studied so far. */ minutes: number }
+
+export const STRENGTHS = ['new', 'learning', 'known'] as const;
+export type Strength = (typeof STRENGTHS)[number];
+/** Something the learner said in a review. `better` is its repair, when it needed one. */
+export interface Said { at: number; answer: string; better: string | null }
+/** Something that was begun and is worth going on with. `left` says how much is left. */
+export interface NextStep { kind: 'story' | 'structure' | 'lesson' | 'episode' | 'talk'; title: string; left: string; href: string; image: string | null }
+
+export type CardStatus = 'queued' | 'making' | 'draft' | 'active' | 'failed';
+export type CardError = 'not_found' | 'duplicate' | 'unavailable';
+export interface CardRow {
+  id: string;
+  input: string;
+  context: string | null;
+  status: CardStatus;
+  /** The learner says the word is right, although the AI did not know it. */
+  sure: boolean;
+  error: CardError | null;
+  /** The word they probably meant (not_found) or already have (duplicate). */
+  detail: string | null;
+  data: CardData | null;
+  learning: Learning;
+  due: number;
+  reps: number;
+  lapses: number;
+  /** How well it is remembered: `known` once it waits three weeks or longer. */
+  strength: Strength;
+  /** Left out of the reviews by the learner, who knows it. */
+  paused: boolean;
+  createdAt: number;
+}
+
+export interface QueueItem {
+  id: string;
+  data: CardData;
+  /** Which of the three situations to ask. */
+  situation: number;
+  /** The word is hidden and has to be recalled. */
+  hidden: boolean;
+  /** This situation was written after the old ones became easy, and was not asked yet. */
+  fresh: boolean;
+  next: Next;
+}
+
+/** One line on the page that follows cards being made. */
+export interface BatchCard { id: string; input: string; learning: Learning; status: Exclude<CardStatus, 'active'>; stage: 'read' | 'photo' | 'write' | null; /** Shown as soon as it is found, before the card is written. */ photo: string | null; error: CardError | null; detail: string | null; /** The learner's card for the word in `detail`. */ owned: string | null; data: CardData | null }
+export interface Batch {
+  cards: BatchCard[];
+  /** Why the AI stopped answering; the waiting cards stay where they are. */
+  stopped: { reason: Reason; provider: ProviderId } | null;
+  secondsLeft: number | null;
+  photos: PhotoSearch;
+}
+/** The search for the photos of finished cards that have none. It starts by itself. */
+export interface PhotoSearch {
+  /** Cards without a picture now. */
+  missing: number;
+  /** Cards with a drawing in place of a photo. */
+  drawn: number;
+  /** Of the last search: how many cards it was for, are left, and got a photo. */
+  total: number;
+  left: number;
+  found: number;
+  /** Of these, how many got a drawing. */
+  drew: number;
+  /** Why it stopped before the end. */
+  problem: { title: string; fix: string } | null;
+}
+
+/** Playing a scene with someone, talking alone against the clock, or writing. */
+export const TALK_KINDS = ['chat', 'tell', 'write'] as const;
+export type TalkKind = (typeof TALK_KINDS)[number];
+/** The longest single line of a conversation, and the longest talk or text. */
+export const MAX_LINE = 600;
+export const MAX_PIECE = 4000;
+export const MAX_WISH = 400;
+export const SLIP_KINDS = ['tense', 'verb form', 'article', 'preposition', 'word order', 'word choice', 'missing word', 'plural', 'pronoun', 'other'] as const;
+export type SlipKind = (typeof SLIP_KINDS)[number];
+/** Something the learner could say next: the idea in the language that explains, and how it could begin. */
+export const TalkIdea = z.object({ native: z.string(), start: z.string() });
+export type TalkIdea = z.infer<typeof TalkIdea>;
+export const TalkScene = z.object({
+  title: z.string(),
+  /** In the language that explains: where they are and what they want. */
+  place: z.string(),
+  /** Who they talk or write to. Talking alone has nobody. */
+  partner: z.object({ name: z.string(), who: z.string() }).nullable(),
+  /** In the language that explains: what to get done, or what to mention. */
+  goals: z.array(z.string()),
+  /** What the partner says first, the question to talk about, or the message to answer. */
+  opener: z.string(),
+  /** Known only to the one who plays the partner. */
+  plan: z.string(),
+  ideas: z.array(TalkIdea),
+  /** The learner's own words that fit here. */
+  words: z.array(StoryWord),
+  queries: z.array(z.string()),
+  image: CardImage.nullable(),
+});
+export type TalkScene = z.infer<typeof TalkScene>;
+export const TalkTurn = z.object({ by: z.enum(['me', 'them']), text: z.string(), aloud: z.boolean().optional() });
+export type TalkTurn = z.infer<typeof TalkTurn>;
+/** One mistake, with the sentence it was in. `id` is its place among the sentences to say right. */
+export const TalkFix = z.object({ id: z.string(), kind: z.enum(SLIP_KINDS), said: z.string(), better: z.string(), from: z.string(), to: z.string(), why: z.string() });
+export type TalkFix = z.infer<typeof TalkFix>;
+export const TalkReview = z.object({
+  /** One thing that worked, in the language that explains. */
+  praise: z.string(),
+  fixes: z.array(TalkFix),
+  /** Right, but people say it differently. */
+  nicer: z.array(z.object({ said: z.string(), better: z.string(), why: z.string() })),
+  /** The goals that were reached, by their place. */
+  goals: z.array(z.number()),
+  /** The same talk or text as a native speaker might have it. */
+  model: z.string().nullable(),
+});
+export type TalkReview = z.infer<typeof TalkReview>;
+/** Doing a scene once. Doing it again makes another round. */
+export interface TalkRound { id: string; number: number; turns: TalkTurn[]; reached: number[]; /** The partner has said goodbye. */ over: boolean; ideas: TalkIdea[]; /** How long a talk took. */ seconds: number; review: TalkReview | null; doneAt: number | null }
+export interface TalkRow { id: string; learning: Learning; native: Native; level: Cefr; kind: TalkKind; /** The learner's own idea. */ own: boolean; scene: TalkScene; createdAt: number; rounds: TalkRound[] }
+/** A mistake to say right from memory. It is gone after three times on different days. */
+export interface Slip extends TalkFix { learning: Learning; native: Native; right: number }
+export type TalkCard = Pick<TalkRow, 'id' | 'kind' | 'own' | 'level'> & Pick<TalkScene, 'title' | 'place' | 'partner' | 'goals'> & { image: string | null; /** Finished rounds. */ times: number; /** Begun and not finished. */ open: boolean };
+export interface TalkHome { ready: TalkCard[]; done: TalkCard[]; making: TalkKind[]; /** Mistakes that wait to be said right. */ slips: number; habits: { kind: SlipKind; times: number; from: string; to: string }[]; stopped: { reason: Reason; provider: ProviderId } | null }

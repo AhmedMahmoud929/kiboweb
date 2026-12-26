@@ -1,0 +1,144 @@
+import { TALK_KINDS, type ProviderId, type TalkHome, type TalkKind, type TalkRound, type TalkRow, type TalkScene } from './contract';
+import { pictureOfScene } from './core/card';
+import type { Deps } from './core/deps';
+import { AppError, isAppError, type Reason } from './core/errors';
+import { answerLine, howToSay, reviewTalk, writeScenes, type How } from './core/talk';
+import { pickWords } from './core/taste';
+import type { Store } from './store';
+
+/** Scenes written at once, and the fewest that wait before others are written. */
+const STOCK: Record<TalkKind, { write: number; least: number }> = { chat: { write: 3, least: 2 }, tell: { write: 2, least: 1 }, write: { write: 2, least: 1 } };
+const OFFERED = 10;
+const FRAMES = 3;
+/** Pictures looked for at once. */
+const LOOKING = 3;
+const REMEMBERED = 12;
+const SHOWN = 12;
+
+/** What one's own text is called: its first words. */
+const titleOf = (text: string) => { const words = text.trim().split(/\s+/); return words.slice(0, 6).join(' ').slice(0, 60) + (words.length > 6 ? ' …' : ''); };
+
+/** Writes scenes in the background when few are left, plays the partner, and gives feedback. */
+export function createTalks(store: Store, deps: () => Deps) {
+  const { talks, stories, game } = store;
+  const making = new Set<TalkKind>();
+  let stopped: Reason | null = null;
+  let looking = false;
+
+  const findPhotos = async () => {
+    if (looking) return;
+    looking = true;
+    const tried = new Set<string>();
+    const look = async () => {
+      for (let next = talks.withoutPhoto().find((t) => !tried.has(t.id)); next; next = talks.withoutPhoto().find((t) => !tried.has(t.id))) {
+        tried.add(next.id);
+        const { title, place, partner, queries } = next.scene;
+        try {
+          const image = await pictureOfScene(deps(), { title, about: [title, partner?.who, place].filter(Boolean).join('. '), queries });
+          if (image === 'no-site') break;
+          talks.addPhoto(next.id, image);
+        } catch (error) {
+          if (!isAppError(error)) console.error(error);
+          else if (error.reason && error.reason !== 'bad_reply') break;
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: LOOKING }, look));
+    looking = false;
+  };
+
+  const write = async (kind: TalkKind, count: number, wish: string | null, signal?: AbortSignal): Promise<string[]> => {
+    const { learning, native } = store.settings();
+    const learner = { learning, native, level: store.levelIn(learning) };
+    const before = talks.before(kind, REMEMBERED);
+    const [last] = before;
+    const words = pickWords(stories.candidates(), { now: Date.now(), size: OFFERED, frames: FRAMES, recent: { terms: before.slice(0, 3).flatMap((b) => b.words), at: last?.at ?? 0 } })
+      .map(({ cardId, term, gloss, native: meaning }) => ({ cardId, term, gloss, native: meaning }));
+    const scenes = await writeScenes(deps().ai, { ...learner, kind, count, words, slips: talks.recent(6), before: before.map((b) => b.title), likes: stories.chosen()?.likes ?? '', wish }, signal);
+    const ids = talks.add({ ...learner, kind, own: wish !== null }, scenes);
+    void findPhotos();
+    return ids;
+  };
+  const make = (kind: TalkKind) => {
+    if (making.has(kind)) return;
+    making.add(kind);
+    stopped = null;
+    void write(kind, STOCK[kind].write, null).catch((error: unknown) => {
+      if (!isAppError(error)) console.error(error);
+      stopped = (isAppError(error) && error.reason) || 'other';
+    }).finally(() => making.delete(kind));
+  };
+
+  /** What the partner should give a chance to say: the repairs of the rounds before. */
+  const toUse = (rounds: TalkRound[]) => [...new Set(rounds.flatMap((r) => r.review?.fixes ?? []).map((f) => f.to))].slice(-6);
+  const openRound = (talk: TalkRow): TalkRound => {
+    const round = talk.rounds.at(-1);
+    if (!round || round.doneAt !== null) throw new AppError('bad_request', 'This one is over. Start it again.');
+    return round;
+  };
+
+  const state = (provider: ProviderId): TalkHome => ({
+    ready: talks.ready(), done: talks.done(SHOWN), making: [...making], slips: talks.slipCount(), habits: talks.habits(), stopped: stopped ? { reason: stopped, provider } : null,
+  });
+  return {
+    state,
+    /** Safe to call at any time: writes only the kinds of which few are left. After a failure it waits until it is asked `again`. */
+    fill(again = false) {
+      if (stopped && !again) return;
+      const ready = talks.ready();
+      for (const kind of TALK_KINDS) if (ready.filter((t) => t.kind === kind && !t.own).length < STOCK[kind].least) make(kind);
+      void findPhotos();
+    },
+    /** Other ideas in the place of the ones nobody began. */
+    others(kind: TalkKind) {
+      if (making.has(kind)) return;
+      talks.clear(kind);
+      make(kind);
+    },
+    /** A scene from the learner's own idea. */
+    async wish(kind: TalkKind, wish: string, signal?: AbortSignal): Promise<string> {
+      const [id] = await write(kind, 1, wish, signal);
+      if (!id) throw new AppError('unavailable', 'no scene was written', 'bad_reply');
+      return id;
+    },
+    /** A page to write anything on. */
+    blank(): string {
+      const open = talks.blank();
+      if (open) return open;
+      const { learning, native } = store.settings();
+      const scene: TalkScene = { title: 'My own text', place: '', partner: null, goals: [], opener: '', plan: '', ideas: [], words: [], queries: [], image: null };
+      return talks.add({ learning, native, level: store.levelIn(learning), kind: 'write', own: true }, [scene])[0] ?? '';
+    },
+    /** One line of the learner and the answer to it. `at` is its place, so a line can be said anew. Nothing is kept when the AI fails. */
+    async say(id: string, { at, text, aloud }: { at: number; text: string; aloud: boolean }, signal?: AbortSignal): Promise<TalkRound> {
+      const talk = talks.get(id);
+      const round = openRound(talk);
+      const kept = round.turns.slice(0, at);
+      if (kept.length !== at || kept.at(-1)?.by === 'me') throw new AppError('bad_request', 'This conversation went on somewhere else. Load the page again.');
+      const turns = [...kept, { by: 'me' as const, text, aloud }];
+      const { say, reached, over, ideas } = await answerLine(deps().ai, { ...talk, turns, toUse: talk.rounds.length > 1 ? toUse(talk.rounds) : null }, signal);
+      const next = { ...round, turns: [...turns, { by: 'them' as const, text: say }], reached: [...new Set([...(at === round.turns.length ? round.reached : []), ...reached])].sort((a, b) => a - b), over, ideas };
+      talks.saveRound(round.id, next);
+      if (aloud && at === round.turns.length) game.count('aloud');
+      return next;
+    },
+    /** Ends a round. `text` is the talk or the text; a conversation is there already. Without `check` it only counts as done. */
+    async finish(id: string, { text, seconds, check, aloud }: { text: string | null; seconds: number; check: boolean; aloud: boolean }, signal?: AbortSignal): Promise<TalkRound> {
+      const talk = talks.get(id);
+      const round = openRound(talk);
+      const turns = text === null ? round.turns : [{ by: 'me' as const, text, aloud }];
+      if (!turns.some((t) => t.by === 'me')) throw new AppError('bad_request', 'There is nothing to look at yet.');
+      const review = check ? await reviewTalk(deps().ai, { ...talk, turns }, signal) : null;
+      talks.saveRound(round.id, { ...round, turns, seconds, reached: review && talk.kind !== 'chat' ? review.goals : round.reached });
+      talks.finish(talk, round.id, review);
+      if (!talk.scene.place && text && round.number === 1) talks.rename(id, titleOf(text));
+      if (aloud && talk.kind === 'tell') game.count('aloud');
+      return talks.get(id).rounds.find((r) => r.id === round.id) ?? round;
+    },
+    how(meaning: string, talkId: string, signal?: AbortSignal): Promise<How> {
+      const talk = talks.get(talkId);
+      const last = talk.rounds.at(-1)?.turns.at(-1);
+      return howToSay(deps().ai, talk, meaning, [talk.scene.place, last?.by === 'them' ? last.text : talk.scene.opener].filter(Boolean).join(' '), signal);
+    },
+  };
+}

@@ -1,0 +1,45 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { Fresh } from '@/components/common';
+import { factName } from '@/components/words/facts';
+import { WordPage } from '@/components/words/word';
+import { app } from '@/lib/app';
+import { dayLabel } from '@/lib/client/format';
+import { frameText } from '@/lib/core/frame';
+import type { CardRow } from '@/lib/contract';
+import { RATING_NAMES } from '@/lib/contract';
+
+type Props = { params: Promise<{ id: string }> };
+function load(id: string): CardRow | null {
+  try {
+    const card = app().store.get(id);
+    return card.status === 'active' ? card : null;
+  } catch {
+    return null;
+  }
+}
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  return { title: frameText(load((await params).id)?.data?.term ?? 'Word') };
+}
+
+export default async function Page({ params }: Props) {
+  const card = load((await params).id);
+  if (!card?.data) notFound();
+  const last = app().store.lastReview(card.id);
+  const facts: [string, string][] = [
+    ['Next review', card.paused ? 'Paused' : card.due <= Date.now() ? 'Today' : dayLabel(card.due)],
+    ['Last review', last ? `${dayLabel(last.at)}, ${RATING_NAMES[last.rating]}` : 'Not yet'],
+    ['Reviewed', card.reps === 1 ? 'Once' : `${card.reps} times`],
+    ['Added', dayLabel(card.createdAt)],
+  ];
+  const known = card.data.facts;
+  const about: [string, string][] = known ? [
+    ['Level', known.cefr],
+    ['Use', factName(known.common)],
+    ...(known.register === 'neutral' ? [] : [['Style', factName(known.register)] as [string, string]]),
+    ['Topic', factName(known.topic)],
+    ...(known.family.length ? [['Family', known.family.join(', ')] as [string, string]] : []),
+  ] : [];
+  const said = app().store.said(card.id).map((s) => ({ ...s, when: dayLabel(s.at) }));
+  return <><Fresh /><WordPage id={card.id} data={card.data} reps={card.reps} paused={card.paused} strength={card.strength} facts={facts} about={about} said={said} /></>;
+}

@@ -1,0 +1,20 @@
+/* The small window on the desktop. The program in widget/ makes the window as wide as this and as high as its contents. */
+html:has(.widget){overflow:hidden}
+/* The bare parts move the window; whatever can be used keeps its clicks. */
+.widget{width:100%;max-width:340px;padding:var(--s4);background:var(--ground);user-select:none;app-region:drag}
+.widget :is(a,button){app-region:no-drag}
+.widget header{display:flex;align-items:center;gap:var(--s3)}.widget header .flame{width:40px;height:45px}
+.widget .said{flex:1;min-width:0}.widget h1{font-size:var(--text-md)}.widget h1 b{font-size:var(--text-xl);font-weight:var(--semibold);line-height:1}.widget .said p{font-size:var(--text-xs);color:var(--muted)}
+.widget .tools{display:flex;margin:0 -8px 0 0;align-self:flex-start}.widget .tools .btn{width:32px;min-height:32px;color:var(--muted)}
+.widget .turn{display:grid;transition:transform var(--base) var(--ease-out)}.widget .turn.up{transform:rotate(180deg)}
+.widget ul{display:grid;gap:var(--s3);margin-top:var(--s4);padding:var(--s3);border-radius:var(--r-field);background:var(--panel)}
+.widget li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:10px;font-size:var(--text-sm);line-height:1.3}.widget li>.num{font-size:var(--text-xs)}
+.widget .sign{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--green)}.widget .sign .ic{width:16px;height:16px}.widget .done .sign{background:var(--green);color:var(--on-green)}.widget .done .what{color:var(--muted)}
+.widget .what .bar{height:5px;margin-top:6px}
+.widget .word{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s3);margin-top:var(--s3);padding:var(--s3);border-radius:var(--r-field);background:var(--panel)}
+.widget .word img{width:76px;height:76px;border-radius:10px;object-fit:cover;-webkit-user-drag:none}.widget .word .text{align-self:center;min-width:0}.widget .word .text:first-child{grid-column:1/-1}
+.widget .meaning{text-align:left;font-size:var(--text-md);font-weight:var(--medium);overflow-wrap:anywhere}.widget .asks{margin-top:2px;font-size:var(--text-xs)}
+.widget .term{min-height:20px;font-size:var(--text-lg);font-weight:var(--medium);line-height:1.3;overflow-wrap:anywhere}.widget .term a{text-decoration:none}.widget .term a:hover{text-decoration:underline}
+.widget .word .acts{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;margin:0}.widget .word .acts .btn:last-child:not(:first-child){margin-left:auto}
+.widget .word .btn{min-height:36px;padding:0 14px}.widget .word .btn.icon{width:36px;padding:0}.widget .word .ic{width:18px;height:18px}
+.widget footer{display:flex;gap:var(--s2);margin-top:var(--s3)}.widget footer .btn:first-child{flex:1}

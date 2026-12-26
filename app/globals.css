@@ -1,0 +1,33 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss";
+@import "./styles/tokens.css";
+@import "./styles/fonts.css";
+@import "./styles/kit.css" layer(components);
+@import "./styles/today.css" layer(components);
+@import "./styles/review.css" layer(components);
+@import "./styles/add.css" layer(components);
+@import "./styles/words.css" layer(components);
+@import "./styles/structures.css" layer(components);
+@import "./styles/stories.css" layer(components);
+@import "./styles/talk.css" layer(components);
+@import "./styles/library.css" layer(components);
+@import "./styles/goals.css" layer(components);
+@import "./styles/progress.css" layer(components);
+@import "./styles/usage.css" layer(components);
+@import "./styles/settings.css" layer(components);
+@import "./styles/widget.css" layer(components);
+@import "./styles/app.css" layer(components);
+
+@theme inline {
+  --font-sans: var(--font);
+  --color-background: var(--ground);      --color-foreground: var(--ink);
+  --color-card: var(--panel);             --color-popover: var(--panel);
+  --color-primary: var(--green);          --color-primary-foreground: var(--on-green);
+  --color-secondary: var(--soft);         --color-secondary-foreground: var(--ink);
+  --color-muted: var(--soft);             --color-muted-foreground: var(--muted);
+  --color-border: var(--line);            --color-input: var(--field-line);
+  --color-ring: var(--green);             --color-destructive: var(--danger);
+  --color-marker: var(--marker);          --color-caption: var(--caption);
+  --radius-field: var(--r-field);         --radius-panel: var(--r-panel);
+  --radius-scene: var(--r-scene);
+}

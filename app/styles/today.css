@@ -1,0 +1,25 @@
+/* Today. */
+.today .scene{--h:clamp(240px,calc(100vh - 480px),420px)}
+.hero{position:relative;margin:-76px var(--s5) 0;padding:24px 28px 24px 36px;display:flex;align-items:center;gap:var(--s7);border-radius:var(--r-panel);background:var(--caption);color:#fff;text-align:left}
+.hero h1{font-size:var(--text-2xl)}.hero p{color:var(--on-caption-muted);font-size:var(--text-sm);margin-top:4px}
+.hero .btn{background:#fff;color:#10211B}.hero .btn:hover{background:#DFE7E1}.hero :focus-visible{outline-color:#fff}.hero .key{color:#4D6158}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s8);margin-top:var(--s7)}
+.duo h2{margin-bottom:var(--s4)}.duo p{margin-top:var(--s3)}
+/* The hours of the goal. */
+.pyramid{--empty:light-dark(#CBD8D0,#2C3A33);display:grid;grid-template:'said squares' auto 'more squares' 1fr/minmax(0,1fr) minmax(0,1.55fr);gap:var(--s4) var(--s8);margin-top:var(--s7)}
+.pyramid .said{grid-area:said;align-self:end}.pyramid .big{margin-top:4px;font-size:var(--text-3xl);font-weight:var(--medium);line-height:1.1}.pyramid .big small{font-size:var(--text-xl);font-weight:var(--light);color:var(--muted)}
+.pyramid>svg{grid-area:squares;width:100%;margin:0 auto;cursor:pointer}.pyramid .new{transform-box:fill-box;transform-origin:center;animation:square 320ms var(--ease-out) backwards}
+@keyframes square{from{opacity:0;transform:scale(.2)}}
+.pyramid .more{grid-area:more}.pyramid .more .acts{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s5)}
+.seg.kinds,.seg.times{display:grid;grid-template-columns:repeat(4,1fr);width:100%}.seg.kinds{border-radius:var(--r-field);grid-template-columns:repeat(2,1fr)}.seg.kinds button{display:flex;align-items:center;gap:10px;min-height:48px;border-radius:10px}.seg.times button{padding:0}.seg.when{width:100%}.seg.when button{flex:1}
+.week{display:flex;justify-content:space-between}.week li{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:var(--text-xs);color:var(--muted)}
+.week i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:2px solid var(--field-line)}.week .d1 i{background:var(--green);border-color:var(--green);color:var(--on-green)}.week .d2 i{border-style:dashed}.week .now{color:var(--ink);font-weight:500}
+.quick{display:flex;gap:var(--s2)}.quick .btn{min-height:48px}
+.ready{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);margin-top:var(--s6);padding:12px 12px 12px 24px;border-radius:var(--r-panel);background:var(--panel)}
+@media (max-width:900px){.duo{grid-template-columns:1fr;gap:var(--s6)}}
+@media (max-width:760px){.hero{margin:-40px var(--s3) 0;padding:18px 20px;flex-direction:column;align-items:stretch;gap:var(--s4);width:calc(100% - 24px)}.today .scene{--h:210px}.duo{margin-top:var(--s6)}.pyramid{grid-template:'said' auto 'squares' auto 'more' auto/minmax(0,1fr);gap:var(--s4);margin-top:var(--s6)}.pyramid .more .acts .btn:first-child{flex:1}.week{max-width:340px}}
+.hero:has(.bar)>div{flex:1}.hero .bar{max-width:420px;margin-top:12px;background:rgb(255 255 255/.22)}.hero .bar i{background:#fff}
+/* Something to go on with. */
+.nextup{justify-content:flex-start;width:100%;padding:12px 20px 12px 12px;text-align:left}.nextup .thumb{position:relative;width:96px}.nextup .thumb img{position:absolute;inset:0}.nextup>p{flex:1;min-width:0}.nextup .btn{flex:none}
+.fin .nextup{max-width:var(--column)}
+@media (max-width:760px){.nextup{flex-wrap:wrap;padding:12px}.nextup>p{flex-basis:calc(100% - 120px)}.nextup .btn{width:100%}}

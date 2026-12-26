@@ -1,0 +1,162 @@
+'use client';
+import { useEffect, useRef } from 'react';
+import { Button } from '@/components/ui/button';
+import { RATING_NAMES, type CardData, type CheckResult, type Next, type Rating, type Situation } from '@/lib/contract';
+import { plain } from '@/lib/core/answers';
+import { frameText, isFrame } from '@/lib/core/frame';
+import { firstLetters, letterCount, sentenceStart, type HintStep } from '@/lib/core/hints';
+import { letters } from '@/lib/core/term';
+import { dayLabel } from '@/lib/client/format';
+import { Icon } from '../icon';
+import { Sentence } from '../sentence';
+import { Frame } from '../frame';
+import { fullMeaning, Hear, Key, Mixed, own, Own } from '../common';
+
+/** The first letters, once they were asked for: shown, or covered again. `last` when they are the newest hint. */
+interface Letters { letters: 'shown' | 'covered' | null; last: boolean; onToggle: () => void }
+
+/** "Say it with postpone", or its dots while the word has to be remembered. */
+export function AskLine({ fresh, ...props }: { data: CardData; fresh: boolean; hidden: boolean } & Letters) {
+  return <>{fresh && <p className="fresh">New situation</p>}<Asked {...props} /></>;
+}
+
+function Asked({ data, hidden, letters: state, last, onToggle }: { data: CardData; hidden: boolean } & Letters) {
+  const open = state === 'shown';
+  if (!hidden) return <div className="ask"><span>Say it with</span><Term data={data} /></div>;
+  if (isFrame(data.term) && !state) return <div className="ask"><span>Say it with a structure you learned</span></div>;
+  const n = letterCount(data.term);
+  const cells = firstLetters(data.term);
+  const start = cells.filter((c) => c.kind === 'shown').map((c) => c.char.toUpperCase()).join(', ');
+  return (
+    <div className="ask" aria-live="polite">
+      <span>Say it with</span>
+      <strong className="mark blank" role="img" aria-label={open ? `Hidden word, starts with ${start}` : `Hidden word, ${n} letters`}>
+        {cells.map((c) => (c.kind === 'gap' || (open && c.kind === 'shown') ? c.char : '·')).join('')}
+      </strong>
+      {!isFrame(data.term) && <span>{state ? data.pos : `${data.pos}, ${n} letters`}</span>}
+      {state && <Button type="button" variant="ghost" aria-label={open ? 'Hide the first letters' : 'Show the first letters'} onClick={onToggle}><Icon name={open ? 'hide' : 'show'} /><span className="t">{open ? 'Hide' : 'Show'}</span>{last && <Key>Ctrl .</Key>}</Button>}
+    </div>
+  );
+}
+
+/** The studied word or structure, highlighted, and its sound. */
+export const Term = ({ data }: { data: Pick<CardData, 'term' | 'learning'> }) => (
+  <><strong className="mark" lang={data.learning}><Frame term={data.term} /></strong><Hear learning={data.learning} text={frameText(data.term)} label={`Hear ${frameText(data.term)}`} /></>
+);
+
+const TITLES = { meaning: 'What it means', words: 'Helper words', start: 'Start of the sentence' };
+
+/** Newest first; the first letters are shown in the word itself. Older ones stay. One that was read can be hidden, to answer from memory, and shown again. */
+export function Hints({ steps, covered, onToggle, data, situation }: { steps: HintStep[]; covered: ReadonlySet<HintStep>; onToggle: (step: HintStep) => void; data: CardData; situation: Situation }) {
+  type Row = keyof typeof TITLES;
+  const rows = steps.filter((s): s is Row => s !== 'letters').toReversed();
+  if (!rows.length) return null;
+  const title = (step: Row) => (step === 'start' && isFrame(data.term) ? 'What goes in the gaps' : TITLES[step]);
+  const show = (step: Row) => {
+    if (step === 'meaning') return <Own native={data.native} className="text-xl">{data.short.native}</Own>;
+    if (step === 'words') return <div className="pairs">{situation.words.map((w) => <span key={w.target}><Sentence bare text={w.target} learning={data.learning} /><span className="muted" {...own(data.native)}>{w.native}</span></span>)}</div>;
+    return <p className="text-xl font-light" lang={data.learning}>{sentenceStart(situation.answer)}</p>;
+  };
+  return (
+    <ol className="hints" reversed aria-label="Hints, newest first" aria-live="polite">
+      {rows.map((step) => {
+        const off = covered.has(step);
+        return (
+          <li key={step} className={off ? 'off' : undefined}>
+            <h2>{title(step)}</h2>
+            <div>{off ? <span className="sr">Hidden</span> : show(step)}</div>
+            <Button type="button" variant="ghost" aria-label={`${off ? 'Show' : 'Hide'} ${title(step).toLowerCase()}`} onClick={() => onToggle(step)}><Icon name={off ? 'show' : 'hide'} />{off ? 'Show' : 'Hide'}{step === steps.at(-1) && <Key>Ctrl .</Key>}</Button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** `sample` is another good way to say it, shown when it is not what was said. */
+export function Result({ result, data, sample }: { result: CheckResult; data: Pick<CardData, 'term' | 'learning' | 'native'>; sample?: string }) {
+  const { verdict, said, better, points, otherWord } = result;
+  if (verdict === 'correct')
+    return (
+      <>
+        <h1 className="verdict" role="status">{otherWord ? (isFrame(data.term) ? 'Good sentence. Now use the structure.' : `Good sentence. Now say it with ${data.term}.`) : <><Icon name="check" />Correct</>}</h1>
+        <p className="said" style={better.length > 90 || otherWord ? undefined : { fontSize: 'var(--text-2xl)' }}><Sentence text={better} learning={data.learning} /><Hear text={plain(better)} learning={data.learning} /></p>
+        {otherWord && (
+          <>
+            <p className="ask mt-4"><span>{isFrame(data.term) ? 'The structure is' : 'This card’s word is'}</span><Term data={data} /></p>
+            <Own native={data.native} className="text-center"><Mixed text={otherWord} card={data} /></Own>
+          </>
+        )}
+        {!otherWord && sample && letters(plain(sample)) !== letters(plain(better)) && <div className="better also"><h2>You could also say</h2><p><Sentence text={sample} learning={data.learning} /><Hear text={plain(sample)} learning={data.learning} /></p></div>}
+      </>
+    );
+  // Nothing of it stayed: that is another sentence and not a fix.
+  if (!said.some((p) => p.k === 'plain'))
+    return (
+      <>
+        <h1 className="verdict" role="status">Say it like this</h1>
+        <p className="said"><Sentence text={better} learning={data.learning} /><Hear text={better} learning={data.learning} /></p>
+        {points.map((p) => <Own key={p.from} native={data.native} className="mt-4 text-center"><Mixed text={p.why} card={data} /></Own>)}
+        <div className="better"><h2>You said</h2><p className="muted" lang={data.learning} dir="ltr">{said.filter((p) => p.k === 'cut').map((p) => p.t).join(' ')}</p></div>
+      </>
+    );
+  return (
+    <>
+      <h1 className="verdict" role="status">{points.length === 2 ? 'Two small fixes' : 'One small fix'}</h1>
+      <p className="said" lang={data.learning} dir="ltr">
+        {said.map((p, i) => <span key={i}>{i > 0 && ' '}{p.k === 'cut' ? <del>{p.t}</del> : p.k === 'added' ? <ins className="mark">{p.t}</ins> : p.t}</span>)}
+      </p>
+      {points.length > 0 && (
+        <ul className={points.length === 1 ? 'fixes one' : 'fixes'}>
+          {points.map((p) => (
+            <li key={p.from}>
+              <p lang={data.learning} dir="ltr"><span>{p.from}</span><Icon name="right" /><span className="sr">becomes</span>{p.to}</p>
+              <Own native={data.native}><Mixed text={p.why} card={data} /></Own>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="better"><h2>Better</h2><p><Sentence text={better} learning={data.learning} /><Hear text={better} learning={data.learning} /></p></div>
+    </>
+  );
+}
+
+/** Everything about a word that was not remembered: what it is, what it means, and how it would be said here. */
+export function GivenUp({ data, answer }: { data: CardData; answer: string }) {
+  return (
+    <>
+      <h1 className="gave" role="status"><Term data={data} /></h1>
+      <p className="sm muted mt-1">{[data.ipa, isFrame(data.term) ? '' : data.pos].filter(Boolean).join('  ')}</p>
+      <Own native={data.native} className="mt-3 text-center text-xl">{fullMeaning(data)}</Own>
+      <div className="better"><h2>Here you could say</h2><p><Sentence text={answer} learning={data.learning} /><Hear text={plain(answer)} learning={data.learning} /></p></div>
+    </>
+  );
+}
+
+const GRADES = ['hard', 'good', 'easy'] as const;
+
+/** `saw`: the first letters were shown, so it was not remembered. */
+export function Grades({ next, suggested, onGrade, busy, canForget, saw }: { canForget: boolean; saw: boolean; next: Next; suggested: Rating; onGrade: (rating: Rating) => void; busy: boolean }) {
+  const first = useRef<HTMLButtonElement>(null);
+  useEffect(() => first.current?.focus(), []);
+  const four = canForget || saw;
+  const back = dayLabel(next.again);
+  const title = saw ? `You saw the first letters, so it comes back ${back === 'Tomorrow' ? 'tomorrow' : `on ${back}`}.` : 'How hard was it to say?';
+  // 0 is always Forgot, and 1, 2 and 3 stay the same buttons on every card.
+  const keyOf = (rating: Rating, i: number) => (rating === suggested ? `${i + 1} or Enter` : `${i + 1}`);
+  const button = (rating: Rating, i: number) => (
+    <Button key={rating} type="button" ref={rating === suggested ? first : null} variant={rating === suggested ? 'default' : 'secondary'} aria-disabled={busy} onClick={() => onGrade(rating)}>
+      <span>{RATING_NAMES[rating]}<Key>{keyOf(rating, i)}</Key></span>
+      <span className="d">{dayLabel(next[rating])}</span>
+    </Button>
+  );
+  return (
+    <div className={four ? 'grade four' : 'grade'} role="group" aria-label={title}>
+      <h2>{title}</h2>
+      <div>
+        {four && button('again', -1)}
+        {GRADES.map(button)}
+      </div>
+    </div>
+  );
+}

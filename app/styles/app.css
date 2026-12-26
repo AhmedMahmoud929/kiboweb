@@ -1,0 +1,19 @@
+/* What the site needs beyond the design file. */
+/* Placed by the popover itself, which knows where there is room. */
+.pop{position:static;animation:none}
+.pop[data-state=open]{animation:pop var(--base) var(--ease-out)}
+code{padding:1px 6px;border-radius:var(--r-mark);background:color-mix(in srgb,var(--ink) 9%,transparent);font-family:ui-monospace,Consolas,monospace;font-size:.92em}
+/* Review without a photo, next to hints or a result. */
+.alone.small{height:auto;min-height:120px;padding:var(--s5) var(--s6);font-size:var(--text-xl)}
+/* A word without a photo keeps a low band for its meaning. */
+.scene>.ph.none{height:120px;background:var(--soft)}
+/* Days before the first study and after today. */
+.cal td.off{border-color:transparent}
+.link{padding:0;border:0;background:none;color:var(--green);text-decoration:underline;cursor:pointer}
+input[type=search]::-webkit-search-cancel-button{appearance:none;width:12px;height:12px;margin-left:8px;background:var(--muted);clip-path:polygon(14% 0,50% 36%,86% 0,100% 14%,64% 50%,100% 86%,86% 100%,50% 64%,14% 100%,0 86%,36% 50%,0 14%);cursor:pointer}
+/* Today before the first photo. */
+.hero.solo{width:100%;margin:0;justify-content:space-between}
+.empty p{text-wrap:balance}
+/* Seven pages don't fit: Settings becomes its icon, and AI usage is linked there. */
+.nav nav a{white-space:nowrap}
+

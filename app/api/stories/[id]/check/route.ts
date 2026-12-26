@@ -1,0 +1,13 @@
+import { z } from 'zod';
+import { app } from '@/lib/app';
+import { MAX_ANSWER } from '@/lib/contract';
+import { checkTalk } from '@/lib/core/check';
+import { body, route, type Params } from '@/lib/http';
+
+export const POST = route(async (request, { params }: Params<'id'>) => {
+  const { answer } = await body(request, z.object({ answer: z.string().trim().min(1).max(MAX_ANSWER) }));
+  const { store, deps } = app();
+  const { storyId, data } = store.stories.chapter((await params).id);
+  const { learning, native, level } = store.stories.get(storyId);
+  return checkTalk(deps().ai, { learning, native, level }, data.talk, answer, AbortSignal.any([request.signal, AbortSignal.timeout(30_000)]));
+});

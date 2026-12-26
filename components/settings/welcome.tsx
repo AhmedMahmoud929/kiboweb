@@ -1,0 +1,313 @@
+'use client';
+import { useRouter } from 'next/navigation';
+import { useState, type ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { RadioCard, RadioGroup } from '@/components/ui/radio-group';
+import type { TestResult } from '@/lib/app';
+import { api, messageOf } from '@/lib/client/api';
+import { count } from '@/lib/client/format';
+import { useKeys } from '@/lib/client/use-keys';
+import type { Cefr, ProviderId, Settings, SetupStep } from '@/lib/contract';
+import { DAY_NEEDS } from '@/lib/core/streak';
+import { LEARNING, LEARNING_INFO, NATIVE_INFO, type Learning, type Taught } from '@/lib/languages';
+import { PROVIDER_INFO, type KeyName, type KeyState, type Problem } from '@/lib/providers';
+import { Icon } from '../icon';
+import { AddWords } from '../add/add-words';
+import { Key, Logotype, Segmented, Trouble, own } from '../common';
+import { Daily, Hours, HOURS_A_LEVEL, LEVEL_NAMES, levelsAbove, type Models } from './fields';
+import { Flag, Logo, NativePicker, PROGRAMS, SERVICES, type Installed } from './pickers';
+
+type Open = Exclude<SetupStep, 'done'>;
+/** The steps after the introduction. */
+const STEPS: [Open, string][] = [['languages', 'Languages'], ['level', 'Level'], ['plan', 'Goal'], ['ai', 'AI'], ['photos', 'Photos'], ['words', 'Words']];
+type Keys = Record<KeyName, KeyState>;
+
+export function Welcome({ step: saved, installed, keys, settings: initial }: { step: Open; installed: Installed; keys: Keys; settings: Settings }) {
+  const router = useRouter();
+  const [step, setStep] = useState(saved);
+  const [settings, setSettings] = useState(initial);
+  const at = STEPS.findIndex(([s]) => s === step);
+  const back = () => setStep(STEPS[at - 1]?.[0] ?? 'intro');
+  const go = async (next: SetupStep) => {
+    await api('POST', 'setup', { step: next });
+    // The words step and the pages after it use what was just chosen.
+    router.refresh();
+    if (next === 'done') router.push('/');
+    else { setStep(next); window.scrollTo(0, 0); }
+  };
+  const save = async (patch: Partial<Settings>, next: Open) => {
+    setSettings((await api<{ settings: Settings }>('PATCH', 'settings', patch)).settings);
+    await go(next);
+  };
+  const language = LEARNING_INFO[settings.learning];
+  return (
+    <main className="fr">
+      <span className="brand"><Logotype /></span>
+      {step !== 'intro' && <ol className="steps" aria-label={`Setup, step ${at + 1} of ${STEPS.length}`}>{STEPS.map(([s, name], i) => <li key={s} className={i === at ? 'on' : i < at ? 'ok' : ''} aria-current={i === at ? 'step' : undefined}>{name}</li>)}</ol>}
+      {step === 'intro' && <Intro settings={settings} onSave={() => go('languages')} />}
+      {step === 'languages' && <Languages settings={settings} onBack={back} onSave={(patch) => save(patch, 'level')} />}
+      {step === 'level' && <Level settings={settings} onBack={back} onSave={(patch) => save(patch, 'plan')} />}
+      {step === 'plan' && <Plan settings={settings} onBack={back} onSave={(patch) => save(patch, 'ai')} />}
+      {step === 'ai' && <Connect settings={settings} installed={installed} keys={keys} onBack={back} onSave={(patch) => save(patch, 'photos')} />}
+      {step === 'photos' && <Photos state={keys.PIXABAY_API_KEY} onBack={back} onNext={() => go('words')} />}
+      {step === 'words' && (
+        <>
+          <h1>Add your first {language.name} words</h1>
+          <p className="muted">Paste a few words you met this week, one per line.</p>
+          <AddWords first saved={[]} skip={<div className="flex gap-1"><Button type="button" variant="ghost" onClick={back}>Back</Button><Button type="button" variant="ghost" onClick={() => go('done')}>Skip for now</Button></div>} />
+        </>
+      )}
+    </main>
+  );
+}
+
+type Step<P> = { settings: Settings; onSave: (patch: P) => Promise<void> };
+
+/** Saves with the button or Enter, once, and says so when it didn't work. */
+function useSave<P>(patch: P, onSave: (patch: P) => Promise<void>) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const save = () => {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    onSave(patch).catch((e: unknown) => { setError(messageOf(e)); setBusy(false); });
+  };
+  useKeys({ Enter: save });
+  return { save, busy, error };
+}
+
+function Foot({ onBack, save, busy, error, note, label = 'Continue' }: { onBack?: () => void; note?: ReactNode; label?: string } & ReturnType<typeof useSave>) {
+  return (
+    <>
+      {error && <p className="sm err mt-4" role="alert">{error}</p>}
+      <div className="foot">
+        {onBack ? <Button type="button" variant="ghost" onClick={onBack}>Back</Button> : <span className="sm muted">{note}</span>}
+        <Button type="button" size="lg" aria-busy={busy || undefined} onClick={save}>{busy && <span className="spin" />}{label}<Key>Enter</Key></Button>
+      </div>
+    </>
+  );
+}
+
+const COMES_BACK = ['Tomorrow', 'In 4 days', 'In 2 weeks', 'In 2 months'];
+
+/** What KiboWeb is, shown with a real card. */
+function Intro({ settings: { learning, native }, onSave }: Step<void>) {
+  const saving = useSave(undefined, onSave);
+  const [moment, task] = NATIVE_INFO[native].situation;
+  const [before, word, after] = LEARNING_INFO[learning].answer.split('*');
+  return (
+    <>
+      <h1 className="mt-6">Learn new words by using them</h1>
+      <p className="muted">KiboWeb turns the words you meet into small situations, and you answer with a sentence of your own.</p>
+      <ol className="tour">
+        <li>
+          <div><h2>You get a situation</h2><p className="sm muted">It’s in your language, with the word to use.</p></div>
+          <p className="say own" {...own(native)}>{moment} <b>{task}</b></p>
+        </li>
+        <li>
+          <div><h2>You say it your way</h2><p className="sm muted">Type it or speak. AI checks your sentence and explains any mistake.</p></div>
+          <div className="reply"><p lang={learning}>{before}<span className="mark in">{word}</span>{after}</p><p className="verdict"><Icon name="check" />Correct</p></div>
+        </li>
+        <li>
+          <div><h2>It comes back in time</h2><p className="sm muted">Each word returns when you’re about to forget it. Easy ones wait longer.</p></div>
+          <ul className="back">{COMES_BACK.map((when) => <li key={when}>{when}</li>)}</ul>
+        </li>
+      </ol>
+      <p className="sm muted">Later you also get videos to watch, sentence structures to make your own, and stories written with your words.</p>
+      <Foot {...saving} label="Set it up" note="Your words are saved on this computer." />
+    </>
+  );
+}
+
+function Languages({ settings, onBack, onSave }: Step<Pick<Settings, 'learning' | 'native'>> & { onBack: () => void }) {
+  const [learning, setLearning] = useState(settings.learning);
+  const [native, setNative] = useState(settings.native);
+  const saving = useSave({ learning, native }, onSave);
+  const learn = (next: Learning) => {
+    setLearning(next);
+    if (next === native) setNative(next === 'en' ? 'arz' : 'en');
+  };
+  const [moment, task] = NATIVE_INFO[native].situation;
+  const [before, word, after] = LEARNING_INFO[learning].answer.split('*');
+  return (
+    <>
+      <h1 id="q">Which language are you learning?</h1>
+      <p className="muted">You can change it later, or learn more than one.</p>
+      <RadioGroup aria-labelledby="q" className="mt-5 grid-cols-2 sm:grid-cols-3" value={learning} onValueChange={(l) => learn(l as Learning)}>
+        {LEARNING.map((l) => <RadioCard key={l} value={l} autoFocus={l === settings.learning}><Flag of={LEARNING_INFO[l].flag} /><span><b lang={l}>{LEARNING_INFO[l].own}</b>{l !== 'en' && <small>{LEARNING_INFO[l].name}</small>}</span></RadioCard>)}
+      </RadioGroup>
+      <div className="mt-8"><Label className="text-[length:var(--text-lg)]" htmlFor="native">Explain it to me in</Label><NativePicker id="native" value={native} learning={learning} onChange={setNative} /></div>
+      <figure className="sample">
+        <figcaption>A card will look like this</figcaption>
+        <p className="say own" {...own(native)}>{moment} <b>{task}</b></p>
+        <p className="reply" lang={learning}>{before}<span className="mark in">{word}</span>{after}</p>
+      </figure>
+      <Foot {...saving} onBack={onBack} />
+    </>
+  );
+}
+
+const TAUGHT = ['A1', 'A2', 'B1', 'B2', 'C1'] as const satisfies readonly Taught[];
+
+function Level({ settings, onBack, onSave }: Step<Pick<Settings, 'level' | 'goal' | 'goalHours'>> & { onBack: () => void }) {
+  const [level, setLevel] = useState<Cefr>(settings.level);
+  // The next step starts from a goal that fits this level.
+  const same = level === settings.level;
+  const saving = useSave({ level, goal: same ? settings.goal : levelsAbove(level)[0] ?? 'C2', goalHours: same ? settings.goalHours : HOURS_A_LEVEL }, onSave);
+  const { name, levels } = LEARNING_INFO[settings.learning];
+  return (
+    <>
+      <h1 id="q">How much {name} do you know?</h1>
+      <p className="muted">Choose the last sentence you understand without help. If you’re just starting, choose the first.</p>
+      <RadioGroup aria-labelledby="q" className="mt-6" value={level} onValueChange={(l) => setLevel(l as Cefr)}>
+        {TAUGHT.map((l) => <RadioCard key={l} value={l} autoFocus={l === settings.level} className="level"><span className="code">{l}</span><span><q lang={settings.learning}>{levels[l]}</q><small>{LEVEL_NAMES[l]}</small></span></RadioCard>)}
+      </RadioGroup>
+      <Foot {...saving} onBack={onBack} />
+    </>
+  );
+}
+
+/** How long the goal takes with the same time every day: "5 weeks", "7 months", "2.5 years". */
+function pace(goalHours: number, minutes: number): string {
+  const days = (goalHours * 60) / minutes;
+  if (days < 14) return count(Math.ceil(days), 'day');
+  if (days < 60) return count(Math.round(days / 7), 'week');
+  if (days < 700) return count(Math.round(days / 30.4), 'month');
+  const years = Math.round(days / 182.5) / 2;
+  return `${years} years`;
+}
+
+function Plan({ settings, onBack, onSave }: Step<Pick<Settings, 'goal' | 'goalHours' | 'dailyMinutes'>> & { onBack: () => void }) {
+  const { level } = settings;
+  const [goal, setGoal] = useState(settings.goal);
+  const [goalHours, setHours] = useState(settings.goalHours);
+  const [dailyMinutes, setDaily] = useState(settings.dailyMinutes);
+  const saving = useSave({ goal, goalHours, dailyMinutes }, onSave);
+  const above = levelsAbove(level);
+  const choose = (next: Cefr) => { setGoal(next); setHours((above.indexOf(next) + 1) * HOURS_A_LEVEL); };
+  return (
+    <>
+      <h1>Where do you want to get?</h1>
+      <p className="muted">You’re at {level} now, {LEVEL_NAMES[level].toLowerCase()}.</p>
+      <h2 className="mt-7 mb-3">My goal</h2>
+      <Segmented label="Goal" value={goal} options={above.map((l) => ({ value: l, label: l }))} onChange={choose} />
+      <p className="sm muted mt-2">{LEVEL_NAMES[goal]}</p>
+      <h2 className="mt-7 mb-3"><label htmlFor="hours">Study time to get there</label></h2>
+      <div className="max-w-[220px]"><Hours id="hours" value={goalHours} onChange={setHours} /></div>
+      <p className="sm muted mt-2">About {HOURS_A_LEVEL} hours a level for most people. Films, reading and lessons count too, not only cards.</p>
+      <h2 className="mt-7 mb-3">Every day</h2>
+      <Daily live value={dailyMinutes} onChange={setDaily} />
+      <p className="sm muted mt-2">{goalHours} hours at this pace take about {pace(goalHours, dailyMinutes)}. Busy days are fine: {DAY_NEEDS.reviews} reviews or {Math.min(DAY_NEEDS.minutes, dailyMinutes)} minutes keep your streak.</p>
+      <Foot {...saving} onBack={onBack} />
+    </>
+  );
+}
+
+function Connect({ settings, installed, keys, onBack, onSave }: Step<Pick<Settings, 'jobs'>> & { installed: Installed; keys: Keys; onBack: () => void }) {
+  const router = useRouter();
+  const [chosen, setProvider] = useState<ProviderId | null>(null);
+  const [typed, setTyped] = useState('');
+  const [testing, setTesting] = useState(false);
+  const [problem, setProblem] = useState<Problem | null>(null);
+
+  const savedKey = (p: ProviderId) => { const { key } = PROVIDER_INFO[p]; return key ? keys[key] : null; };
+  const usable = (p: ProviderId) => (PROVIDER_INFO[p].kind === 'program' ? installed[p] : Boolean(savedKey(p)?.from));
+  const now = settings.jobs.write.provider;
+  const provider = chosen ?? [now, ...PROGRAMS, ...SERVICES].find(usable) ?? 'anthropic';
+  const info = PROVIDER_INFO[provider];
+  const state = savedKey(provider);
+  const ready = usable(provider) || Boolean(typed.trim());
+  const choose = (next: string) => { setProvider(next as ProviderId); setTyped(''); setProblem(null); };
+
+  const test = async () => {
+    if (!ready || testing) return;
+    setTesting(true);
+    setProblem(null);
+    try {
+      if (info.kind === 'key' && typed.trim()) await api('POST', 'settings/key', { name: info.key, key: typed.trim() });
+      const { defaults } = await api<Models>('GET', `settings/models?provider=${provider}`);
+      const result = await api<TestResult>('POST', 'settings/test', { provider, model: defaults.photo });
+      // Going through the setup again keeps the models chosen in Settings.
+      if (result.ok) return await onSave({ jobs: provider === now ? settings.jobs : { write: { provider, model: defaults.write }, check: { provider, model: defaults.check }, photo: { provider, model: defaults.photo } } });
+      setProblem(result);
+    } catch (e) {
+      setProblem({ title: 'The test didn’t pass.', fix: messageOf(e) });
+    }
+    setTesting(false);
+  };
+  useKeys({ Enter: test });
+
+  const card = (p: ProviderId, note: string) => (
+    <RadioCard key={p} value={p} disabled={!installed[p] || testing} autoFocus={p === provider}><Logo provider={p} /><span><b>{PROVIDER_INFO[p].short}</b>{note && <small>{note}</small>}</span></RadioCard>
+  );
+  return (
+    <>
+      <h1 id="q">Who should write and check your cards?</h1>
+      <p className="muted">Choose one to start. In Settings each job can have its own.</p>
+      <form onSubmit={(e) => { e.preventDefault(); void test(); }}>
+        <RadioGroup aria-labelledby="q" className="mt-6 block" value={provider} onValueChange={choose}>
+          <div className="mb-2 flex items-center justify-between gap-3"><h2>On this computer, with your own plan</h2>{PROGRAMS.some((p) => !installed[p]) && <Button type="button" variant="ghost" className="-mr-3.5 shrink-0" onClick={() => router.refresh()}><Icon name="retry" />Look again</Button>}</div>
+          <div className="choices grid-cols-2">{PROGRAMS.map((p) => { const i = PROVIDER_INFO[p]; return card(p, !installed[p] ? 'Not installed' : i.kind === 'program' ? `Your ${i.plan} plan` : ''); })}</div>
+          <h2 className="mt-6 mb-3">With a key, paid by use</h2>
+          <div className="choices">{SERVICES.map((p) => card(p, savedKey(p)?.from ? 'Key saved' : ''))}</div>
+        </RadioGroup>
+        {info.kind === 'key' && (
+          <div className="mt-5">
+            <Label htmlFor="key">{info.short} API key</Label>
+            <Input key={provider} id="key" type="password" autoComplete="off" readOnly={state?.from === 'env'} placeholder={state?.from ? `${state.from === 'env' ? 'Set in .env' : 'Saved'}, ends in ${state.last4}` : 'Paste the key'} value={typed} onChange={(e) => { setTyped(e.target.value); setProblem(null); }} />
+            <p className="sm muted mt-2">Kept on this computer only. <a href={info.site} target="_blank" rel="noreferrer">Get a key</a></p>
+          </div>
+        )}
+        {problem && <div className="mt-5"><Trouble {...problem} /></div>}
+        <div className="foot">
+          {testing ? <span className="sm muted" role="status">Asking {info.short} for one example</span> : <Button type="button" variant="ghost" onClick={onBack}>Back</Button>}
+          <Button key={problem ? 'again' : 'test'} size="lg" autoFocus={Boolean(problem)} disabled={!ready} aria-busy={testing || undefined}>
+            {testing ? <><span className="spin" />Testing</> : <>{problem ? <><Icon name="retry" />Test again</> : 'Test and continue'}<Key>Enter</Key></>}
+          </Button>
+        </div>
+      </form>
+    </>
+  );
+}
+
+/** The key is optional: without it, photos come from the free collections alone. */
+function Photos({ state, onBack, onNext }: { state: KeyState; onBack: () => void; onNext: () => Promise<void> }) {
+  const [typed, setTyped] = useState('');
+  const key = typed.trim();
+  const ready = Boolean(key || state.from);
+  const { save, busy, error } = useSave(key, async () => {
+    if (!ready) return onNext();
+    if (key) await api('POST', 'settings/key', { name: 'PIXABAY_API_KEY', key });
+    await onNext();
+  });
+  return (
+    <>
+      <h1>Add a photo to every card</h1>
+      <p className="muted">A photo makes the situation easier to picture. Your AI picks the one that fits. With a free Pixabay key you get better ones. Without it, KiboWeb looks in open collections, and draws a picture when nothing fits.</p>
+      <form onSubmit={(e) => { e.preventDefault(); if (ready) save(); }}>
+        {!state.from && (
+          <ol className="how">
+            <li>Open <a href="https://pixabay.com/api/docs/" target="_blank" rel="noreferrer">Pixabay’s key page</a> and log in. The account is free.</li>
+            <li>Under Search Images, copy the key shown beside “key”.</li>
+            <li>Paste it here.</li>
+          </ol>
+        )}
+        <div className="mt-6">
+          <Label htmlFor="photo-key">Pixabay key</Label>
+          <Input id="photo-key" type="password" autoComplete="off" readOnly={state.from === 'env'} aria-invalid={Boolean(error) || undefined} placeholder={state.from ? `${state.from === 'env' ? 'Set in .env' : 'Saved'}, ends in ${state.last4}` : 'Paste the key'} value={typed} onChange={(e) => setTyped(e.target.value)} />
+          <p className={error ? 'sm err mt-2' : 'sm muted mt-2'} role={error ? 'alert' : undefined}>{error || 'Kept on this computer only.'}</p>
+        </div>
+        <div className="foot">
+          <Button type="button" variant="ghost" onClick={onBack}>Back</Button>
+          <div className="flex flex-col-reverse gap-3 sm:flex-row">
+            {!ready && <Button type="button" variant="secondary" size="lg" disabled={busy} onClick={save}>Skip for now</Button>}
+            <Button size="lg" disabled={!ready} aria-busy={busy || undefined}>{busy && <span className="spin" />}Continue<Key>Enter</Key></Button>
+          </div>
+        </div>
+      </form>
+    </>
+  );
+}

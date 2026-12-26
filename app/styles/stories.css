@@ -1,0 +1,41 @@
+/* Stories: the day's story, the setup, the shelf, reading, questions. */
+.book{position:relative;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;aspect-ratio:3/4;padding:18px 16px 16px 26px;border-radius:6px 14px 14px 6px;background:var(--cover);color:#fff;text-align:left}.book::before{content:"";position:absolute;inset:0 auto 0 0;width:12px;background:rgb(0 0 0/.2)}
+.book b{font-size:var(--text-lg);font-weight:var(--medium);line-height:1.35;overflow-wrap:anywhere}.book .ic{width:64%;height:auto;align-self:flex-end;margin:0 -10% -8% 0;stroke-width:1;opacity:.75}
+.book.mini{flex:none;width:60px;padding:0 0 0 6px;border-radius:4px 9px 9px 4px;align-items:center;justify-content:center}.book.mini::before{width:6px}.book.mini .ic{width:32px;margin:0;align-self:center;stroke-width:1.5;opacity:1}
+.book[data-genre=mystery]{--cover:#1E3A4C}.book[data-genre=funny]{--cover:#A94F22}.book[data-genre=thriller]{--cover:#6A1F2E}.book[data-genre=adventure]{--cover:#2B6A4D}.book[data-genre=drama]{--cover:#6B3B63}.book[data-genre=scifi]{--cover:#2C3F8F}.book[data-genre=fantasy]{--cover:#4F3A93}.book[data-genre=everyday]{--cover:#7A5A1F}.blank-book{--cover:var(--soft);color:var(--green)}
+.books-row{display:flex;justify-content:center;margin:var(--s5) 0}.books-row .book{width:84px}.books-row .book .ic{width:44px}.books-row .book:first-child{transform:rotate(-9deg) translate(10px,6px)}.books-row .book:last-child{transform:rotate(9deg) translate(-10px,6px)}.books-row .book:nth-child(2){z-index:1}
+.confetti{position:fixed;inset:0;z-index:60;overflow:hidden;pointer-events:none}.confetti i{position:absolute;bottom:-20px;opacity:0;animation:confetti 3s cubic-bezier(.15,.7,.5,1) both}
+@keyframes confetti{0%{opacity:1;transform:none}45%{opacity:1;transform:translate(calc(var(--x)*.8),var(--up)) rotate(calc(var(--turn)*.5))}80%{opacity:1}100%{opacity:0;transform:translate(var(--x),20px) rotate(var(--turn))}}
+/* The story of the day */
+.storyrow{justify-content:flex-start;padding:14px 20px 14px 14px}.storyrow>p,.storyrow>div:not(.acts-of){flex:1;min-width:0}.storyrow p{font-size:var(--text-sm)}.storyrow p strong{font-size:var(--text-md)}
+.storyrow.big{gap:var(--s5);padding:20px 28px 20px 20px;border-radius:var(--r-scene)}.storyrow.big .book{width:96px}.storyrow.big .book .ic{width:52px}.storyrow.big p{font-size:var(--text-md);margin-top:2px}.storyrow.big p.sm{margin-top:6px;font-size:var(--text-sm)}
+.acts-of{display:flex;flex-direction:row-reverse;gap:var(--s2);flex:none}
+/* Choosing */
+.taste{display:grid;gap:var(--s6)}.taste .two-of{display:grid;grid-template-columns:1fr 1fr;gap:var(--s5)}.taste .seg{margin:0}
+.kinds-of{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:var(--s3);padding:0;border-radius:0;background:none}
+.kinds-of button.kind{display:flex;align-items:center;gap:var(--s3);min-height:60px;padding:0 12px;white-space:nowrap;border:1px solid var(--field-line);border-radius:var(--r-field);background:var(--panel);color:var(--ink);text-align:left}.kinds-of button.kind:hover{border-color:var(--green)}.kinds-of .kind .ic{width:26px;height:26px;color:var(--muted);stroke-width:1.5}.kinds-of button.kind[data-state=on]{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}.kinds-of .kind[data-state=on] .ic{color:var(--green)}
+/* The shelf */
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:var(--s6) var(--s5)}.shelf a{display:grid;gap:10px;color:var(--ink);text-decoration:none}.shelf .book{transition:transform var(--base) var(--ease-out)}.shelf a:hover .book{transform:translateY(-4px)}
+/* Reading */
+.reader{min-height:100vh}.reader main{max-width:calc(38rem + 2*var(--s5));margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}.reader main>h1{font-size:var(--text-3xl);line-height:1.1;letter-spacing:-.015em;text-wrap:balance}.reader main>h2{margin-top:var(--s3);color:var(--muted);font-weight:var(--regular)}
+.tale{margin-top:var(--s6);font-size:var(--text-lg);font-weight:var(--light);line-height:1.85}.tale p+p{margin-top:var(--s4)}.tale p{transition:color var(--base) ease-out}.tale:has(.now) p:not(.now){color:var(--muted)}.tale .mark{font-weight:var(--regular)}
+.reader .acts{display:flex;justify-content:flex-end;gap:var(--s2);margin-top:var(--s7);flex-wrap:wrap}
+.look .tale{max-height:60vh;overflow:auto;margin-top:var(--s4);font-size:var(--text-md)}
+.tale p{position:relative}.hear-it{position:absolute;right:calc(100% + 4px);top:-4px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer;opacity:.55;transition:opacity var(--fast) ease-out}.tale p:hover .hear-it,.hear-it:focus-visible,.now .hear-it{opacity:1}.hear-it:hover,.now .hear-it{color:var(--green)}.hear-it .ic{width:18px;height:18px}
+.missed li{padding:12px 4px}.met.missed li>*{display:block;padding:0}.met.missed li>.is-right{display:flex;justify-content:flex-start;gap:8px;margin-top:2px;font-weight:var(--medium)}.is-right .ic{flex:none;color:var(--green)}.met.missed li>ol{margin-top:4px;padding-left:20px;list-style:decimal}.met.missed ol li{padding:2px 0;border:0}.met.missed .own{margin-top:4px}
+/* Questions */
+.quiz .col{max-width:680px;padding-top:var(--s7)}.quiz h1{font-size:var(--text-xl);text-wrap:balance}.quiz h1.task{color:var(--muted);font-size:var(--text-md);font-weight:var(--regular)}
+.answers{display:grid;gap:var(--s3);width:100%;margin-top:var(--s6)}.answers .choice{font-size:var(--text-md);line-height:1.4;color:inherit}.answers .n{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--soft);font-size:var(--text-sm);font-weight:var(--medium)}.answers .choice[data-state=checked] .n{background:var(--green);color:var(--on-green)}
+.answers .choice[data-is]{cursor:default;opacity:1;background:var(--panel);color:var(--ink)}.answers .choice[data-is=right]{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}.answers .choice[data-is=right] .n{background:var(--green);color:var(--on-green)}.answers .choice[data-is=wrong]{border-color:var(--danger);box-shadow:none}.answers .choice[data-is=wrong] .n{background:var(--danger-soft);color:var(--danger)}.answers .choice[data-is=other]{border-color:var(--line);color:var(--muted)}
+.gapped{margin-top:var(--s5);font-size:var(--text-xl);font-weight:var(--light);line-height:1.8;text-wrap:balance}.gapped input{padding:0 4px;border:0;border-bottom:2px solid var(--green);border-radius:0;background:none;font:inherit;text-align:center;max-width:100%}.gapped input:focus-visible{outline:0;border-bottom-width:3px}.hint-line{margin-top:var(--s4);font-size:var(--text-lg)}
+.told-you{width:100%;margin-top:var(--s5)}.told-you .verdict{justify-content:center;margin:0 0 4px;color:var(--ink)}.told-you.yes .verdict{color:var(--green)}.told-you .own{text-align:center}
+.quiz .alert{margin-top:var(--s4)}
+.met{width:100%;max-width:640px;margin-top:var(--s6);text-align:left}.met h2{margin-bottom:var(--s3);font-size:var(--text-md)}.met li>*{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s4);padding:12px 4px;color:var(--ink);text-decoration:none}.met li>a:hover b{color:var(--green)}.met b{font-weight:var(--medium)}
+@media (max-width:760px){
+ .storyrow{flex-wrap:wrap;padding:14px}.storyrow>p{flex-basis:calc(100% - 80px)!important}.storyrow.big{gap:var(--s4);padding:16px;align-items:flex-start}.storyrow.big .book{width:76px}.storyrow.big .book .ic{width:42px}.acts-of{width:100%}.acts-of .btn:first-child{flex:1}
+ .taste .two-of{grid-template-columns:minmax(0,1fr)}.kinds-of{grid-template-columns:1fr 1fr;gap:8px}.kinds-of button.kind{padding:0 12px;gap:10px}.taste .seg{width:100%}.taste .seg button{flex:1;padding:0 4px}
+ .shelf{grid-template-columns:1fr 1fr;gap:var(--s5) var(--s4)}
+ .hear-it{position:static;display:inline-grid;width:32px;height:32px;margin:-6px 0 -6px 2px;vertical-align:middle;opacity:1}.hear-it::before{content:"";position:absolute;inset:-6px}.hear-it.btn{position:relative}
+ .reader main{padding:var(--s5) var(--s4) var(--s7)}.reader main>h1{font-size:2rem}.tale{font-size:1.125rem;margin-top:var(--s5)}.reader .acts .pri{flex:1 1 100%;order:-1}
+ .quiz .col{padding-top:var(--s5)}.quiz .segs{width:120px}
+}

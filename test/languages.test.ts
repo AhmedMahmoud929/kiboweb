@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { CardData } from '../lib/contract';
+import { makeCard } from '../lib/core/card';
+import { markTerm, splitTask } from '../lib/core/mark';
+import { checkSystem, lookupSystem, planSystem, writeSystem } from '../lib/core/prompts';
+import { dictionaryForm } from '../lib/core/term';
+import { cardProblems } from '../lib/core/validate';
+import { isFormOf } from '../lib/core/words';
+import { isIn, LEARNING, LEARNING_INFO, NATIVE, NATIVE_INFO } from '../lib/languages';
+import { openStore } from '../lib/store';
+import { card, fake, plan } from './helpers';
+
+const situation = { ask: { native: 'La réunion est demain, mais le client la veut lundi.', target: 'Der Kunde will einen anderen Tag.' }, task: 'Dis-le à ton chef.', answer: 'Wir haben das Treffen *verschoben*.', words: [{ target: 'Treffen', native: 'réunion' }, { target: 'haben', native: 'avons' }] };
+const written = {
+  ipa: '/x/', short: { native: 'reporter', target: 'auf später legen' }, meaning: { native: 'mettre à plus tard', target: 'etwas später machen' }, example: 'Wir mussten die Reise *verschieben*.',
+  phrases: ['einen Termin verschieben', 'auf Montag verschieben', 'die Reise verschieben'], tip: null, situations: [situation, situation, situation], facts: card.facts,
+};
+const german: CardData = { ...card, ...written, learning: 'de', native: 'fr', term: 'verschieben' };
+
+test('a German card explained in French is made and checked by the same rules', async () => {
+  const w = fake({ plan_card: [{ ...plan, term: 'verschieben' }], write_card: [written] }, false);
+  const made = await makeCard(w.deps, { text: 'verschieben', context: null, sure: false, learning: 'de', native: 'fr', level: 'A2', isKnown: () => false, onProgress: () => {} });
+  assert.equal(made.status === 'ok' && made.card.learning, 'de');
+  assert.match(w.calls.at(-1)?.system ?? '', /learner of German at CEFR level A2.*explanations in French/s);
+  assert.deepEqual(cardProblems(german), [], 'irregular forms are not refused');
+  assert.match(cardProblems({ ...german, short: { ...german.short, native: 'يأجل' } }).join(), /short\.native must be in French/);
+  assert.match(cardProblems({ ...german, situations: [{ ...situation, words: [{ target: 'verschoben', native: 'reporté' }, { target: 'das', native: 'le' }] }, situation, situation] }).join(''), /^$/, 'an irregular form cannot be told apart');
+});
+
+test('every pair of languages has its own instructions', () => {
+  for (const learning of LEARNING) {
+    assert.match(planSystem(learning), new RegExp(`learner of ${LEARNING_INFO[learning].name}`));
+    for (const native of NATIVE) {
+      if (learning === native) continue;
+      for (const text of [writeSystem('B1', 'none', { learning, native }), checkSystem('B1', { learning, native }), lookupSystem({ learning, native })]) {
+        assert.ok(text.includes(LEARNING_INFO[learning].name) && text.includes(NATIVE_INFO[native].name), `${learning} ${native}`);
+        assert.doesNotMatch(text, /undefined|\[object/);
+        if (NATIVE_INFO[native].script === 'Latin') assert.doesNotMatch(text, /\p{Script=Arabic}/u, `${learning} ${native}`);
+      }
+      assert.ok(splitTask(NATIVE_INFO[native].situation.join(' ')) && isIn(native, NATIVE_INFO[native].situation.join(' ')));
+    }
+  }
+});
+
+test('forms and marks outside English', () => {
+  assert.equal(isFormOf('termine', 'termin', 'de'), true);
+  assert.equal(isFormOf('partir', 'parler', 'fr'), false);
+  assert.equal(dictionaryForm('Termin', 'de'), 'Termin');
+  assert.equal(dictionaryForm('Rendez-vous', 'fr'), 'rendez-vous');
+  assert.equal(markTerm('Wir haben die Reise verschoben, leider.', 'verschieben', 'de', 'Wir haben das Treffen *verschoben*.'), 'Wir haben die Reise *verschoben*, leider.');
+  assert.equal(markTerm('Er *ging* nach Hause.', 'gehen', 'de'), 'Er *ging* nach Hause.');
+  assert.equal(markTerm('Er ging nach Hause.', 'gehen', 'de'), null);
+});
+
+test('each language has its own words, level and hours', () => {
+  const store = openStore(':memory:');
+  store.enqueue([{ text: 'postpone' }]);
+  const english = store.takeQueued();
+  assert.ok(english);
+  store.setMade(english.id, card);
+  store.accept([english.id]);
+  store.log('lesson', 90);
+  store.saveSettings({ level: 'B2', goal: 'C1', goalHours: 50 });
+
+  assert.deepEqual([store.saveSettings({ learning: 'de' })].map((s) => [s.level, s.goal, s.goalHours]), [['A1', 'A2', 200]]);
+  assert.equal(store.words().length + store.queue().length + store.counts().total + store.progress().hours, 0);
+  assert.equal(store.progress().streak.count, 1, 'any language keeps the streak');
+  assert.equal(store.find('postpone'), null);
+  assert.equal(store.enqueue([{ text: 'Postpone' }]), 1, 'the same letters can be a word of both');
+  assert.equal(store.batch()[0]?.learning, 'de');
+  assert.equal(store.levelIn('en'), 'B2');
+
+  const back = store.saveSettings({ learning: 'en' });
+  assert.deepEqual([back.level, back.goal, back.goalHours, store.words().length, store.progress().hours], ['B2', 'C1', 50, 1, 1.5]);
+  assert.throws(() => store.saveSettings({ native: 'en' }), { code: 'bad_request' });
+});

@@ -1,0 +1,113 @@
+// The languages KiboWeb teaches, and the ones it explains in. A new one needs an entry here and nothing else.
+
+export const LEARNING = ['en', 'de', 'fr', 'es', 'it'] as const;
+/** The language being learned. */
+export type Learning = (typeof LEARNING)[number];
+export const NATIVE = ['arz', 'ar', 'en', 'fr', 'de', 'es', 'it'] as const;
+/** The language of the meanings, situations and corrections. */
+export type Native = (typeof NATIVE)[number];
+export interface Tongues { learning: Learning; native: Native }
+
+export type Taught = 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
+interface LearningInfo {
+  name: string;
+  own: string;
+  /** A picture in public/flags: of the country whose accent the cards give. */
+  flag: string;
+  /** For the browser's voice and microphone. */
+  speech: string;
+  /** Whose pronunciation cards give. */
+  accent: string;
+  examples: string[];
+  /** The same situation as in NATIVE_INFO, answered. */
+  answer: string;
+  voiceTest: string;
+  /** What someone at this level can read without help. */
+  levels: Record<Taught, string>;
+}
+
+export const LEARNING_INFO: Record<Learning, LearningInfo> = {
+  en: {
+    name: 'English', own: 'English', flag: 'us', speech: 'en-US', accent: 'General American', examples: ['refund', 'run out of', 'reliable'],
+    answer: 'We need to *postpone* the meeting to Monday.', voiceTest: 'This is how fast English is read to you.',
+    levels: {
+      A1: 'I live in a small flat with my brother.',
+      A2: 'Last weekend we went to the beach, but it was too cold to swim.',
+      B1: 'I was going to call you, but my phone died on the way home.',
+      B2: 'If I had known the train would be late, I would have taken the bus.',
+      C1: 'She brushed off the criticism, though it clearly got under her skin.',
+    },
+  },
+  de: {
+    name: 'German', own: 'Deutsch', flag: 'de', speech: 'de-DE', accent: 'Standard German', examples: ['Termin', 'aufgeben', 'zuverlässig'],
+    answer: 'Wir müssen das Treffen auf Montag *verschieben*.', voiceTest: 'So schnell wird dir Deutsch vorgelesen.',
+    levels: {
+      A1: 'Ich wohne mit meinem Bruder in einer kleinen Wohnung.',
+      A2: 'Letztes Wochenende waren wir am Strand, aber es war zu kalt zum Schwimmen.',
+      B1: 'Ich wollte dich anrufen, aber unterwegs war mein Akku leer.',
+      B2: 'Hätte ich gewusst, dass der Zug Verspätung hat, wäre ich mit dem Bus gefahren.',
+      C1: 'Sie tat die Kritik mit einem Lächeln ab, obwohl sie ihr sichtlich naheging.',
+    },
+  },
+  fr: {
+    name: 'French', own: 'Français', flag: 'fr', speech: 'fr-FR', accent: 'Standard French', examples: ['rendez-vous', 'se rendre compte', 'fiable'],
+    answer: 'Il faut *reporter* la réunion à lundi.', voiceTest: 'Voici à quelle vitesse le français t’est lu.',
+    levels: {
+      A1: 'J’habite dans un petit appartement avec mon frère.',
+      A2: 'Le week-end dernier, nous sommes allés à la plage, mais il faisait trop froid pour se baigner.',
+      B1: 'J’allais t’appeler, mais mon téléphone s’est éteint sur le chemin du retour.',
+      B2: 'Si j’avais su que le train aurait du retard, j’aurais pris le bus.',
+      C1: 'Elle a balayé les critiques d’un revers de main, bien qu’elles l’aient visiblement touchée.',
+    },
+  },
+  es: {
+    name: 'Spanish', own: 'Español', flag: 'es', speech: 'es-ES', accent: 'Castilian Spanish', examples: ['cita', 'darse cuenta', 'fiable'],
+    answer: 'Tenemos que *aplazar* la reunión al lunes.', voiceTest: 'Así de rápido se te lee en español.',
+    levels: {
+      A1: 'Vivo en un piso pequeño con mi hermano.',
+      A2: 'El fin de semana pasado fuimos a la playa, pero hacía demasiado frío para bañarse.',
+      B1: 'Iba a llamarte, pero me quedé sin batería de camino a casa.',
+      B2: 'Si hubiera sabido que el tren llegaría tarde, habría cogido el autobús.',
+      C1: 'Restó importancia a las críticas, aunque era evidente que le habían calado hondo.',
+    },
+  },
+  it: {
+    name: 'Italian', own: 'Italiano', flag: 'it', speech: 'it-IT', accent: 'Standard Italian', examples: ['appuntamento', 'rendersi conto', 'affidabile'],
+    answer: 'Dobbiamo *rimandare* la riunione a lunedì.', voiceTest: 'Ecco a che velocità ti viene letto l’italiano.',
+    levels: {
+      A1: 'Abito in un piccolo appartamento con mio fratello.',
+      A2: 'Lo scorso fine settimana siamo andati al mare, ma faceva troppo freddo per fare il bagno.',
+      B1: 'Stavo per chiamarti, ma il telefono si è spento mentre tornavo a casa.',
+      B2: 'Se avessi saputo che il treno era in ritardo, avrei preso l’autobus.',
+      C1: 'Ha liquidato le critiche con un sorriso, benché l’avessero visibilmente ferita.',
+    },
+  },
+};
+
+interface NativeInfo {
+  name: string;
+  own: string;
+  flag: string;
+  /** For the `lang` attribute. */
+  tag: string;
+  dir: 'rtl' | 'ltr';
+  script: 'Arabic' | 'Latin';
+  /** A situation as cards ask it. */
+  situation: [string, string];
+}
+
+export const NATIVE_INFO: Record<Native, NativeInfo> = {
+  arz: { name: 'Egyptian Arabic', own: 'العربي المصري', flag: 'eg', tag: 'ar', dir: 'rtl', script: 'Arabic', situation: ['الاجتماع بكرة، والعميل طلب يبقى يوم الاتنين.', 'قول لمديرك.'] },
+  ar: { name: 'Standard Arabic', own: 'العربية الفصحى', flag: 'ar', tag: 'ar', dir: 'rtl', script: 'Arabic', situation: ['الاجتماع غدًا، والعميل يريده يوم الاثنين.', 'أخبر مديرك.'] },
+  en: { name: 'English', own: 'English', flag: 'us', tag: 'en', dir: 'ltr', script: 'Latin', situation: ['The meeting is tomorrow, but the client asked for Monday.', 'Tell your manager.'] },
+  fr: { name: 'French', own: 'Français', flag: 'fr', tag: 'fr', dir: 'ltr', script: 'Latin', situation: ['La réunion est demain, mais le client la veut lundi.', 'Dis-le à ton responsable.'] },
+  de: { name: 'German', own: 'Deutsch', flag: 'de', tag: 'de', dir: 'ltr', script: 'Latin', situation: ['Das Treffen ist morgen, aber der Kunde möchte es am Montag.', 'Sag es deinem Chef.'] },
+  es: { name: 'Spanish', own: 'Español', flag: 'es', tag: 'es', dir: 'ltr', script: 'Latin', situation: ['La reunión es mañana, pero el cliente la quiere el lunes.', 'Díselo a tu jefe.'] },
+  it: { name: 'Italian', own: 'Italiano', flag: 'it', tag: 'it', dir: 'ltr', script: 'Latin', situation: ['La riunione è domani, ma il cliente la vuole lunedì.', 'Dillo al tuo capo.'] },
+};
+
+/** False when a meaning is plainly not in the language it should be explained in. */
+export function isIn(native: Native, text: string): boolean {
+  const arabic = /\p{Script=Arabic}/u.test(text);
+  return NATIVE_INFO[native].script === 'Arabic' ? arabic : !arabic && /\p{Script=Latin}/u.test(text);
+}

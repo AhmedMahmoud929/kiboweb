@@ -1,0 +1,80 @@
+/* KiboWeb tokens. Direction: Scene. Every color is given as light-dark(light, dark). */
+/* The browser decides, unless the learner chose one: the server writes the choice on <html>. */
+html { color-scheme: light dark; }
+html[data-theme=light] { color-scheme: light; }
+html[data-theme=dark] { color-scheme: dark; }
+:root {
+  /* Color: surfaces */
+  --ground: light-dark(#F3F6F3, #0F1613);        /* page background */
+  --panel: light-dark(#FFFFFF, #19221E);         /* fields, rows, popovers, dialogs */
+  --soft: light-dark(#DFE7E1, #25322C);          /* secondary buttons, selected nav, tracks */
+  --soft-hover: light-dark(#CFDBD3, #314139);
+  --raised: light-dark(#FFFFFF, #40534A);        /* what stands out on --soft: the chosen part of a switch */
+  --off: light-dark(#E8EEEA, #1C2521);           /* a button that can't be pressed */
+  --line: light-dark(#CBD6CF, #2C3A33);          /* hairlines between rows, decoration only */
+  --field-line: light-dark(#6F8278, #6F8379);    /* borders of fields, 3:1 or more */
+  /* Color: text */
+  --ink: light-dark(#10211B, #E7EFEA);
+  --muted: light-dark(#4D6158, #A5B7AD);         /* secondary text, 6.1:1 or more on ground */
+  /* Color: action. On dark the green is light, with dark text on it. */
+  --green: light-dark(#14513F, #84D2AF);
+  --green-hover: light-dark(#0D3B2E, #A3E2C5);
+  --on-green: light-dark(#FFFFFF, #0A2219);
+  --on-green-muted: light-dark(#CBE3D8, #1F4D3B);
+  /* Color: the highlighter. Only for the card's word and for a corrected part. */
+  --marker: light-dark(#FFDF6B, #F3CF57);
+  --on-marker: #10211B;
+  /* Color: the caption box over a photo. Dark in both. */
+  --caption: light-dark(#10211B, #22332B);
+  --on-caption: #FFFFFF;
+  --on-caption-muted: #CBE3D8;
+  /* Color: errors */
+  --danger: light-dark(#A3291F, #F29B90);
+  --danger-hover: light-dark(#821E16, #F7B9B1);
+  --on-danger: light-dark(#FFFFFF, #2E0D09);
+  --danger-soft: light-dark(#FBE9E6, #3B201C);
+  /* Color: a frozen day */
+  --ice: light-dark(#D9EDF9, #1D3747);
+  --overlay: light-dark(rgb(16 33 27 / .55), rgb(0 0 0 / .66));
+
+  /* Type. One family for both scripts. */
+  --font: "Readex Pro", "Segoe UI", Tahoma, sans-serif;
+  --text-xs: .8125rem;      /* 13 shortcuts, table heads */
+  --text-sm: .9375rem;      /* 15 secondary text, nav */
+  --text-md: 1.0625rem;     /* 17 body, Arabic reasons */
+  --text-lg: 1.25rem;       /* 20 section titles, examples */
+  --text-xl: 1.6875rem;     /* 27 situation, "Better" */
+  --text-2xl: 2.125rem;     /* 34 answer field, page titles */
+  --text-3xl: 3.25rem;      /* 52 one number or word per page */
+  --leading-en: 1.45;
+  --leading-ar: 1.75;       /* Arabic needs more room, always */
+  --light: 300;             /* the user's sentences */
+  --regular: 400;
+  --medium: 500;
+  --semibold: 600;
+
+  /* Spacing */
+  --s1: 4px;  --s2: 8px;  --s3: 12px; --s4: 16px; --s5: 24px;
+  --s6: 32px; --s7: 48px; --s8: 64px; --s9: 96px;
+
+  /* Radius */
+  --r-mark: 6px;            /* highlighter */
+  --r-field: 14px;          /* fields, caption, thumbnails */
+  --r-panel: 18px;          /* popover, dialog, fix panel */
+  --r-scene: 24px;          /* large photo */
+  --r-pill: 999px;          /* every button */
+
+  /* Shadow: only for things that float */
+  --shadow-float: 0 0 0 1px light-dark(rgb(16 33 27 / .08), rgb(255 255 255 / .1)), 0 12px 32px light-dark(rgb(16 33 27 / .16), rgb(0 0 0 / .5));
+
+  /* Motion */
+  --fast: 120ms;            /* hover, press */
+  --base: 200ms;            /* popover, hint, message */
+  --slow: 360ms;            /* scene shrinking for hints and result */
+  --ease-out: cubic-bezier(.2, 0, 0, 1);
+
+  /* Layout */
+  --page: 1200px;
+  --column: 860px;          /* writing column in Review */
+  --nav: 64px;
+}

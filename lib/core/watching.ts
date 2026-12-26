@@ -1,0 +1,28 @@
+// How the learner likes to watch episodes. Kept in a cookie, so that the page arrives the way it was left.
+import { z } from 'zod';
+
+const Watching = z.object({
+  view: z.enum(['text', 'one']).catch('text'),
+  pace: z.union([z.literal(0.5), z.literal(0.75), z.literal(1)]).catch(1),
+  size: z.enum(['sentence', 'part']).catch('sentence'),
+  /** What happens at the end of a sentence. */
+  after: z.enum(['on', 'stop', 'again']).catch('on'),
+  /** How often each sentence is shadowed. */
+  rounds: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(5)]).catch(1),
+  /** Whether shadowing goes on to the next sentence by itself. */
+  onward: z.boolean().catch(false),
+  /** A silence before speaking, to hear the sentence once more in one's head. */
+  echo: z.boolean().catch(true),
+});
+export type Watching = z.infer<typeof Watching>;
+export const WATCHING_COOKIE = 'watching';
+
+export function readWatching(text: string | undefined): Watching {
+  let data: unknown = {};
+  try {
+    data = JSON.parse(decodeURIComponent(text ?? '{}'));
+  } catch {
+    // Not ours, or cut off: the usual way then.
+  }
+  return Watching.parse(data && typeof data === 'object' ? data : {});
+}
