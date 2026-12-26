@@ -11,13 +11,13 @@ import { count } from '@/lib/client/format';
 import { useKeys } from '@/lib/client/use-keys';
 import type { Cefr, ProviderId, Settings, SetupStep } from '@/lib/contract';
 import { DAY_NEEDS } from '@/lib/core/streak';
-import { LEARNING, LEARNING_INFO, NATIVE_INFO, type Learning, type Taught } from '@/lib/languages';
+import { anotherThan, LEARNING, LEARNING_INFO, NATIVE_INFO, type Learning, type Taught } from '@/lib/languages';
 import { PROVIDER_INFO, type KeyName, type KeyState, type Problem } from '@/lib/providers';
 import { Icon } from '../icon';
 import { AddWords } from '../add/add-words';
 import { Key, Logotype, Segmented, Trouble, own } from '../common';
 import { Daily, Hours, HOURS_A_LEVEL, LEVEL_NAMES, levelsAbove, type Models } from './fields';
-import { Flag, Logo, NativePicker, PROGRAMS, SERVICES, type Installed } from './pickers';
+import { ExplainsPicker, Flag, Logo, PROGRAMS, SERVICES, type Explains, type Installed } from './pickers';
 
 type Open = Exclude<SetupStep, 'done'>;
 /** The steps after the introduction. */
@@ -104,7 +104,7 @@ function Intro({ settings: { learning, native }, onSave }: Step<void>) {
       <p className="muted">KiboWeb turns the words you meet into small situations, and you answer with a sentence of your own.</p>
       <ol className="tour">
         <li>
-          <div><h2>You get a situation</h2><p className="sm muted">It’s in your language, with the word to use.</p></div>
+          <div><h2>You get a situation</h2><p className="sm muted">A small moment from real life, with the word to use.</p></div>
           <p className="say own" {...own(native)}>{moment} <b>{task}</b></p>
         </li>
         <li>
@@ -122,13 +122,13 @@ function Intro({ settings: { learning, native }, onSave }: Step<void>) {
   );
 }
 
-function Languages({ settings, onBack, onSave }: Step<Pick<Settings, 'learning' | 'native'>> & { onBack: () => void }) {
+function Languages({ settings, onBack, onSave }: Step<Pick<Settings, 'learning' | 'native' | 'home'>> & { onBack: () => void }) {
   const [learning, setLearning] = useState(settings.learning);
-  const [native, setNative] = useState(settings.native);
-  const saving = useSave({ learning, native }, onSave);
+  const [{ native, home }, setExplains] = useState<Explains>(settings);
+  const saving = useSave({ learning, native, home }, onSave);
   const learn = (next: Learning) => {
     setLearning(next);
-    if (next === native) setNative(next === 'en' ? 'arz' : 'en');
+    setExplains({ native: native === learning ? next : anotherThan(next, native), home: anotherThan(next, home) });
   };
   const [moment, task] = NATIVE_INFO[native].situation;
   const [before, word, after] = LEARNING_INFO[learning].answer.split('*');
@@ -139,7 +139,7 @@ function Languages({ settings, onBack, onSave }: Step<Pick<Settings, 'learning' 
       <RadioGroup aria-labelledby="q" className="mt-5 grid-cols-2 sm:grid-cols-3" value={learning} onValueChange={(l) => learn(l as Learning)}>
         {LEARNING.map((l) => <RadioCard key={l} value={l} autoFocus={l === settings.learning}><Flag of={LEARNING_INFO[l].flag} /><span><b lang={l}>{LEARNING_INFO[l].own}</b>{l !== 'en' && <small>{LEARNING_INFO[l].name}</small>}</span></RadioCard>)}
       </RadioGroup>
-      <div className="mt-8"><Label className="text-[length:var(--text-lg)]" htmlFor="native">Explain it to me in</Label><NativePicker id="native" value={native} learning={learning} onChange={setNative} /></div>
+      <div className="mt-8"><ExplainsPicker big id="native" value={{ native, home }} learning={learning} onChange={setExplains} /></div>
       <figure className="sample">
         <figcaption>A card will look like this</figcaption>
         <p className="say own" {...own(native)}>{moment} <b>{task}</b></p>

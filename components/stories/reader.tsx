@@ -140,7 +140,7 @@ function Met({ words, story: { native, learning } }: { words: StoryWord[]; story
       <h2>Your words in it</h2>
       <ul className="rows">
         {words.map((w) => {
-          const line = <><b lang={learning}><Frame term={w.term} /></b><Own native={native} className="muted">{w.native}</Own></>;
+          const line = <><b lang={learning}><Frame term={w.term} /></b><Own still native={native} className="muted">{w.native}</Own></>;
           return <li key={w.term}>{w.cardId ? <Link href={`/words/${w.cardId}`} prefetch={false}>{line}</Link> : <div>{line}</div>}</li>;
         })}
       </ul>

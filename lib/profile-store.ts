@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import type { Profile, Settings } from './contract';
 import { AppError } from './core/errors';
-import { LEARNING, LEARNING_INFO, NATIVE, type Learning } from './languages';
+import { anotherThan, LEARNING, LEARNING_INFO, type Learning } from './languages';
 
 type Value = string | number | null;
 type Row = Record<string, Value>;
@@ -20,9 +20,9 @@ interface Tables {
 }
 
 /** What each language keeps for itself. The one being learned now has it in the settings, the others under `goal:`. */
-export type Own = Pick<Settings, 'native' | 'level' | 'goal' | 'goalHours' | 'minutesBefore'>;
-export const ownOf = ({ native, level, goal, goalHours, minutesBefore }: Own): Own => ({ native, level, goal, goalHours, minutesBefore });
-const FIRST: Omit<Own, 'native'> = { level: 'A1', goal: 'A2', goalHours: 200, minutesBefore: 0 };
+export type Own = Pick<Settings, 'native' | 'home' | 'level' | 'goal' | 'goalHours' | 'minutesBefore'>;
+export const ownOf = ({ native, home, level, goal, goalHours, minutesBefore }: Own): Own => ({ native, home, level, goal, goalHours, minutesBefore });
+const FIRST: Omit<Own, 'native' | 'home'> = { level: 'A1', goal: 'A2', goalHours: 200, minutesBefore: 0 };
 const keyOf = (learning: Learning) => `goal:${learning}`;
 
 /** What belongs to one language. The rows that hang on these go with them: reviews, structures, chapters, rounds. */
@@ -40,9 +40,12 @@ export function ownIn({ kv, settings }: Pick<Tables, 'kv' | 'settings'>, learnin
   if (now.learning === learning) return ownOf(now);
   const saved = JSON.parse(kv(keyOf(learning)) ?? '{}') as Partial<Own>;
   // Kept without it before 26 December 2026, when one language explained everything.
-  const native = saved.native ?? (now.native === learning ? NATIVE.find((n) => n !== learning) ?? now.native : now.native);
-  return { ...FIRST, ...saved, native };
+  const native = saved.native ?? anotherThan(learning, now.native);
+  return withHome(learning, { ...FIRST, ...saved, native, home: saved.home ?? now.home });
 }
+
+/** The learner's own language is the one that explains, unless the learned one explains itself. */
+export const withHome = <T extends Pick<Own, 'native' | 'home'>>(learning: Learning, own: T): T => ({ ...own, home: own.native === learning ? anotherThan(learning, own.home) : own.native });
 
 /** The languages someone learns. Each has its own words, texts, level and hours. The streak and the daily goals are shared. */
 export function profileStore(tables: Tables) {
@@ -70,8 +73,7 @@ export function profileStore(tables: Tables) {
     edit(learning: Learning, own: Partial<Omit<Own, 'minutesBefore'>>) {
       known(learning);
       if (settings().learning === learning) return void saveSettings(own);
-      const next = { ...ownIn(tables, learning), ...own };
-      if (next.native === learning) throw new AppError('bad_request', 'The language you learn and the one that explains have to be different.');
+      const next = withHome(learning, { ...ownIn(tables, learning), ...own });
       putKv(keyOf(learning), JSON.stringify(next));
     },
     /** Takes a language away with all that belongs to it. The last one stays. */

@@ -1,10 +1,11 @@
 'use client';
 import { useState } from 'react';
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PROVIDERS, type ProviderId } from '@/lib/contract';
-import { LEARNING_INFO, NATIVE, NATIVE_INFO, type Learning, type Native } from '@/lib/languages';
+import { explainsItself, LEARNING_INFO, NATIVE, NATIVE_INFO, type Learning, type Native } from '@/lib/languages';
 import { PROVIDER_INFO, type Model } from '@/lib/providers';
 import { Icon } from '../icon';
 
@@ -79,11 +80,30 @@ export function LearningPicker({ id, value, from, onChange }: { id: string; valu
   );
 }
 
-export function NativePicker({ id, value, learning, onChange }: { id: string; value: Native; learning: Learning; onChange: (native: Native) => void }) {
+/** The learned language can explain itself, and is offered first for that. `other`: only the learner's own languages. */
+export function NativePicker({ id, value, learning, other, onChange }: { id: string; value: Native; learning: Learning; other?: boolean; onChange: (native: Native) => void }) {
   return (
     <Select value={value} onValueChange={(n) => onChange(n as Native)}>
       <SelectTrigger id={id}><SelectValue /></SelectTrigger>
-      <SelectContent>{NATIVE.map((n) => <SelectItem key={n} value={n} disabled={n === learning} side={n === learning ? 'You’re learning it' : undefined}><Named {...NATIVE_INFO[n]} /></SelectItem>)}</SelectContent>
+      <SelectContent>
+        {!other && <SelectGroup><SelectLabel>The language you’re learning</SelectLabel><SelectItem value={learning} side="In simple words"><Named {...NATIVE_INFO[learning]} /></SelectItem></SelectGroup>}
+        <SelectGroup>{!other && <SelectLabel>Another language</SelectLabel>}{NATIVE.filter((n) => n !== learning).map((n) => <SelectItem key={n} value={n}><Named {...NATIVE_INFO[n]} /></SelectItem>)}</SelectGroup>
+      </SelectContent>
     </Select>
+  );
+}
+
+export type Explains = { native: Native; home: Native };
+/** Which language explains, and the learner's own beside it when that is the learned one. */
+export function ExplainsPicker({ id, value: { native, home }, learning, big, onChange }: { id: string; value: Explains; learning: Learning; big?: boolean; onChange: (value: Explains) => void }) {
+  const itself = explainsItself({ learning, native });
+  const size = big ? 'text-[length:var(--text-lg)]' : undefined;
+  return (
+    <>
+      <div><Label className={size} htmlFor={id}>Explain it in</Label><NativePicker id={id} value={native} learning={learning} onChange={(n) => onChange({ native: n, home: n === learning ? home : n })} />
+        {itself && <p className="sm muted mt-2">Meanings, situations and corrections come in simple {LEARNING_INFO[learning].name}, a little easier than your level.</p>}</div>
+      {itself && <div className={big ? 'mt-6' : undefined}><Label className={size} htmlFor={`${id}-home`}>My own language</Label><NativePicker other id={`${id}-home`} value={home} learning={learning} onChange={(n) => onChange({ native, home: n })} />
+        <p className="sm muted mt-2">One click away when something still isn’t clear.</p></div>}
+    </>
   );
 }

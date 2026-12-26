@@ -2,10 +2,10 @@
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import type { TalkFix, TalkRound, TalkRow } from '@/lib/contract';
-import { has } from '@/lib/core/check';
 import { draw } from '@/lib/core/drawing';
+import type { Reason } from '@/lib/core/errors';
 import { frameText } from '@/lib/core/frame';
-import { usedIn } from '@/lib/core/talk';
+import { isMended, usedIn } from '@/lib/core/talk';
 import { letters } from '@/lib/core/term';
 import { cn } from '@/lib/utils';
 import { Key, own, Own } from '../common';
@@ -13,6 +13,9 @@ import { Icon } from '../icon';
 
 /** The photo of a scene, and a drawing until there is one. */
 export const picturesOf = (image: string | null, title: string) => [...(image ? [image] : []), `data:image/svg+xml,${encodeURIComponent(draw(title, []))}`];
+
+/** Trying again helps only after another provider was chosen, or its key put right. */
+export const needsProvider = (reason: Reason | undefined) => reason === 'limit' || reason === 'bad_key' || reason === 'no_key';
 
 export const mineOf = (turns: TalkRound['turns']) => turns.filter((t) => t.by === 'me').map((t) => t.text).join('\n');
 /** The repairs of the last feedback before this round. */
@@ -27,7 +30,6 @@ export const bySentence = (fixes: TalkFix[]): [TalkFix, ...TalkFix[]][] => {
   }
   return [...groups.values()];
 };
-export const isUsed = (text: string, fix: TalkFix) => has(text, fix.to);
 
 export function Top({ label = 'End', onEnd, middle, right, esc = true }: { label?: string; onEnd: () => void; middle?: ReactNode; right?: ReactNode; /** Whether Esc does this now. */ esc?: boolean }) {
   return (
@@ -50,15 +52,27 @@ export const Goals = ({ talk, reached }: { talk: TalkRow; reached: number[] }) =
   );
 };
 
+/** Goals that the last feedback did not find. The version after it is not read again, so they are only named. */
+export function Missing({ talk, before, label }: { talk: TalkRow; before: number; label: string }) {
+  const read = talk.rounds.filter((r) => r.number < before && r.review).at(-1);
+  const open = read ? talk.scene.goals.filter((_, i) => !read.reached.includes(i)) : [];
+  return open.length > 0 && <div className="missing"><p className="sm muted">{label}</p>{open.map((g) => <Own key={g} native={talk.native}>{g}</Own>)}</div>;
+}
+
 /** The learner's words that fit here, and what was repaired last time, ticked once they are used. */
 export function ToUse({ talk, fixes, text }: { talk: TalkRow; fixes: TalkFix[]; text: string }) {
-  const { words } = talk.scene;
-  const items = [...fixes.map((f) => ({ key: f.id, show: f.to, native: null, used: isUsed(text, f) })), ...words.map((w) => ({ key: w.term, show: frameText(w.term), native: w.native, used: usedIn(text, w.term, talk.learning) }))];
-  if (!items.length) return null;
+  const { learning, native, scene: { words } } = talk;
+  const group = (label: string, items: { key: string; show: string; native?: string; used: boolean }[]) => items.length > 0 && (
+    <div>
+      <p className="sm muted">{label}</p>
+      <ul>{items.map((i) => <li key={i.key} className={i.used ? 'used' : undefined}>{i.used && <Icon name="check" />}<span lang={learning} dir="ltr">{i.show}</span>{i.native && <Own native={native} className="sm muted">{i.native}</Own>}{i.used && <span className="sr">used</span>}</li>)}</ul>
+    </div>
+  );
+  if (!fixes.length && !words.length) return null;
   return (
     <div className="to-use">
-      <p className="sm muted">{fixes.length ? 'Try to use, this time' : 'Your words, if they fit'}</p>
-      <ul>{items.map((i) => <li key={i.key} className={i.used ? 'used' : undefined}>{i.used && <Icon name="check" />}<span lang={talk.learning} dir="ltr">{i.show}</span>{i.native && <Own native={talk.native} className="sm muted">{i.native}</Own>}{i.used && <span className="sr">used</span>}</li>)}</ul>
+      {group('Repaired last time', fixes.map((f) => ({ key: f.id, show: f.to, used: isMended(text, f) })))}
+      {group(fixes.length ? 'Your words' : 'Your words, if they fit', words.map((w) => ({ key: w.term, show: frameText(w.term), native: w.native, used: usedIn(text, w.term, learning) })))}
     </div>
   );
 }

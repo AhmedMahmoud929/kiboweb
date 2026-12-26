@@ -7,7 +7,7 @@ import type { Profile } from '@/lib/contract';
 import { LEARNING_INFO, type Learning } from '@/lib/languages';
 import { useShell } from '../shell';
 
-export type OwnOf = Pick<Profile, 'learning' | 'native' | 'level' | 'goal' | 'goalHours'>;
+export type OwnOf = Pick<Profile, 'learning' | 'native' | 'home' | 'level' | 'goal' | 'goalHours'>;
 /** Pages that every language has. A word or a story belongs to one language only. */
 const SHARED: ReadonlySet<string> = new Set(['/', '/words', '/talk', '/library', '/structures', '/stories', '/progress', '/usage', '/settings', '/add']);
 

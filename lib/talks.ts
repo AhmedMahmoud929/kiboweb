@@ -47,7 +47,7 @@ export function createTalks(store: Store, deps: () => Deps) {
     looking = false;
   };
 
-  const write = async (kind: TalkKind, count: number, wish: string | null, signal?: AbortSignal): Promise<string[]> => {
+  const write = async (kind: TalkKind, count: number, wish: string | null, signal?: AbortSignal, instead = false): Promise<string[]> => {
     const { learning, native } = store.settings();
     const learner = { learning, native, level: store.levelIn(learning) };
     const before = talks.before(kind, REMEMBERED);
@@ -55,15 +55,16 @@ export function createTalks(store: Store, deps: () => Deps) {
     const words = pickWords(stories.candidates(), { now: Date.now(), size: OFFERED, frames: FRAMES, recent: { terms: before.slice(0, 3).flatMap((b) => b.words), at: last?.at ?? 0 } })
       .map(({ cardId, term, gloss, native: meaning }) => ({ cardId, term, gloss, native: meaning }));
     const scenes = await writeScenes(deps().ai, { ...learner, kind, count, words, slips: talks.recent(6), before: before.map((b) => b.title), likes: stories.chosen()?.likes ?? '', wish }, signal);
+    if (instead) talks.clear(kind);
     const ids = talks.add({ ...learner, kind, own: wish !== null }, scenes);
     void findPhotos();
     return ids;
   };
-  const make = (kind: TalkKind) => {
+  const make = (kind: TalkKind, instead = false) => {
     if (making.has(kind)) return;
     making.add(kind);
     stopped = null;
-    void write(kind, STOCK[kind].write, null).catch((error: unknown) => {
+    void write(kind, STOCK[kind].write, null, undefined, instead).catch((error: unknown) => {
       if (!isAppError(error)) console.error(error);
       stopped = (isAppError(error) && error.reason) || 'other';
     }).finally(() => making.delete(kind));
@@ -89,11 +90,9 @@ export function createTalks(store: Store, deps: () => Deps) {
       for (const kind of TALK_KINDS) if (ready.filter((t) => t.kind === kind && !t.own).length < STOCK[kind].least) make(kind);
       void findPhotos();
     },
-    /** Other ideas in the place of the ones nobody began. */
+    /** Other ideas in the place of the ones nobody began, which stay until the new ones are there. */
     others(kind: TalkKind) {
-      if (making.has(kind)) return;
-      talks.clear(kind);
-      make(kind);
+      make(kind, true);
     },
     /** A scene from the learner's own idea. */
     async wish(kind: TalkKind, wish: string, signal?: AbortSignal): Promise<string> {

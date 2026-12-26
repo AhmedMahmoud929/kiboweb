@@ -9,7 +9,7 @@ import type { Reason } from '@/lib/core/errors';
 import { checkGap, gapsOf, shuffled, type Gap } from '@/lib/core/story';
 import { letters } from '@/lib/core/term';
 import { problemOf } from '@/lib/providers';
-import { Key, Mixed, Modal, own, Own, Trouble } from '../common';
+import { Key, Mixed, Modal, Own, Trouble } from '../common';
 import { Icon } from '../icon';
 import { Result } from '../review/parts';
 import { Tale } from './reader';
@@ -120,7 +120,7 @@ function Fill({ gap, story: { learning, native }, busy: _, ...step }: Step & { g
           : <input ref={field} aria-label="The missing word" autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={60} style={{ width: `${Math.max(gap.word.length, typed.length) + 2}ch` }} value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && ready && !e.nativeEvent.isComposing) { e.preventDefault(); check(); } }} />}
         {gap.after}
       </p>
-      <p className="hint-line"><span className="sm muted">It means</span> <span {...own(native)}>{gap.native}</span></p>
+      <p className="hint-line"><span className="sm muted">It means</span> <Own as="span" native={native}>{gap.native}</Own></p>
       <Foot {...step} missed={{ ask: `${gap.before}…${gap.after}`, answer: [gap.word], why: null }} checked={checked} ready={ready} right={state !== 'wrong'} onCheck={check}
         said={state === 'form' ? <p>That is the word. Here it has the form “<span lang={learning}>{gap.word}</span>”.</p> : state === 'wrong' ? <p>You wrote “<span lang={learning}>{typed.trim()}</span>”.</p> : null} />
     </>

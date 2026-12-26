@@ -5,15 +5,16 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { api } from '@/lib/client/api';
-import type { Learning, Native } from '@/lib/languages';
+import type { CardData, Situation } from '@/lib/contract';
+import { explainsItself, NATIVE_INFO, tongueOf, type Learning, type Native, type Tongues } from '@/lib/languages';
 import { Icon } from './icon';
 import { useShell } from './shell';
-import { Own, useMedia } from './common';
+import { Mixed, Own, useMedia } from './common';
 
 const WORD = /([\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*)/u;
 
-/** Text in the learned language whose words can be tapped for their meaning, with a button that translates all of it. `*word*` is highlighted. The words are one Tab stop. `bare` leaves the button out: for single words. */
-export function Sentence({ text, learning: given, bare }: { text: string; learning?: Learning; bare?: boolean }) {
+/** Text in the learned language whose words can be tapped for their meaning, with a button that translates all of it. `*word*` is highlighted. The words are one Tab stop. `bare` leaves the button out: for single words. `explains`: it is an explanation in the learned language, so the button gives the learner's own; `known` is that text when a card has it, and `whole` what to translate when this is only its end. */
+export function Sentence({ text, learning: given, bare, explains, known, whole }: { text: string; learning?: Learning; bare?: boolean; explains?: boolean; known?: string | undefined; whole?: string }) {
   const shell = useShell();
   const learning = given ?? shell.learning;
   const [current, setCurrent] = useState(0);
@@ -43,12 +44,12 @@ export function Sentence({ text, learning: given, bare }: { text: string; learni
     );
   });
   const parts = text.split('*');
-  const translated = !bare && String(shell.native) !== learning;
+  const translated = !bare;
   /** The last word keeps its full stop and the button on its own line. */
   const ending = (part: string) => {
     const all = part.split(WORD);
     const cut = Math.max(0, all.length - 2);
-    return <>{pieces(all.slice(0, cut))}<span className="whitespace-nowrap">{pieces(all.slice(cut), cut)}<Translation sentence={plain} /></span></>;
+    return <>{pieces(all.slice(0, cut))}<span className="whitespace-nowrap">{pieces(all.slice(cut), cut)}<Translation sentence={whole ?? plain} explains={explains ?? false} known={known} /></span></>;
   };
   return (
     <span lang={learning} dir="ltr" className="sentence" onKeyDown={move}>
@@ -58,30 +59,78 @@ export function Sentence({ text, learning: given, bare }: { text: string; learni
   );
 }
 
-/** The translation of a sentence, asked for when it is opened and not before. */
-function Translation({ sentence }: { sentence: string }) {
-  const [open, setOpen] = useState(false);
-  const [said, setSaid] = useState<{ meaning: string; native: Native } | 'loading' | 'failed'>('loading');
+interface Meaning { meaning: string; native: Native }
+
+/** Something the AI is asked for once it is wanted, and not before. */
+function useAsked(wanted: boolean, ask: (signal: AbortSignal) => Promise<Meaning>, known: Meaning | null = null) {
+  const [said, setSaid] = useState<Meaning | 'loading' | 'failed'>(known ?? 'loading');
   const [attempt, setAttempt] = useState(0);
-  const known = typeof said === 'object';
+  const latest = useRef(ask);
+  useEffect(() => { latest.current = ask; });
+  const have = typeof said === 'object';
   useEffect(() => {
-    if (!open || known) return;
+    if (!wanted || have) return;
     const stop = new AbortController();
     setSaid('loading');
-    api<{ meaning: string; native: Native }>('POST', 'translate', { sentence: sentence.trim().slice(0, 600) }, stop.signal).then(setSaid, () => !stop.signal.aborted && setSaid('failed'));
+    latest.current(stop.signal).then(setSaid, () => !stop.signal.aborted && setSaid('failed'));
     return () => stop.abort();
-  }, [open, known, sentence, attempt]);
+  }, [wanted, have, attempt]);
+  return { said, again: () => setAttempt((n) => n + 1) };
+}
+
+function Answer({ said, again }: ReturnType<typeof useAsked>) {
+  if (said === 'loading') return <><span role="status" className="sr">Loading</span><span className="sk" style={{ width: '100%', height: 20 }} /><span className="sk mt-2" style={{ width: '60%', height: 20 }} /></>;
+  if (said === 'failed') return <><p className="sm" role="status">It didn’t load.</p><Button type="button" variant="secondary" className="mt-3" onClick={again}><Icon name="retry" />Try again</Button></>;
+  return <Own still native={said.native}>{said.meaning}</Own>;
+}
+
+/** The learner's own language, one click below an explanation in the learned one. */
+function InOwn({ ask }: { ask: (signal: AbortSignal) => Promise<Meaning> }) {
+  const { home } = useShell();
+  const [open, setOpen] = useState(false);
+  const asked = useAsked(open, ask);
+  if (!open) return <Button type="button" variant="ghost" className="-ml-3.5 mt-1" onClick={() => setOpen(true)}><Icon name="translate" />In {NATIVE_INFO[home].name}</Button>;
+  return <div className="in-own"><Answer {...asked} /></div>;
+}
+
+/** What a sentence means. When the learned language explains itself, that is the same in easier words, with the learner's own language below it. */
+function Translation({ sentence, explains, known }: { sentence: string; explains: boolean; known: string | undefined }) {
+  const { native, learning, home } = useShell();
+  const [open, setOpen] = useState(false);
+  const itself = explainsItself({ learning, native });
+  const ask = (own: boolean) => (signal: AbortSignal) => api<Meaning>('POST', 'translate', { sentence: sentence.trim().slice(0, 600), own }, signal);
+  const asked = useAsked(open, ask(explains), known ? { meaning: known, native: home } : null);
+  const easier = itself && !explains;
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild><button type="button" className="translate" aria-label="Translate this sentence"><Icon name="translate" /></button></PopoverTrigger>
-      <PopoverContent aria-label="Translation" sideOffset={8} className="translation" onKeyDown={(e) => e.stopPropagation()}>
-        {said === 'loading' ? <><span role="status" className="sr">Translating</span><span className="sk" style={{ width: '100%', height: 20 }} /><span className="sk mt-2" style={{ width: '60%', height: 20 }} /></>
-          : said === 'failed' ? <><p className="sm" role="status">The translation didn’t load.</p><Button type="button" variant="secondary" className="mt-3" onClick={() => setAttempt(attempt + 1)}><Icon name="retry" />Try again</Button></>
-          : <Own native={said.native}>{said.meaning}</Own>}
+      <PopoverTrigger asChild><button type="button" className="translate" aria-label={easier ? 'Say it in easier words' : 'Translate this sentence'}><Icon name="translate" /></button></PopoverTrigger>
+      <PopoverContent aria-label={easier ? 'In easier words' : 'Translation'} sideOffset={8} className="translation" onKeyDown={(e) => e.stopPropagation()}>
+        <Answer {...asked} />
+        {easier && typeof asked.said === 'object' && <InOwn ask={ask(true)} />}
       </PopoverContent>
     </Popover>
   );
 }
+
+/** An explanation. In the learned language its words can be tapped too, and the learner's own language is one click away. */
+export function Told({ text, card, known }: { text: string; card: Tongues; known?: string | undefined }) {
+  return explainsItself(card) && tongueOf(text, card) === card.learning ? <Sentence explains text={text} learning={card.learning} known={known} /> : <Mixed text={text} card={card} />;
+}
+
+/** The moment of a situation, and what to do in it. */
+export function Moment({ situation: { ask, task }, data }: { situation: Situation; data: Pick<CardData, 'learning' | 'native' | 'situations' | 'home'> }) {
+  const whole = `${ask.native} ${task}`;
+  if (!explainsItself(data) || tongueOf(whole, data) !== data.learning) return <>{ask.native} <b>{task}</b></>;
+  const known = data.home?.situations[data.situations.findIndex((s) => s.ask.native === ask.native)];
+  return <><Sentence bare text={ask.native} learning={data.learning} /> <b><Sentence explains text={task} learning={data.learning} known={known} whole={whole} /></b></>;
+}
+
+/** Helper words with what they mean. A card from before has that only in the learner's own language: there a tap explains the word. */
+export const HelpWords = ({ situation, data }: { situation: Situation; data: Tongues }) => (
+  <div className="pairs">
+    {situation.words.map((w) => <span key={w.target}><Sentence bare text={w.target} learning={data.learning} />{(!explainsItself(data) || tongueOf(w.native, data) === data.learning) && <span className="muted"><Own as="span" still native={data.native}>{w.native}</Own></span>}</span>)}
+  </div>
+);
 
 interface Found { term: string; meaning: string; native: Native; state: 'new' | 'saved' | 'waiting'; id: string | null }
 
@@ -105,7 +154,8 @@ function WordPopover({ word, sentence, element, onClose }: { word: string; sente
 }
 
 function WordBody({ word, sentence }: { word: string; sentence: string }) {
-  const { say, refreshBatch, learning } = useShell();
+  const { say, refreshBatch, learning, native } = useShell();
+  const itself = explainsItself({ learning, native });
   const [found, setFound] = useState<Found | 'loading' | 'failed'>('loading');
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -137,8 +187,9 @@ function WordBody({ word, sentence }: { word: string; sentence: string }) {
       )}
       {data && (
         <>
-          <Own native={data.native} className="text-xl">{data.meaning}</Own>
-          {data.state === 'new' && <Button type="button" className="mt-4" onClick={add}><Icon name="plus" />Add to my words</Button>}
+          <Own still native={data.native} className="text-xl">{data.meaning}</Own>
+          {itself && <InOwn ask={(signal) => api<Meaning>('POST', 'lookup', { word, sentence, own: true }, signal)} />}
+          {data.state === 'new' && <Button type="button" className="mt-4 flex" onClick={add}><Icon name="plus" />Add to my words</Button>}
           {data.state === 'saved' && <Link className={buttonVariants({ variant: 'secondary', className: 'mt-4' })} href={`/words/${data.id}`}>Open the word page</Link>}
           {data.state === 'waiting' && <p className="sm muted mt-1.5" role="status">Making the card. It will wait on Today for your check.</p>}
         </>

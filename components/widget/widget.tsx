@@ -101,7 +101,7 @@ function Word({ words }: { words: WidgetWord[] }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {word.image && <img key={word.image.url} src={word.image.url} alt={altOf(word.image, word.term)} />}
       <div className="text">
-        <Own native={word.meaningIn} className="meaning">{word.meaning}</Own>
+        <Own still native={word.meaningIn} className="meaning">{word.meaning}</Own>
         {shown
           ? <p className="term" aria-live="polite"><a href={`/words/${word.id}`} target="_blank" rel="noreferrer" lang={word.learning}>{word.term}</a></p>
           : <p className="muted asks">Do you remember the word?</p>}

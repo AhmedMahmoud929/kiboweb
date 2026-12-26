@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { LEARNING_INFO, type Learning } from '@/lib/languages';
 import type { Transcript } from './use-speech';
 
@@ -33,13 +33,14 @@ export function Bars({ sound }: { sound?: MediaStream }) {
   return <span className="lv" aria-hidden="true" ref={box}><i /><i /><i /><i /><i /></span>;
 }
 
-export function Listening({ transcript: { sure, rest }, learning }: { transcript: Transcript; learning: Learning }) {
+export function Listening({ transcript: { sure, rest }, learning, quiet, hint, ending = 'Checking' }: { /** What happens when the pause ends. */ ending?: string; transcript: Transcript; learning: Learning; /** A pause that is about to end the listening is shown. */ quiet?: 'slow' | 'ending' | null; /** Shown when the first word takes long. */ hint?: ReactNode }) {
   return (
     <>
       <p className={sure || rest ? 'write' : 'write muted'} style={{ borderColor: 'var(--green)' }} aria-live="polite" lang={learning} dir="ltr">
         {sure || rest ? <>{sure} <span className="muted">{rest}</span></> : 'Say your sentence'}
       </p>
-      <p className="live"><Bars />Listening. Speak in {LEARNING_INFO[learning].name}.</p>
+      {quiet === 'ending' && <div className="drain" aria-hidden="true"><i /></div>}
+      <p className="live"><Bars />{quiet === 'ending' ? `${ending}. Say more to go on.` : quiet === 'slow' ? <>Take your time.{hint && <> {hint}</>}</> : `Listening. Speak in ${LEARNING_INFO[learning].name}.`}</p>
     </>
   );
 }

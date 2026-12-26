@@ -1,20 +1,317 @@
-# KiboWeb
+<p align="center"><img src="public/logo.svg" width="96" alt=""></p>
+<h1 align="center">KiboWeb</h1>
+<p align="center">Learn words by using them. You get a situation, you answer with a sentence of your own, and AI corrects it.<br>Free, open source, and your words stay on your computer.</p>
+<p align="center"><a href="#run-it">Run it</a> · <a href="#the-features">Features</a> · <a href="#services-it-uses">Services it uses</a> · <a href="LICENSE">AGPL-3.0</a></p>
 
-A small local website for learning words with spaced repetition. It gives you a situation in your language, you answer with your own sentence using the word, and AI corrects it. It teaches English, German, French, Spanish and Italian, and explains in Egyptian or Standard Arabic or in any of those. Your words stay on your computer.
+![Today: the reviews that are due, the streak, the goals of the day and the hours of study](docs/images/today-full.webp)
 
-Under Structures you give the link of a YouTube video with captions, or paste a transcript or any text. It finds the sentence structures worth learning (“The thing about … is that …”), you practise them with your own sentences, and add the ones you want to your cards.
+KiboWeb is a small website that runs on your own computer. It teaches **English, German, French, Spanish and Italian**, and explains in Egyptian or Standard Arabic, in any of those five, or in the language you are learning itself. It is made for one person: there is no account and no server of ours. The interface is in English.
 
-Under Speak you play a scene with the AI (it has your own words in it), talk alone against the clock, or write something. Nobody corrects you while you talk; the feedback comes at the end, then you do it once more. Your mistakes come back on later days as sentences to say right.
+## The features
 
-Stories open after 15 reviewed words. Every day the AI writes a short story, or the next chapter of one, with the words you are learning and the ones you got wrong. A few questions follow. They never change your reviews.
+| | |
+|---|---|
+| **Words** | [Setup](#setup) · [Today](#today) · [Adding words](#adding-words) · [My words](#my-words) · [Review](#review) |
+| **Using the language** | [Speak and write](#speak-and-write) · [Library](#library) · [Structures](#structures) · [Stories](#stories) |
+| **Keeping at it** | [Streak, goals and badges](#streak-goals-and-badges) · [Progress](#progress) |
+| **Making it yours** | [Languages](#languages) · [Settings and AI](#settings-and-ai) · [Dark mode and phones](#dark-mode-and-phones) |
 
-A card you answer right 3 times in a row, without “Hard”, gets new situations for the same word, so you remember the word and not the sentence. AI usage shows how many tokens your AI has used, and for what.
+The pictures show sample words and progress. The Library pictures use an episode we made up, with a drawing where the video plays.
 
-Under Library are the episodes of BBC 6 Minute English and TED-Ed: you watch them in YouTube's own player with the text beside them, answer questions, and repeat sentences aloud.
+### Setup
 
-![The streak, the goals of the day and the hours of study](docs/images/today.jpg)
+The first run asks a few short questions: which language, your level, where you want to get and how many hours you have for it, which AI, and your first words. You can start it again from Settings.
 
-It is made for one person on one computer: there is no account and no server of ours. The interface is in English.
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/welcome-1.webp" alt="The first page"><br>How it works, in three examples.</td>
+<td width="50%" valign="top"><img src="docs/images/welcome-2.webp" alt="Choosing a language"><br>What you learn, what explains it, and how a card will look.</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/welcome-3.webp" alt="Choosing a level"><br>Choose the last sentence you understand.</td>
+<td width="50%" valign="top"><img src="docs/images/welcome-5.webp" alt="Choosing an AI"><br>A key, or a program you already have on your computer.</td>
+</tr>
+</table>
+
+### Today
+
+The page you open every day, shown at the top of this README. One button starts the reviews that are due, or continues what you began. Below it are the streak, the goals of the day, the episode or story you left half way, your next badges and a box to add words quickly.
+
+The pyramid is your hours goal: one square is one hour, and it fills from the bottom as you study. Hours outside KiboWeb count too. Log a film, a book, a lesson or a conversation and it joins the same pyramid.
+
+![Logging half an hour of watching](docs/images/log-study.webp)
+
+### Adding words
+
+Paste up to 50 words or phrases, one per line. For each one the AI writes a card: what it means, an example, and three small situations from real life that need the word.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/add-words.webp" alt="The page for adding words"><br>Paste a list, from anywhere.</td>
+<td width="50%" valign="top"><img src="docs/images/add-progress.webp" alt="Cards being made"><br>Cards are made in the background, so you can leave the page.</td>
+</tr>
+</table>
+
+You read the cards before they join your words, and can change anything that looks wrong.
+
+![Checking new cards, each with its example and photo](docs/images/add-check.webp)
+
+Every card gets a picture. It looks for a photo in Pixabay and Pexels if you added their free keys, then in Wikimedia Commons and Openverse. When no photo fits, it draws one with emoji.
+
+### My words
+
+Everything you are learning, as a list or as a grid of pictures. Search in either language, and filter by when the word is due, its level, its type or its topic.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/words-list.webp" alt="My words as a list"><br>List</td>
+<td width="50%" valign="top"><img src="docs/images/words-grid.webp" alt="My words as a grid of photos"><br>Grid</td>
+</tr>
+</table>
+
+Each word has its own page: the example, its situations, every sentence you said with it, when it comes back, and facts such as its level and how common it is. Here you can also edit it, change its photo, pause it or practise it now.
+
+![The page of the word refund](docs/images/word-page.webp)
+
+Tap any word in a sentence to see what it means there and add it to your cards. The small icon after a sentence translates all of it.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/word-popover.webp" alt="The meaning of a tapped word"><br>Tap a word</td>
+<td width="50%" valign="top"><img src="docs/images/translation.webp" alt="The translation of a sentence"><br>Translate the sentence</td>
+</tr>
+</table>
+
+### Review
+
+You see a moment, not a word to translate: *the meeting is tomorrow, the client wants Monday, tell your manager.* You type or say your own sentence with the hidden word.
+
+![A situation waiting for a sentence](docs/images/review.webp)
+
+**Hints** come one at a time, from the smallest help to the biggest: what the word means, a few helper words, its first letters, then how the sentence can start.
+
+![Three hints are open](docs/images/review-hints.webp)
+
+**Any correct sentence is accepted**, not only the one on the card. When something is wrong, you see the one thing to fix, why, and a more natural way to say it. Then you can say it again, aloud.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/review-fix.webp" alt="One small fix with its reason"><br>A fix, with the reason</td>
+<td width="50%" valign="top"><img src="docs/images/review-right.webp" alt="A correct answer"><br>Correct. You choose how hard it was, and each button says when the word returns.</td>
+</tr>
+</table>
+
+**Give up** when you really don't know it. You see the answer, it counts as forgotten, and the card comes once more at the end of the session. **Skip** leaves a card for later without saving anything, and the last grade can be undone.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/review-give-up.webp" alt="The answer after giving up"><br>Give up shows the word, its meaning and an answer.</td>
+<td width="50%" valign="top"><img src="docs/images/session-end.webp" alt="The end of a session"><br>The end: what to look at again, and your goals.</td>
+</tr>
+</table>
+
+- Words come back just before you are likely to forget them, using the [FSRS](https://github.com/open-spaced-repetition/ts-fsrs) schedule.
+- After 3 right answers in a row, not graded Hard, the word gets **new situations**, so you remember the word and not the sentence.
+- Speaking works in Chrome and Edge. A pause does not cut you off.
+- Everything has a key on the keyboard, written on its button.
+
+### Speak and write
+
+Scenes made for you, with your own words in them. You can also describe something you need to say, like a job interview or a hard message, and practise that.
+
+![The Speak page with a scene of the day and six more](docs/images/speak.webp)
+
+**A conversation.** You get a place, a person and three things to achieve. The AI plays the other person and talks back. Nobody corrects you while you talk.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/speak-scene.webp" alt="The scene before it starts"><br>The scene and its three goals</td>
+<td width="50%" valign="top"><img src="docs/images/speak-chat.webp" alt="A conversation with a shop assistant"><br>The conversation, by voice or by typing</td>
+</tr>
+</table>
+
+**The feedback comes at the end**: what you achieved, a few mistakes worth repairing, and what people would really say. Say each one right, then play the scene again.
+
+![Feedback after the conversation](docs/images/speak-feedback.webp)
+
+**Talk alone.** Answer the same question three times, each time in less time. It is a known way to become more fluent.
+
+![Talking alone about a day that went wrong](docs/images/tell-intro.webp)
+
+**Write.** Answer a message or write a short text, get feedback, then write it better yourself. *Check my text* does the same for anything you already wrote.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/write.webp" alt="Writing an answer to a message"><br>Write</td>
+<td width="50%" valign="top"><img src="docs/images/write-feedback.webp" alt="Feedback on the text"><br>Feedback, then a second version</td>
+</tr>
+</table>
+
+**Your mistakes come back.** From the next day on, you see your old sentence and say it right. After three right answers on different days it is gone.
+
+![An old mistake to say right](docs/images/fixes.webp)
+
+### Library
+
+For English: the episodes of BBC 6 Minute English and TED-Ed, to watch and read together. They play in YouTube's own player. The text follows the video; tap a line to hear it, or a word to learn it.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/library.webp" alt="The library"><br>Search and filter by topic</td>
+<td width="50%" valign="top"><img src="docs/images/episode.webp" alt="An episode with its text beside it"><br>The video with its text</td>
+</tr>
+</table>
+
+**One by one** shows a single sentence at a time. You choose the speed, whether to work with sentences or short parts, and whether it stops or repeats after each one.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/episode-one.webp" alt="One sentence under the video"><br>One sentence at a time</td>
+<td width="50%" valign="top"><img src="docs/images/episode-options.webp" alt="The options of an episode"><br>Its options</td>
+</tr>
+</table>
+
+**Shadowing** is one button. You listen, hear it echo in your head, say it, then hear yourself next to the original. Your voice is never saved or sent, and there is no score.
+
+![The four steps of shadowing](docs/images/shadowing.webp)
+
+**Questions** at the end check what you understood. *Find its structures* sends the text of the episode to Structures.
+
+![A question about the episode](docs/images/episode-question.webp)
+
+### Structures
+
+Some things are not words but shapes: *"The thing about … is that …"*. Give the link of a YouTube video with captions, or paste any text, and KiboWeb finds the sentence structures worth learning in it.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/structures-paste.webp" alt="Pasting a link or a text"><br>A link or a text</td>
+<td width="50%" valign="top"><img src="docs/images/structures-text.webp" alt="The structures found in a text"><br>What it found</td>
+</tr>
+</table>
+
+Each one is explained: when people use it, what goes in the gaps, and the usual mistakes.
+
+![The explanation of one structure](docs/images/structures-lesson.webp)
+
+Then you practise it: hear it, finish a sentence, and make your own. The ones you like join your cards and come back in Review.
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/images/structures-hear.webp" alt="Hearing a structure"><br>Hear it</td>
+<td width="33%" valign="top"><img src="docs/images/structures-fix.webp" alt="A correction in practice"><br>Make your own</td>
+<td width="33%" valign="top"><img src="docs/images/structures-end.webp" alt="The end of the practice"><br>Keep it</td>
+</tr>
+</table>
+
+### Stories
+
+Once you have reviewed 15 words, on at least two days, stories open. Every day the AI writes a short story, or the next chapter of one, using the words you are learning and the ones you got wrong. You choose the kinds you enjoy.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/stories-setup.webp" alt="Choosing the kinds of stories"><br>What you like</td>
+<td width="50%" valign="top"><img src="docs/images/story.webp" alt="A chapter to read"><br>A chapter</td>
+</tr>
+</table>
+
+A few questions follow. They never change your reviews. Old stories stay on your shelf.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/story-question.webp" alt="A question about the story"><br>A question</td>
+<td width="50%" valign="top"><img src="docs/images/stories-shelf.webp" alt="The shelf of stories"><br>The shelf</td>
+</tr>
+</table>
+
+### Streak, goals and badges
+
+**The streak** needs only 5 reviews or 10 minutes a day. Every 7 days you earn a freeze, which covers a missed day by itself. If a streak does break, one bigger day within three days brings it back.
+
+**The goals of the day** are chosen for you, or by you: minutes, new words, reviews, answers said aloud, conversations, episodes and more.
+
+![Choosing your own daily goals](docs/images/choose-goals.webp)
+
+**Fifty badges**, each with its own drawing, for days, hours, words, reviews, speaking and more. A new one fills the screen, with a sound you can turn off.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/badge-won.webp" alt="A new badge"><br>A new badge</td>
+<td width="50%" valign="top"><img src="docs/images/badges.webp" alt="The badges"><br>All of them, and what is left for each</td>
+</tr>
+</table>
+
+### Progress
+
+Your hours and the date you will reach your goal at this pace, how many words stayed with you, your hardest words, and your hours by week.
+
+![The Progress page](docs/images/progress.webp)
+
+Your words by level, type and topic:
+
+![Words by level, type and topic](docs/images/word-facts.webp)
+
+### Languages
+
+Learn more than one. Each language has its own words, level, goal and hours; the streak and the badges are shared. Deleting one saves a copy first, and can be undone.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/language-menu.webp" alt="The language menu"><br>Switch from the top of any page</td>
+<td width="50%" valign="top"><img src="docs/images/new-language.webp" alt="Adding a language"><br>Add another</td>
+</tr>
+</table>
+
+**The language can explain itself.** Choose English explained in English, and meanings, situations, hints and corrections come in simple English, a level easier than yours. Your own language stays one click away.
+
+![A review explained in English](docs/images/own-review-hints.webp)
+
+### Settings and AI
+
+Use one AI for everything or a different one for each job: writing cards, checking answers, choosing photos. It works with Anthropic, OpenAI, Gemini, xAI and OpenRouter keys, or with Claude Code, Codex, Grok Build and Antigravity on your computer.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/settings.webp" alt="Settings: languages, AI and keys"><br>An AI for each job</td>
+<td width="50%" valign="top"><img src="docs/images/settings-data.webp" alt="Settings: voice, sounds, appearance and data"><br>Voice, sounds, appearance and a copy of your data</td>
+</tr>
+</table>
+
+**AI usage** shows how many tokens were used, on which days and for what.
+
+![Tokens by day, by job and by model](docs/images/usage.webp)
+
+### Dark mode and phones
+
+Light, dark, or the same as your system.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/dark-today.webp" alt="Today in dark mode"><br>Today</td>
+<td width="50%" valign="top"><img src="docs/images/dark-review-fix.webp" alt="A review in dark mode"><br>Review</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/dark-words-grid.webp" alt="My words in dark mode"><br>My words</td>
+<td width="50%" valign="top"><img src="docs/images/dark-word-page.webp" alt="A word in dark mode"><br>A word</td>
+</tr>
+</table>
+
+Every page fits a narrow screen too. KiboWeb answers only to the computer it runs on, so opening it from a phone is not part of it.
+
+<table>
+<tr>
+<td width="25%" valign="top"><img src="docs/images/phone-today.webp" alt="Today on a narrow screen"><br>Today</td>
+<td width="25%" valign="top"><img src="docs/images/phone-review-hints.webp" alt="A review on a narrow screen"><br>Review</td>
+<td width="25%" valign="top"><img src="docs/images/phone-words-grid.webp" alt="My words on a narrow screen"><br>My words</td>
+<td width="25%" valign="top"><img src="docs/images/phone-badge-won.webp" alt="A new badge on a narrow screen"><br>A badge</td>
+</tr>
+</table>
 
 ## Run it
 
@@ -38,17 +335,7 @@ Speaking an answer works in Chrome and Edge. The browser sends the sound to Goog
 
 Words, photos, settings and any keys saved in Settings are in `data/`. Back up that folder; never publish it.
 
-## The widget on the desktop
-
-`widget/app/KiboWeb.exe` is a small window for Windows 10 and 11 with the streak, the goals of the day and a word to remember. It starts KiboWeb when it is not running, opens with Windows, and has its options under the right button of the mouse and beside the clock. The words in it are never graded, and time spent looking at it is not counted as study.
-
-It shows the page `/widget`, so most changes need no new program. After a change in `widget/src`, with the .NET SDK, close the widget and run:
-
-```sh
-dotnet build widget/src/KiboWeb.csproj -c Release -o widget/app
-```
-
-It keeps its settings in `%LOCALAPPDATA%\KiboWeb widget`.
+On Windows there is also an optional desktop widget, `widget/app/KiboWeb.exe`. After a change in `widget/src`, build it with `dotnet build widget/src/KiboWeb.csproj -c Release -o widget/app`.
 
 ## Where things are
 

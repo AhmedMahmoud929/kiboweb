@@ -12,14 +12,15 @@ import { useKeys } from '@/lib/client/use-keys';
 import type { CardData, Said, Strength } from '@/lib/contract';
 import { frameText, isFrame } from '@/lib/core/frame';
 import { plain } from '@/lib/core/answers';
+import { tongueOf } from '@/lib/languages';
 import { Frame } from '../frame';
 import { Icon } from '../icon';
 import { PhotoDialog } from '../photo-dialog';
 import { Scene } from '../scene';
-import { Sentence } from '../sentence';
+import { Moment, Sentence, Told } from '../sentence';
 import { useShell } from '../shell';
 import { STRENGTH_NAMES, StrengthBar } from './strength';
-import { fullMeaning, Hear, Key, Mixed, Modal, Own, own } from '../common';
+import { fullMeaning, Hear, homeMeaning, Key, Mixed, Modal, Own, own } from '../common';
 
 export function WordPage({ id, data, reps, paused, strength, facts, about, said }: { id: string; data: CardData; reps: number; paused: boolean; strength: Strength; facts: [string, string][]; about: [string, string][]; said: (Said & { when: string })[] }) {
   const router = useRouter();
@@ -32,7 +33,7 @@ export function WordPage({ id, data, reps, paused, strength, facts, about, said 
   if (open === 'edit') return <main className="wrap"><div className="wd"><Edit id={id} data={data} onCancel={close} onDone={saved} /></div></main>;
 
   const photo = <Button type="button" variant="secondary" className="chg" onClick={() => setOpen('photo')}><Icon name="photo" />{data.image ? 'Change photo' : 'Add a photo'}</Button>;
-  const caption = <div className="cap own" {...own(data.native)}>{fullMeaning(data)}</div>;
+  const caption = <div className="cap own" {...own(data.native)}><Told text={fullMeaning(data)} card={data} known={homeMeaning(data)} /></div>;
   const pause = (on: boolean) => void api('PATCH', `cards/${id}`, { paused: on }).then(() => {
     router.refresh();
     toast(on ? `“${name}” stays out of your reviews.` : `“${name}” is back in your reviews.`, { label: 'Undo', run: () => pause(!on) });
@@ -49,11 +50,11 @@ export function WordPage({ id, data, reps, paused, strength, facts, about, said 
           <h1 lang={data.learning} className={isFrame(data.term) ? 'frame' : undefined}><Frame term={data.term} /></h1><Hear learning={data.learning} text={name} label={`Hear ${name}`} /><span className="muted">{data.ipa && <span lang={data.learning}>{data.ipa}</span>} {data.pos}</span>
           <div className="r"><Button type="button" variant="ghost" onClick={() => pause(!paused)}><Icon name={paused ? 'play' : 'pause'} />{paused ? 'Start reviews' : 'Pause reviews'}</Button><Button type="button" variant="ghost" onClick={() => setOpen('edit')}><Icon name="edit" />Edit</Button><Button type="button" variant="ghost" onClick={() => setOpen('delete')}><Icon name="trash" />Delete</Button></div>
         </div>
-        {isFrame(data.term) && !data.image && <Own native={data.native} className="mt-3 text-xl">{fullMeaning(data)}</Own>}
+        {isFrame(data.term) && !data.image && <Own native={data.native} known={homeMeaning(data)} className="mt-3 text-xl">{fullMeaning(data)}</Own>}
         <div className="two">
           <div>
             <section><h2>Example</h2><p className="exs"><Sentence text={data.example} learning={data.learning} /><Hear text={plain(data.example)} learning={data.learning} /></p></section>
-            <section className="mt-8"><h2>Situations</h2><ul className="rows sits">{data.situations.map((s) => <li key={s.ask.native}><Own native={data.native}>{s.ask.native} <b>{s.task}</b></Own><div className="exs"><Sentence text={s.answer} learning={data.learning} /><Hear text={plain(s.answer)} learning={data.learning} /></div></li>)}</ul></section>
+            <section className="mt-8"><h2>Situations</h2><ul className="rows sits">{data.situations.map((s) => <li key={s.ask.native}><Own native={tongueOf(s.ask.native, data)}><Moment situation={s} data={data} /></Own><div className="exs"><Sentence text={s.answer} learning={data.learning} /><Hear text={plain(s.answer)} learning={data.learning} /></div></li>)}</ul></section>
             {said.length > 0 && (
               <section className="mt-8"><h2>What you said</h2>
                 <ul className="rows saids">{said.map((s) => <li key={s.at}><span className="sm muted">{s.when}</span><div lang={data.learning} dir="ltr"><p className={s.better ? 'muted' : undefined}>{!s.better && <Icon name="check" />}{s.answer}</p>{s.better && <p><Icon name="right" /><span className="sr">Better:</span>{plain(s.better)}</p>}</div></li>)}</ul>
@@ -103,7 +104,7 @@ export function Edit({ id, data, onCancel, onDone, inList }: { id: string; data:
       <div><Label htmlFor="example">Example</Label><Textarea id="example" rows={2} lang={data.learning} value={example} onChange={(e) => setExample(e.target.value)} /></div>
       {situations.map((s, i) => (
         <div key={i} className="grid gap-3">
-          <div><Label htmlFor={`s${i}`}>Situation {i + 1}</Label><Textarea className="own" id={`s${i}`} rows={2} {...own(data.native)} value={s.text} onChange={(e) => change(i, { text: e.target.value })} /></div>
+          <div><Label htmlFor={`s${i}`}>Situation {i + 1}</Label><Textarea className="own" id={`s${i}`} rows={2} {...own(tongueOf(s.text, data))} value={s.text} onChange={(e) => change(i, { text: e.target.value })} /></div>
           <div><Label htmlFor={`a${i}`}>One good answer</Label><Textarea id={`a${i}`} rows={1} lang={data.learning} value={s.answer} onChange={(e) => change(i, { answer: e.target.value })} /></div>
         </div>
       ))}

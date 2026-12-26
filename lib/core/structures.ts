@@ -7,7 +7,7 @@ import { frameKey, isFrame, markFrame, marksFrame } from './frame';
 import { extractSystem, tag, teachSystem } from './prompts';
 import { Extracted, Taught } from './schemas';
 import { letters } from './term';
-import { cardProblems, wrongLanguage } from './validate';
+import { cardProblems, mirrored, wrongLanguage } from './validate';
 
 export interface FoundStructure { frame: string; line: string; gloss: string }
 export interface FoundText { title: string; level: Cefr; structures: FoundStructure[]; known: string[] }
@@ -52,7 +52,7 @@ export async function writeLesson(ai: Ai, { frame, line, gloss, level, learning,
   const parse = (data: unknown): Parsed<Lesson> => {
     const taught = parseWith(Taught, data);
     if (!taught.ok) return taught;
-    const { short, meaning, situations, ...rest } = taught.value;
+    const { short, meaning, situations, ...rest } = mirrored({ learning, native }, taught.value);
     const card: CardData = { learning, native, term: frame, ipa: '', pos: 'structure', gloss, level, short, meaning, example: rest.examples[0] ?? '', phrases: [], tip: rest.how, situations, image: null, queries: [] };
     const problems = cardProblems(card);
     rest.examples.forEach((e, i) => i > 0 && !marksFrame(e, frame, learning) && problems.push(`examples[${i}] must mark the fixed words of "${frame}" between asterisks.`));

@@ -32,8 +32,8 @@ test('every pair of languages has its own instructions', () => {
   for (const learning of LEARNING) {
     assert.match(planSystem(learning), new RegExp(`learner of ${LEARNING_INFO[learning].name}`));
     for (const native of NATIVE) {
-      if (learning === native) continue;
-      for (const text of [writeSystem('B1', 'none', { learning, native }), checkSystem('B1', { learning, native }), lookupSystem({ learning, native })]) {
+      for (const text of [writeSystem('B1', 'none', { learning, native }), checkSystem('B1', { learning, native }), lookupSystem({ learning, native }, 'B1')]) {
+        if (learning === native) assert.doesNotMatch(text, /\p{Script=Arabic}|Two languages/u);
         assert.ok(text.includes(LEARNING_INFO[learning].name) && text.includes(NATIVE_INFO[native].name), `${learning} ${native}`);
         assert.doesNotMatch(text, /undefined|\[object/);
         if (NATIVE_INFO[native].script === 'Latin') assert.doesNotMatch(text, /\p{Script=Arabic}/u, `${learning} ${native}`);
@@ -73,5 +73,4 @@ test('each language has its own words, level and hours', () => {
 
   const back = store.saveSettings({ learning: 'en' });
   assert.deepEqual([back.level, back.goal, back.goalHours, store.words().length, store.progress().hours], ['B2', 'C1', 50, 1, 1.5]);
-  assert.throws(() => store.saveSettings({ native: 'en' }), { code: 'bad_request' });
 });

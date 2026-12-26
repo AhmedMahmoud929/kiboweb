@@ -19,10 +19,10 @@ export const dynamic = 'force-dynamic';
 
 export default async function Layout({ children }: { children: ReactNode }) {
   const theme = await chosen();
-  const { voice, sounds, learning, native } = app().store.settings();
+  const { voice, sounds, learning, native, home } = app().store.settings();
   return (
     <html lang="en" dir="ltr" data-theme={theme}>
-      <body><Shell initial={app().batch()} theme={theme} voice={voice} sounds={sounds} learning={learning} native={native}>{children}</Shell></body>
+      <body><Shell initial={app().batch()} theme={theme} voice={voice} sounds={sounds} learning={learning} native={native} home={home}>{children}</Shell></body>
     </html>
   );
 }

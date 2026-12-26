@@ -9,6 +9,8 @@ The license in `LICENSE` covers KiboWeb's own code. These parts keep their own:
 | `public/logos/` | [lobe-icons](https://github.com/lobehub/lobe-icons) | MIT, `public/logos/LICENSE.md` |
 | `widget/app/Microsoft.Web.WebView2.*.dll`, `WebView2Loader.dll` | [Microsoft Edge WebView2](https://www.nuget.org/packages/Microsoft.Web.WebView2) | BSD style, `widget/app/WebView2-LICENSE.txt` and `WebView2-NOTICE.txt` |
 
+The photos seen in the screenshots in `docs/images/` are from [Unsplash](https://unsplash.com/license), under the Unsplash License.
+
 The logos and names of the AI services belong to their owners. They are used only to name the service, and none of them made or endorses KiboWeb.
 
 ## Name and logo

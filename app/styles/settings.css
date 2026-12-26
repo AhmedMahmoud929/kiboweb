@@ -33,6 +33,8 @@
 .lang-form{display:grid;gap:var(--s4)}.gone{margin:var(--s2) 0 var(--s4);padding-left:20px;list-style:disc}
 .langs li{display:flex;align-items:center;gap:var(--s3)}.langs li>.flag{width:32px;height:32px}.langs li>div{flex:1;min-width:0}.langs p{margin:0}.langs strong{font-weight:var(--medium)}.langs .now{display:inline-flex;align-items:center;gap:6px;color:var(--green);white-space:nowrap}
 .nav .gear[aria-current]{background:var(--soft)}
+/* With Stories open there are seven links. The row never grows past the page, so they have to fit in it at every width. */
+.nav{gap:var(--s4)}.nav nav{margin-left:0;gap:0}.nav nav a{padding:0 11px}
 @media (max-width:1250px){.nav{gap:var(--s3)}.nav nav{margin-left:0;gap:0}.nav nav a{padding:0 12px}.nav .end{gap:var(--s1)}.nav .lang .t,.nav .add .t{display:none}.nav .add.stays{width:44px;padding:0}}
 @media (min-width:761px) and (max-width:980px){.nav nav a{padding:0 8px}.nav .theme{display:none}.nav .brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media (max-width:760px){.lang{padding:0 8px;gap:4px}}

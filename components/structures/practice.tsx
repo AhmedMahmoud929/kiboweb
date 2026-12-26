@@ -13,15 +13,15 @@ import { frameParts, markFrame } from '@/lib/core/frame';
 import { picturesOf } from '@/lib/core/pictures';
 import { stepsOf, type Step } from '@/lib/core/practice';
 import { letters } from '@/lib/core/term';
-import { LEARNING_INFO } from '@/lib/languages';
+import { LEARNING_INFO, tongueOf } from '@/lib/languages';
 import { problemOf } from '@/lib/providers';
 import { Frame } from '../frame';
-import { fullMeaning, Key, Mixed, Modal, own, Own, Trouble } from '../common';
+import { fullMeaning, homeMeaning, Key, Mixed, Modal, own, Own, Trouble } from '../common';
 import { Icon } from '../icon';
 import { Listening } from '../review/listening';
 import { Result, Term } from '../review/parts';
 import { SPEECH, useSpeech, type SpeechTrouble } from '../review/use-speech';
-import { Sentence } from '../sentence';
+import { HelpWords, Moment as Asked, Sentence } from '../sentence';
 import { useShell } from '../shell';
 import { Finish, type FromText } from './finish';
 import { LessonBody } from './lesson';
@@ -200,7 +200,7 @@ export function Practice({ item, from, next, back, provider }: { item: PracticeI
   const rows = open.filter((h) => h !== 'frame');
   const caption = kind === 'finish'
     ? <div className="cap" lang={learning} dir="ltr"><Lit text={marked(start)} /> …</div>
-    : situation && <div className="cap own" {...own(native)} style={situation.ask.native.length + situation.task.length > LONG ? { fontSize: 'var(--text-lg)' } : undefined}>{situation.ask.native} <b>{situation.task}</b></div>;
+    : situation && <div className="cap own" {...own(tongueOf(situation.ask.native, card))} style={situation.ask.native.length + situation.task.length > LONG ? { fontSize: 'var(--text-lg)' } : undefined}><Asked situation={situation} data={card} /></div>;
 
   return (
     <div className="rv nofoot pr">
@@ -240,8 +240,8 @@ export function Practice({ item, from, next, back, provider }: { item: PracticeI
                       {rows.toReversed().map((h) => (
                         <li key={h}>
                           <h2>{HINT_NAMES[h as keyof typeof HINT_NAMES]}</h2>
-                          {h === 'words' ? <div className="pairs">{situation?.words.map((w) => <span key={w.target}><Sentence bare text={w.target} learning={learning} /><span className="muted" {...own(native)}>{w.native}</span></span>)}</div>
-                            : h === 'meaning' ? <Own native={native} className="text-xl">{card.short.native}</Own>
+                          {h === 'words' ? situation && <HelpWords situation={situation} data={card} />
+                            : h === 'meaning' ? <Own native={native} known={card.home?.short} className="text-xl">{card.short.native}</Own>
                             : h === 'gaps' ? <Own native={native}><Mixed text={lesson.how} card={card} /></Own>
                             : <p><Sentence text={sample} learning={learning} /></p>}
                         </li>
@@ -325,7 +325,7 @@ function Heard({ lesson, video, player, onNext }: Omit<HearingProps, 'moment'> &
     <>
       {player && video ? <MomentScene player={player} video={video} otherwise={still}>{caption}</MomentScene> : still}
       <div className="col">
-        <Own native={native} className="says">{fullMeaning(card)}</Own>
+        <Own native={native} known={homeMeaning(card)} className="says">{fullMeaning(card)}</Own>
         <Own native={native} className="when"><Mixed text={lesson.when} card={card} /></Own>
         <div className="acts">
           <Button type="button" variant="ghost" size="lg" onClick={() => setMore(true)}>More about it<Key>Ctrl /</Key></Button>

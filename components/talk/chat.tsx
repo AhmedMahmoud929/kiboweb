@@ -1,6 +1,7 @@
 'use client';
+import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { api, ApiError } from '@/lib/client/api';
 import { useKeys, type Keys } from '@/lib/client/use-keys';
@@ -18,16 +19,20 @@ import { Sentence } from '../sentence';
 import { useShell } from '../shell';
 import { Place } from '../structures/place';
 import { Help } from './help';
-import { Goals, lessonsOf, mineOf, picturesOf, Top, ToUse } from './parts';
+import { Goals, lessonsOf, mineOf, needsProvider, picturesOf, Top, ToUse } from './parts';
 
 type Phase = { at: 'turn' | 'listen' | 'silence' | 'waiting' } | { at: 'failed'; reason: Reason | undefined };
 const GIVE_UP = 45_000;
-/** When the microphone opens by itself, a shorter pause ends a line. */
-const HANDS_FREE_PAUSE = 4000;
+/** When the microphone opens by itself, a shorter pause ends a line, and there is more time to begin. */
+const HANDS_FREE_LISTEN = { patience: 5000, first: 15_000 };
+const LISTEN = { first: 15_000 };
+/** Some computers never say that a voice has ended. */
+const longest = (line: string) => 5000 + line.length * 130;
+const unsent = (roundId: string) => `talk:line:${roundId}`;
 const HANDS_FREE = 'talk:handsfree';
 
 /** The conversation: the partner speaks, the learner answers, nobody corrects anything until the end. */
-export function Chat({ talk, round: first, quiet, provider, onLeave, onOver }: { talk: TalkRow; round: TalkRound; /** Goes on with an old conversation: nothing is read aloud. */ quiet: boolean; provider: ProviderId; onLeave: () => void; onOver: () => void }) {
+export function Chat({ talk, round: first, quiet, provider, onLeave, onOver }: { talk: TalkRow; round: TalkRound; /** Goes on with an old conversation: nothing is read aloud. */ quiet: boolean; provider: ProviderId; onLeave: () => void; onOver: (round: TalkRound) => void }) {
   const { learning, native, scene } = talk;
   const { voice } = useShell();
   const [round, setRound] = useState(first);
@@ -37,8 +42,14 @@ export function Chat({ talk, round: first, quiet, provider, onLeave, onOver }: {
   const [mine, setMine] = useState<{ at: number; text: string; aloud: boolean } | null>(null);
   const [redo, setRedo] = useState<number | null>(null);
   const [helping, setHelping] = useState(false);
+  /** The partner's voice is heard. */
+  const [speaking, setSpeaking] = useState(false);
+  /** The text of the scene, which was read before the start. */
+  const [told, setTold] = useState(quiet);
+  /** A sentence from the help, to be said now. */
+  const [hold, setHold] = useState('');
   const [trouble, setTrouble] = useState<SpeechTrouble | null>(null);
-  const [free, setFree] = useState(false);
+  const [free, setFree] = useState(true);
   const field = useRef<HTMLTextAreaElement>(null);
   const speak = useRef<HTMLButtonElement>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -51,34 +62,60 @@ export function Chat({ talk, round: first, quiet, provider, onLeave, onOver }: {
 
   const speech = useSpeech(learning, {
     onText: (words) => void send(words.slice(0, MAX_LINE), true),
-    onNothing: () => setPhase({ at: free ? 'turn' : 'silence' }),
+    onNothing: () => setPhase({ at: 'silence' }),
     onTrouble: (t) => { setTrouble(t); setPhase({ at: 'turn' }); },
-  }, free ? HANDS_FREE_PAUSE : undefined);
+  }, free ? HANDS_FREE_LISTEN : LISTEN);
 
-  const listen = () => { if (trouble === 'unsupported') return; setTrouble(null); setPhase({ at: 'listen' }); speech.start(); };
-  const latest = useRef({ listen, free });
-  useEffect(() => void (latest.current = { listen, free }));
+  const listen = () => { if (trouble === 'unsupported') return; silent(); setTrouble(null); setHelping(false); setPhase({ at: 'listen' }); speech.start(); };
+  /** By itself only for someone who speaks, and not while they do something else. */
+  const opens = free && !text && !helping && !trouble && redo === null && turns.findLast((t) => t.by === 'me')?.aloud !== false;
+  const latest = useRef({ listen, opens });
+  useEffect(() => void (latest.current = { listen, opens }));
   /** Only the end of the newest line opens the microphone. */
   const reading = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const read = useCallback((line: string, last: boolean) => {
     const turn = ++reading.current;
-    const after = () => { if (turn === reading.current && latest.current.free && !last) latest.current.listen(); };
+    const after = () => {
+      if (turn !== reading.current) return;
+      reading.current++;
+      clearTimeout(timer.current);
+      setSpeaking(false);
+      if (latest.current.opens && !last) latest.current.listen();
+    };
     if (!canSpeak()) return after();
+    setSpeaking(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(after, longest(line));
     speakAll([line], voice, learning, (i) => i === null && after());
   }, [voice, learning]);
-  const silent = () => { reading.current++; hush(); };
+  const silent = () => { reading.current++; clearTimeout(timer.current); hush(); setSpeaking(false); };
 
-  useEffect(() => setFree(localStorage.getItem(HANDS_FREE) === '1'), []);
+  useEffect(() => {
+    setFree(localStorage.getItem(HANDS_FREE) !== '0');
+    // What was on its way when the page was left.
+    const lost = JSON.parse(localStorage.getItem(unsent(first.id)) ?? 'null') as { at: number; text: string } | null;
+    if (lost?.at === first.turns.length) setText(lost.text);
+  }, [first]);
   useEffect(() => {
     const opener = first.turns.at(-1);
     if (!quiet && opener?.by === 'them') read(opener.text, false);
-    return () => { reading.current++; hush(); stop.current?.abort(); };
+    return () => { reading.current++; clearTimeout(timer.current); hush(); stop.current?.abort(); };
     // Only as it opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // The newest line is in sight; the first one is under the photo already.
   const count = turns.length + Number(mine !== null);
-  useEffect(() => { if (count > 1 || helping) end.current?.scrollIntoView({ block: 'end', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, [count, phase.at, helping]);
+  const box = useRef<HTMLDivElement>(null);
+  const [tall, setTall] = useState(0);
+  // What is below grows with the help and with a long line: the partner's last line stays above it.
+  useEffect(() => {
+    if (!box.current) return;
+    const watch = new ResizeObserver(([entry]) => setTall(Math.round(entry?.contentRect.height ?? 0)));
+    watch.observe(box.current);
+    return () => watch.disconnect();
+  }, []);
+  useEffect(() => { if (count > 1 || helping) end.current?.scrollIntoView({ block: 'end', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, [count, phase.at, helping, tall]);
   // Whoever speaks goes on speaking, whoever types goes on typing.
   const typed = turns.findLast((t) => t.by === 'me')?.aloud === false;
   const my = phase.at === 'turn' && !over;
@@ -94,12 +131,15 @@ export function Chat({ talk, round: first, quiet, provider, onLeave, onOver }: {
     setText('');
     setTrouble(null);
     setHelping(false);
+    setHold('');
+    localStorage.setItem(unsent(round.id), JSON.stringify({ at, text: line }));
     setPhase({ at: 'waiting' });
     let late = false;
     const timer = setTimeout(() => { late = true; control.abort(); }, GIVE_UP);
     try {
       const next = await api<TalkRound>('POST', `talk/${talk.id}/say`, { at, text: line, aloud }, control.signal);
       if (control.signal.aborted) return;
+      localStorage.removeItem(unsent(round.id));
       setRound(next);
       setMine(null);
       setRedo(null);
@@ -125,11 +165,14 @@ export function Chat({ talk, round: first, quiet, provider, onLeave, onOver }: {
   const resend = () => mine && void send(mine.text, mine.aloud);
   const cancel = () => { speech.cancel(); setPhase({ at: 'turn' }); };
   const usable = Boolean(speech.transcript.sure || speech.transcript.rest);
-  const help = () => setHelping(!helping);
+  const help = () => { silent(); setHelping(!helping); };
+  const start = (idea: string) => { setHelping(false); setText(idea); requestAnimationFrame(() => { field.current?.focus(); field.current?.setSelectionRange(idea.length, idea.length); }); };
+  const leave = () => { silent(); onLeave(); };
+  const finish = () => { silent(); onOver(round); };
   const toggleFree = (on: boolean) => { setFree(on); localStorage.setItem(HANDS_FREE, on ? '1' : '0'); };
 
   const keys: Record<Phase['at'], Keys> = {
-    turn: { Escape: redo === null ? onLeave : keep, 'Ctrl+KeyM': !over && listen, 'Ctrl+Slash': !over && help, Enter: over && onOver, 'Ctrl+Enter': said > 0 && redo === null && onOver },
+    turn: { Escape: redo === null ? leave : keep, 'Ctrl+KeyM': !over && listen, 'Ctrl+Slash': !over && help, Enter: over && finish, 'Ctrl+Enter': said > 0 && redo === null && finish },
     listen: { Enter: () => usable && speech.stop(), Escape: cancel },
     silence: { Enter: listen, Escape: () => setPhase({ at: 'turn' }) },
     waiting: { Escape: change },
@@ -143,34 +186,36 @@ export function Chat({ talk, round: first, quiet, provider, onLeave, onOver }: {
   return (
     <div className="rv nofoot tk">
       <div className="stay">
-        <Top label="Leave" onEnd={onLeave} esc={phase.at === 'turn' && redo === null}
-          middle={<div className="segs" role="progressbar" aria-label="Goals reached" aria-valuenow={round.reached.length} aria-valuemin={0} aria-valuemax={scene.goals.length}>{scene.goals.map((g, i) => <i key={g}><b style={{ width: round.reached.includes(i) ? '100%' : 0 }} /></i>)}</div>}
-          right={`${round.reached.length} of ${scene.goals.length} done`} />
+        <Top label="Leave" onEnd={leave} esc={phase.at === 'turn' && redo === null}
+          middle={<div><span className="sm muted" lang={learning}>{scene.title}</span><div className="segs" role="progressbar" aria-label="Goals reached" aria-valuenow={round.reached.length} aria-valuemin={0} aria-valuemax={scene.goals.length}>{scene.goals.map((g, i) => <i key={g}><b style={{ width: round.reached.includes(i) ? '100%' : 0 }} /></i>)}</div></div>} />
         <Goals talk={talk} reached={round.reached} />
       </div>
       <main>
-        <Place pictures={picturesOf(scene.image?.url ?? null, scene.title)} small><div className="cap own" {...own(native)}>{scene.place}</div></Place>
+        <Place pictures={picturesOf(scene.image?.url ?? null, scene.title)} small>
+          {told ? <div className="cap own" {...own(native)}>{scene.place}</div> : <Button type="button" variant="secondary" className="tell-me" onClick={() => setTold(true)}>The situation</Button>}
+        </Place>
         <div className="talking">
-          <ToUse talk={talk} fixes={lessonsOf(talk, round)} text={mineOf(turns)} />
           <ol className="bubbles" aria-label="The conversation">
             {turns.map((t, i) => (
               <li key={i} className={t.by}>
-                {t.by === 'them' ? <><span className="who">{partner.name}</span><p><Sentence text={t.text} learning={learning} /></p><Hear text={t.text} learning={learning} label="Hear it again" /></>
+                {t.by === 'them' ? <><span className="face" aria-hidden="true">{partner.name.slice(0, 1)}</span><span className="who">{partner.name}{speaking && i === turns.length - 1 && <span className="lv" role="img" aria-label="is speaking"><i /><i /><i /><i /><i /></span>}</span><p><Sentence text={t.text} learning={learning} /></p><Hear text={t.text} learning={learning} label="Hear it again" /></>
                   : <><span className="sr">You</span><p lang={learning} dir="ltr">{t.text}</p>{i === lastMine && my && redo === null && <Button type="button" variant="ghost" size="icon" aria-label="Change what I said" title="Change what I said" onClick={sayAnew}><Icon name="edit" /></Button>}</>}
               </li>
             ))}
             {mine && <li className="me"><span className="sr">You</span><p lang={learning} dir="ltr">{mine.text}</p></li>}
-            {phase.at === 'waiting' && <li className="them"><span className="who">{partner.name}</span><p className="dots" role="status"><span className="sr">{partner.name} is thinking</span><i /><i /><i /></p></li>}
+            {phase.at === 'waiting' && <li className="them"><span className="face" aria-hidden="true">{partner.name.slice(0, 1)}</span><span className="who">{partner.name}</span><p className="dots" role="status"><span className="sr">{partner.name} is thinking</span><i /><i /><i /></p></li>}
           </ol>
         </div>
       </main>
-      <div className="say">
+      <div className="say" ref={box}>
         <div className="col">
+          {!over && phase.at !== 'failed' && !helping && <ToUse talk={talk} fixes={lessonsOf(talk, round)} text={[mineOf(turns), mine?.text, phase.at === 'listen' && `${speech.transcript.sure} ${speech.transcript.rest}`].filter(Boolean).join('\n')} />}
+          {hold && (phase.at === 'turn' || phase.at === 'listen' || phase.at === 'silence') && <p className="hold muted" lang={learning} dir="ltr">{hold}</p>}
           {over ? (
-            <div className="acts"><p className="muted">{round.reached.length === scene.goals.length ? 'You got everything done.' : 'The conversation is over.'}</p><Button type="button" size="lg" autoFocus onClick={onOver}>See how it went<Key>Enter</Key></Button></div>
+            <div className="acts"><p className="muted">{round.reached.length === scene.goals.length ? 'You got everything done.' : 'The conversation is over.'}</p><Button type="button" size="lg" autoFocus onClick={finish}>See how it went<Key>Enter</Key></Button></div>
           ) : phase.at === 'listen' ? (
             <>
-              <Listening transcript={speech.transcript} learning={learning} />
+              <Listening transcript={speech.transcript} learning={learning} quiet={speech.quiet} ending="Sending" hint={round.ideas[0] && <span lang={learning} dir="ltr">{round.ideas[0].start.replace(/[.…\s]+$/, '')} …</span>} />
               <div className="acts"><Button type="button" variant="secondary" size="lg" onClick={cancel}>Cancel<Key>Esc</Key></Button><Button type="button" size="lg" disabled={!usable} onClick={speech.stop}>Send<Key>Enter</Key></Button></div>
             </>
           ) : phase.at === 'silence' ? (
@@ -179,23 +224,23 @@ export function Chat({ talk, round: first, quiet, provider, onLeave, onOver }: {
             <div className="acts"><Button type="button" variant="ghost" size="lg" onClick={change}>Change what I said<Key>Esc</Key></Button></div>
           ) : problem ? (
             <>
-              <Trouble title={`${partner.name} didn’t hear that.`} fix={`${problem.title} ${problem.fix}`} />
-              <div className="acts"><Button type="button" variant="secondary" size="lg" onClick={change}>Change what I said<Key>Esc</Key></Button><Button type="button" size="lg" autoFocus onClick={resend}><Icon name="retry" />Try again<Key>Enter</Key></Button></div>
+              <Trouble title={`${partner.name} didn’t hear that.`} fix={`${problem.title} ${problem.fix} Your line is safe.`} />
+              <div className="acts">{phase.at === 'failed' && needsProvider(phase.reason) && <Link className={buttonVariants({ variant: 'ghost', size: 'lg' })} href="/settings">Change provider</Link>}<Button type="button" variant="secondary" size="lg" onClick={change}>Change what I said<Key>Esc</Key></Button><Button type="button" size="lg" autoFocus onClick={resend}><Icon name="retry" />Try again<Key>Enter</Key></Button></div>
             </>
           ) : (
             <>
-              {helping && <Help talk={talk} ideas={round.ideas} />}
+              {helping && <Help talk={talk} ideas={round.ideas} onStart={start} onSay={(sentence) => { setHold(sentence); listen(); }} />}
               {trouble && <Trouble {...SPEECH[trouble]} />}
               <div className="line-in">
-                <textarea ref={field} aria-label="Your line" rows={1} lang={learning} dir="ltr" spellCheck={false} autoComplete="off" maxLength={MAX_LINE} placeholder={redo === null ? `Or type in ${LEARNING_INFO[learning].name}` : 'Say it another way'} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown} />
+                <textarea ref={field} aria-label="Your line" rows={1} lang={learning} dir="ltr" spellCheck={false} autoComplete="off" maxLength={MAX_LINE} placeholder={speaking ? `${partner.name} is speaking` : redo === null ? `Or type in ${LEARNING_INFO[learning].name}` : 'Say it another way'} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown} />
                 {text ? <Button type="button" size="lg" disabled={!letters(text)} onClick={() => void send(text.trim(), false)}>Send<Key>Enter</Key></Button>
-                  : <Button ref={speak} type="button" size="lg" disabled={trouble === 'unsupported'} onClick={listen}><Icon name="mic" />Speak<Key>Ctrl M</Key></Button>}
+                  : <Button ref={speak} type="button" size="lg" disabled={trouble === 'unsupported'} onClick={listen}><Icon name="mic" />{speaking ? 'Answer now' : 'Speak'}<Key>Ctrl M</Key></Button>}
               </div>
               <div className="under-say">
                 <Button type="button" variant="ghost" aria-expanded={helping} onClick={help}><Icon name="hint" />{helping ? 'Hide help' : 'Help me'}<Key>Ctrl /</Key></Button>
-                {redo === null && <label className="sm muted"><Checkbox checked={free} onCheckedChange={(on) => toggleFree(on === true)} />Listen after each line</label>}
+                {redo === null && <label className="sm muted"><Checkbox checked={free} onCheckedChange={(on) => toggleFree(on === true)} />{free && typed ? 'Mic opens after you speak' : 'Mic opens by itself'}</label>}
                 {redo !== null ? <Button type="button" variant="ghost" onClick={keep}>Keep the old line<Key>Esc</Key></Button>
-                  : <Button type="button" variant="ghost" disabled={!said} onClick={onOver}>Finish<Key>Ctrl Enter</Key></Button>}
+                  : <Button type="button" variant="ghost" disabled={!said} onClick={finish}>Finish<Key>Ctrl Enter</Key></Button>}
               </div>
             </>
           )}

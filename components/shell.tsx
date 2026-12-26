@@ -22,6 +22,8 @@ interface Shell {
   /** The language being learned now, and the one that explains. */
   learning: Learning;
   native: Native;
+  /** The learner's own language. The same as `native`, unless the learned one explains itself. */
+  home: Native;
   voice: Voice;
   /** Whether a new badge is heard. */
   sounds: boolean;
@@ -42,7 +44,7 @@ const POLL_MS = 1500;
 
 const isWorking = ({ stopped, cards, photos }: Batch) => photos.left > 0 || (!stopped && cards.some((c) => c.status === 'queued' || c.status === 'making'));
 
-export function Shell({ initial, theme: first, voice, sounds, learning, native, children }: Tongues & { initial: Batch; theme: Theme; voice: Voice; sounds: boolean; children: ReactNode }) {
+export function Shell({ initial, theme: first, voice, sounds, learning, native, home, children }: Tongues & { home: Native; initial: Batch; theme: Theme; voice: Voice; sounds: boolean; children: ReactNode }) {
   const [batch, setBatch] = useState(initial);
   const [toast, setToast] = useState<Toast | null>(null);
   const [theme, keepTheme] = useState(first);
@@ -69,7 +71,7 @@ export function Shell({ initial, theme: first, voice, sounds, learning, native, 
 
   const showToast = useCallback((text: string, ...actions: ToastAction[]) => setToast({ id: Date.now(), text, actions }), []);
   const say = useCallback((text: string, language = learning) => speak(text, voice, language), [voice, learning]);
-  const value = useMemo(() => ({ batch, setBatch, refreshBatch, toast: showToast, say, learning, native, voice, sounds, theme, setTheme }), [batch, refreshBatch, showToast, say, learning, native, voice, sounds, theme, setTheme]);
+  const value = useMemo(() => ({ batch, setBatch, refreshBatch, toast: showToast, say, learning, native, home, voice, sounds, theme, setTheme }), [batch, refreshBatch, showToast, say, learning, native, home, voice, sounds, theme, setTheme]);
 
   return (
     <Context value={value}>

@@ -15,6 +15,8 @@ interface Tables {
   learning: () => Learning;
   /** `due` is when it first comes up: now, unless given. */
   addCard: (data: CardData, due?: number) => string;
+  /** A card in the language that explains now. */
+  shown: (data: CardData) => CardData;
 }
 
 const toText = (r: Row): TextRow => ({
@@ -27,13 +29,14 @@ const lineOf = (r: Row) => {
   const { line } = JSON.parse(String(r.found)) as FoundStructure;
   return markFrame(line, String(r.frame), r.learning as Learning) ?? line;
 };
-const toStructure = (r: Row): StructureRow => ({
+const readRow = (r: Row): StructureRow => ({
   id: String(r.id), textId: String(r.text_id), frame: String(r.frame), line: lineOf(r), status: r.status as StructureRow['status'],
   lesson: r.lesson === null ? null : Lesson.parse(JSON.parse(String(r.lesson))), right: Number(r.right_count), best: r.best as string | null, cardId: r.card_id as string | null,
 });
 
 /** Texts and the structures found in them. A removed structure stays, unseen, so that it is not found again. */
-export function structureStore({ all, one, run, together, now, learning, addCard }: Tables) {
+export function structureStore({ all, one, run, together, now, learning, addCard, shown }: Tables) {
+  const toStructure = (r: Row): StructureRow => { const row = readRow(r); return { ...row, lesson: row.lesson && { ...row.lesson, card: shown(row.lesson.card) } }; };
   // Left over from a stop in the middle.
   run("UPDATE texts SET status = 'waiting' WHERE status = 'reading'");
   run("UPDATE structures SET status = 'waiting' WHERE status = 'writing'");

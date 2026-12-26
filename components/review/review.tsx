@@ -15,11 +15,11 @@ import { MAX_ANSWER, RATING_NAMES, type CheckResult, type ProviderId, type Queue
 import type { Reason } from '@/lib/core/errors';
 import { hintSteps, sentenceStart, type HintStep } from '@/lib/core/hints';
 import { suggestRating } from '@/lib/core/suggest';
-import { LEARNING_INFO } from '@/lib/languages';
+import { LEARNING_INFO, tongueOf } from '@/lib/languages';
 import { problemOf } from '@/lib/providers';
 import { Icon } from '../icon';
 import { Scene } from '../scene';
-import { Sentence } from '../sentence';
+import { Moment, Sentence } from '../sentence';
 import { useShell } from '../shell';
 import { altOf, Key, own, Trouble } from '../common';
 import { Finish, type Done } from './finish';
@@ -288,7 +288,8 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
 
   const isOver = phase.at === 'result' || phase.at === 'compare' || phase.at === 'answer';
   const small = isOver ? !(result && result.verdict === 'correct') : phase.at === 'failed' || trouble !== null;
-  const caption = <>{situation.ask.native} <b>{situation.task}</b></>;
+  const caption = <Moment situation={situation} data={data} />;
+  const asked = own(tongueOf(situation.ask.native, data));
   const long = situation.ask.native.length + situation.task.length > 140;
   const waiting = queue.slice(at).filter((q) => skipped.has(q.id)).length;
   const fieldShown = phase.at === 'ask' || locked;
@@ -309,10 +310,10 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
       <main ref={page}>
         {data.image && !broken.has(data.image.url) ? (
           <Scene image={data.image} alt={altOf(data.image, data.term)} small={small} onBroken={() => setBroken(new Set([...broken, data.image?.url ?? '']))}>
-            <div className="cap own" {...own(data.native)} style={long ? { fontSize: 'var(--text-lg)' } : undefined}>{caption}</div>
+            <div className="cap own" {...asked} style={long ? { fontSize: 'var(--text-lg)' } : undefined}>{caption}</div>
           </Scene>
         ) : (
-          <div className={small ? 'alone own small' : 'alone own'} {...own(data.native)} style={long ? { fontSize: 'var(--text-xl)' } : undefined}><p>{caption}</p></div>
+          <div className={small ? 'alone own small' : 'alone own'} {...asked} style={long ? { fontSize: 'var(--text-xl)' } : undefined}><p>{caption}</p></div>
         )}
         <div className="col">
           {!isOver && repeat && <p className="fresh">{only ? 'Just practice. Its next review stays as it is.' : 'Once more'}</p>}

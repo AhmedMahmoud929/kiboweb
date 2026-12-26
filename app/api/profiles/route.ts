@@ -6,7 +6,7 @@ import { LEARNING } from '@/lib/languages';
 
 export const dynamic = 'force-dynamic';
 const learning = z.enum(LEARNING);
-const Own = z.object(Settings.shape).pick({ native: true, level: true, goal: true, goalHours: true });
+const Own = z.object(Settings.shape).pick({ native: true, home: true, level: true, goal: true, goalHours: true });
 /** The goal is a level above the one now. */
 const climbs = ({ level, goal }: { level: Settings['level']; goal: Settings['goal'] }) => CEFR.indexOf(goal) > CEFR.indexOf(level);
 const New = Own.extend({ learning }).refine(climbs, 'the goal has to be above the level');

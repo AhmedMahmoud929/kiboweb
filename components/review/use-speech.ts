@@ -35,13 +35,23 @@ const recognition = () => {
 };
 const TROUBLE: Record<string, SpeechTrouble> = { 'not-allowed': 'blocked', 'service-not-allowed': 'blocked', network: 'no-service', 'audio-capture': 'no-microphone' };
 
-interface Events { onText: (text: string) => void; onNothing: () => void; onTrouble: (trouble: SpeechTrouble) => void }
+interface Events { /** `heardAt` is when the last word came. */ onText: (text: string, heardAt: number) => void; onNothing: () => void; onTrouble: (trouble: SpeechTrouble) => void }
 
-/** Turns speech in one language into text. Exactly one event follows each `start` that is not cancelled. `patience` is how long a pause may last. */
-export function useSpeech(learning: Learning, events: Events, patience = THINKING) {
+/** Before a pause ends the listening, this long it says so. */
+export const WARNING = 2000;
+/** With no word by then, it helps instead of only waiting. */
+const SLOW = 7000;
+/** For one sentence that the learner has in front of them. */
+export const ONE_SENTENCE = { patience: 5000, first: 10_000 };
+export interface Listen { /** How long a pause may last. */ patience?: number; /** How long the first word may take. */ first?: number; /** What was said is all there is to say. */ enough?: (said: string) => boolean }
+
+/** Turns speech in one language into text. Exactly one event follows each `start` that is not cancelled. */
+export function useSpeech(learning: Learning, events: Events, { patience = THINKING, first = SILENCE, enough }: Listen = {}) {
+  /** Nothing said for a while, or the pause is about to end the listening. */
+  const [quiet, setQuiet] = useState<'slow' | 'ending' | null>(null);
   const [transcript, setTranscript] = useState<Transcript>({ sure: '', rest: '' });
-  const latest = useRef(events);
-  useEffect(() => void (latest.current = events));
+  const latest = useRef({ ...events, enough });
+  useEffect(() => void (latest.current = { ...events, enough }));
   const session = useRef<{ stop: () => void; cancel: () => void } | null>(null);
 
   const start = useCallback(() => {
@@ -50,6 +60,7 @@ export function useSpeech(learning: Learning, events: Events, patience = THINKIN
     if (!Recogniser) return latest.current.onTrouble('unsupported');
     hush();
     setTranscript({ sure: '', rest: '' });
+    setQuiet(null);
     const rec = new Recogniser();
     let said = '';
     let over = false;
@@ -57,16 +68,21 @@ export function useSpeech(learning: Learning, events: Events, patience = THINKIN
     /** What was heard before the browser stopped by itself, and since. */
     let before: string[] = [];
     let now: string[] = [];
+    let begun = Date.now();
+    const until = begun + first;
+    let heardAt = begun;
     const finish = (report: () => void) => {
       if (over) return;
       over = true;
       clearTimeout(silence);
+      clearTimeout(warning);
       session.current = null;
       rec.abort();
       report();
     };
-    const done = () => finish(() => (said ? latest.current.onText(said.charAt(0).toUpperCase() + said.slice(1)) : latest.current.onNothing()));
-    let silence = setTimeout(done, SILENCE);
+    const done = () => finish(() => (said ? latest.current.onText(said.charAt(0).toUpperCase() + said.slice(1), heardAt) : latest.current.onNothing()));
+    let silence = setTimeout(done, first);
+    let warning = setTimeout(() => setQuiet('slow'), SLOW);
     rec.lang = LEARNING_INFO[learning].speech;
     rec.continuous = true;
     rec.interimResults = true;
@@ -77,13 +93,21 @@ export function useSpeech(learning: Learning, events: Events, patience = THINKIN
       const text = (part: Heard[]) => part.map((r) => r[0].transcript);
       const sure = [...before, ...text(all.filter((r) => r.isFinal))];
       now = text(all);
-      said = joinSpoken([...before, ...now], learning);
-      if (!said) return;
+      const heard = joinSpoken([...before, ...now], learning);
+      if (!heard) return;
+      said = heard;
+      heardAt = Date.now();
       clearTimeout(silence);
-      silence = setTimeout(done, patience);
+      clearTimeout(warning);
+      setQuiet(null);
+      if (patience < Infinity) {
+        silence = setTimeout(done, patience);
+        warning = setTimeout(() => setQuiet('ending'), patience - WARNING);
+      } else warning = setTimeout(() => setQuiet('slow'), SLOW);
       const kept = joinSpoken(sure, learning);
       const shown = said === kept ? kept : kept.replace(/[.…]+$/, '');
       setTranscript({ sure: shown, rest: said.slice(shown.length).trim() });
+      if (latest.current.enough?.(said)) done();
     };
     rec.onerror = ({ error }) => {
       // Browsers say "network" too when they have no speech service, or cannot reach it, on a working connection.
@@ -92,9 +116,11 @@ export function useSpeech(learning: Learning, events: Events, patience = THINKIN
     };
     rec.onend = () => {
       // The browser stops by itself after a pause; the learner may only be thinking.
-      if (over || stopping || !said) return done();
+      // One that ends as soon as it begins would go round for ever.
+      if (over || stopping || (!said && (Date.now() >= until || Date.now() - begun < 300))) return done();
       before = [...before, ...now];
       now = [];
+      begun = Date.now();
       try {
         rec.start();
       } catch {
@@ -107,8 +133,8 @@ export function useSpeech(learning: Learning, events: Events, patience = THINKIN
       cancel: () => finish(() => {}),
     };
     rec.start();
-  }, [learning, patience]);
+  }, [learning, patience, first]);
   useEffect(() => () => session.current?.cancel(), []);
 
-  return { transcript, start, stop: useCallback(() => session.current?.stop(), []), cancel: useCallback(() => session.current?.cancel(), []) };
+  return { transcript, quiet, start, stop: useCallback(() => session.current?.stop(), []), cancel: useCallback(() => session.current?.cancel(), []) };
 }

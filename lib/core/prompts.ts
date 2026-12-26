@@ -1,5 +1,5 @@
-import type { Cefr, Genre, StoryTaste } from '../contract';
-import { LEARNING_INFO, NATIVE_INFO, type Learning, type Native, type Tongues } from '../languages';
+import { CEFR, type Cefr, type Genre, type StoryTaste } from '../contract';
+import { explainsItself, LEARNING_INFO, NATIVE_INFO, type Learning, type Native, type Tongues } from '../languages';
 import { EXAMPLE_WORDS } from './validate';
 
 export const DATA_RULE =
@@ -73,6 +73,17 @@ export const VOICE: Record<Native, string> = {
   es: 'natural everyday Spanish. Address the learner as "tú", and give a verb its meaning in the infinitive',
   it: 'natural everyday Italian. Address the learner as "tu", and give a verb its meaning in the infinitive',
 };
+/** The same, also for the learned language explaining itself: then every explanation has to be easier than what it explains. */
+export function voiceOf(tongues: Tongues, level: Cefr): string {
+  if (!explainsItself(tongues)) return VOICE[tongues.native];
+  const easier = CEFR[Math.max(0, CEFR.indexOf(level) - 1)] ?? 'A1';
+  return `very simple ${LEARNING_INFO[tongues.learning].name}, as in a dictionary for learners: short sentences with common words that someone at level ${easier} knows, always easier than what is explained, and never a word of another language. It is ${VOICE[tongues.native]}`;
+}
+/** What a card has to keep apart when one language does both jobs. */
+const twoLanguages = (tongues: Tongues, target: string, own: string): string => (explainsItself(tongues)
+  ? `One language: everything is in ${target}, also the explanations: the learner learns ${target} in ${target}, and nothing is translated. A "native" value is the explanation in simple ${target}. The "target" of short, meaning and ask would say the same again, so write only "=" there. The "target" of words is still the word or chunk from the answer, and its "native" explains it with easier words. No "short", "meaning", "native" or "task" contains the studied word, a form of it or a word of the same family: they are shown as hints.`
+  : `Two languages: ${target} and ${own}.`);
+
 const PARTNER: Partial<Record<Native, string>> = { arz: '"مراتك", "جوزك", ', ar: '"زوجتك", "زوجك", ' };
 /** The first is a good reason, the second a bad one. */
 const WHY: Partial<Record<Native, [string, string, string]>> = {
@@ -81,6 +92,8 @@ const WHY: Partial<Record<Native, [string, string, string]>> = {
 };
 const WHY_LATIN: [string, string, string] = ['“Grass” grows on the ground; a wall of bushes is a “hedge”.', 'It is better to say “hedge”.', '“Move” is right here. “Postpone” only means doing it later, and is more formal.'];
 const inOwn = (native: Native) => (WHY[native] || native === 'en' ? '' : `, in ${NATIVE_INFO[native].name}`);
+
+const explained = (tongues: Tongues, own: string) => (explainsItself(tongues) ? 'An explanation' : `${own} here`);
 
 export type PhotoView = 'attached' | 'described' | 'none';
 const VIEW: Record<PhotoView, string> = {
@@ -93,9 +106,10 @@ const VIEW: Record<PhotoView, string> = {
 const situationRules = (tongues: Tongues, structure = false) => {
   const { target } = both(tongues);
   const [moment, task] = NATIVE_INFO[tongues.native].situation;
-  return structure ? `- situations: exactly 3, each a different moment in which this structure is the natural thing to say. "ask.native" tells it in one or two short sentences, and "task" is the short last line that says what to do, 2 to 5 words: ask.native "${moment}" with task "${task}" Do not repeat the task in ask.native. "ask.target" is both of them in ${target}. None of them uses the structure. "answer" is one natural sentence with the structure, its fixed parts marked like the examples. The ask gives everything the answer says: same person, same time, same facts, nothing added.
+  const twice = explainsItself(tongues) ? '"ask.target" is only "=".' : `"ask.target" is both of them in ${target}.`;
+  return structure ? `- situations: exactly 3, each a different moment in which this structure is the natural thing to say. "ask.native" tells it in one or two short sentences, and "task" is the short last line that says what to do, 2 to 5 words: ask.native "${moment}" with task "${task}" Do not repeat the task in ask.native. ${twice} None of them uses the structure. "answer" is one natural sentence with the structure, its fixed parts marked like the examples. The ask gives everything the answer says: same person, same time, same facts, nothing added.
 - words: for each situation, the 2 to 4 words or short chunks from the unmarked part of its answer that this learner is most likely to miss, in "target" exactly as in the answer, with a short meaning in "native".`
-    : `- situations: exactly 3, each a different moment. "ask.native" tells a real everyday moment in one or two short sentences, and "task" is the short last line that says what to do, 2 to 5 words: ask.native "${moment}" with task "${task}" Do not repeat the task in ask.native. "ask.target" is both of them in ${target}. None of them uses the studied word or gives the sentence away. "answer" is one natural sentence using the word. The ask and the answer must be the same message: same person, same time, same facts, nothing added. If the ask says you were late, the answer says "I was late". Read each pair again before you finish.
+    : `- situations: exactly 3, each a different moment. "ask.native" tells a real everyday moment in one or two short sentences, and "task" is the short last line that says what to do, 2 to 5 words: ask.native "${moment}" with task "${task}" Do not repeat the task in ask.native. ${twice} None of them uses the studied word or gives the sentence away. "answer" is one natural sentence using the word. The ask and the answer must be the same message: same person, same time, same facts, nothing added. If the ask says you were late, the answer says "I was late". Read each pair again before you finish.
 - words: for each situation, the 2 to 4 other words or short chunks from its answer that a learner at this level is most likely to miss, in "target" in the form used in the answer ("trimming", "the whole morning"), with a short meaning in "native". Never the studied word or a form of it, and never words everyone knows (I, the, is, my, go).`;
 };
 
@@ -111,7 +125,7 @@ export const writeSystem = (level: Cefr, view: PhotoView, tongues: Tongues) => {
   const { target, own } = both(tongues);
   return `You write one vocabulary card for an adult learner of ${target} at CEFR level ${level}${native === 'arz' ? ' who lives in Egypt' : ''}. The learner reads explanations in ${own}.
 ${DATA_RULE}
-Two languages: every "target" value, "example", "answer" and "phrases" are in ${target}. Every "native" value, "task" and "tip" are in ${own}.
+${twoLanguages(tongues, target, own)} Every "target" value, "example", "answer" and "phrases" are in ${target}. Every "native" value, "task" and "tip" are in ${own}.
 Rules:
 - ${VIEW[view]}
 - An example is something a real person would say about this moment: "I left them alone for five minutes and came back to mayhem." It is never a caption or a comment on the picture. Do not write that someone "looks", "seems" or "shows", do not list what is in the frame, and do not mention a photo, left or right.
@@ -119,11 +133,11 @@ Rules:
 - Apart from the studied word, use vocabulary a ${level} learner knows. The example has at most ${EXAMPLE_WORDS[level]} words.
 - In the example and every answer, mark the studied word, in whatever inflected form it takes, with exactly one pair of asterisks: "We had to *postpone* the trip." For a phrase, one pair around the phrase.${learning === 'en' ? '' : ' When its parts stand apart in the sentence, mark only the part that carries the meaning.'}
 - Use the correct gender and number for the people you can see.
-- meaning: the meaning in simple words suited to the level, in both languages. short: 1 to 4 words in both languages, not repeated at the start of meaning.
+- meaning: the meaning in simple words suited to the level${explainsItself(tongues) ? '. short: 1 to 5 words' : ', in both languages. short: 1 to 4 words in both languages'}, not repeated at the start of meaning.
 - phrases: 3 common collocations.
 - tip: one short useful usage note, or null.
 ${situationRules(tongues)}
-- ${own} here means ${VOICE[native]}. The learner may be a woman or a man, married or not: never have them speak to or about ${PARTNER[native] ?? ''}a wife or a husband. Keep ask, task, meaning and tip short. Never translate word by word.
+- ${explained(tongues, own)} means ${voiceOf(tongues, level)}. The learner may be a woman or a man, married or not: never have them speak to or about ${PARTNER[native] ?? ''}a wife or a husband. Keep ask, task, meaning and tip short. Never translate word by word.
 - facts: for the learner's statistics, never shown on the card. ${FACTS(target)}
 - ipa: ${LEARNING_INFO[learning].accent} pronunciation between slashes.${sameFor(learning)}`;
 };
@@ -134,14 +148,14 @@ export const situationsSystem = (level: Cefr, tongues: Tongues, structure = fals
   const { target, own } = both(tongues);
   return `You write new situations for a card that an adult learner of ${target} at CEFR level ${level}${native === 'arz' ? ' who lives in Egypt' : ''} already answers easily. The ${structure ? 'structure, which has fixed words and slots in brackets,' : 'studied word'} and its meaning stay the same; only the moments are new, so that the learner recalls it and not an old sentence.
 ${DATA_RULE}
-Two languages: every "target" value and "answer" are in ${target}. Every "native" value and "task" are in ${own}.
+${twoLanguages(tongues, target, own)} Every "target" value and "answer" are in ${target}. Every "native" value and "task" are in ${own}.
 Rules:
 - The learner knows the situations in <old_situations>. Do not use any of them again, not even with small changes: choose other places, people and reasons, and answers that are built differently.
 - Keep exactly the given meaning, not another meaning of the same word.
 ${situationRules(tongues, structure)}
 - In every answer, mark ${structure ? 'every fixed part of the structure with its own pair of asterisks and leave the slots unmarked: "*The thing about* working from home *is that* nobody sees how late you stay."' : `the studied word, in whatever inflected form it takes, with exactly one pair of asterisks: "We had to *postpone* the trip." For a phrase, one pair around the phrase.${learning === 'en' ? '' : ' When its parts stand apart in the sentence, mark only the part that carries the meaning.'}`}
 - Apart from the ${structure ? 'structure' : 'studied word'}, use vocabulary a ${level} learner knows.
-- ${own} here means ${VOICE[native]}. The learner may be a woman or a man, married or not: never have them speak to or about ${PARTNER[native] ?? ''}a wife or a husband. Keep ask and task short. Never translate word by word.${sameFor(learning)}`;
+- ${explained(tongues, own)} means ${voiceOf(tongues, level)}. The learner may be a woman or a man, married or not: never have them speak to or about ${PARTNER[native] ?? ''}a wife or a husband. Keep ask and task short. Never translate word by word.${sameFor(learning)}`;
 };
 
 /** The studied "word" of a structure card is a frame, and practice has tasks other than a situation. */
@@ -169,10 +183,10 @@ Rules:${talk ? TALK_RULES : structure ? STRUCTURE_RULES : ''}
   from: the learner's exact words around the mistake, 1 to 5 words. When a word is missing, give the words beside the gap ("need postpone"). to: the same stretch repaired, exactly as in better ("need to postpone").
   why: one sentence of at most 14 words that teaches the difference and would help next time. Say what each word means or the rule, not just that it is better. Good${inOwn(native)}: "${good}" Bad: "${bad}".
 - otherWord: only when verdict is "correct" and usedWord is false: one short sentence that says how the given word differs from what they used, for example${inOwn(native)} "${other}" Otherwise null.
-- why and otherWord are in ${VOICE[native]}.${NATIVE_INFO[native].script === 'Arabic' ? ` The only Latin letters allowed are ${target} words being taught; never write an Arabic word in Latin letters.` : ` Put ${target} words being taught between “ ”.`} Never blame the learner.${sameFor(learning)}${native === 'arz' ? '' : `\nWrite nothing in why and otherWord that is not ${own}, apart from the words being taught.`}`;
+- why and otherWord are in ${voiceOf(tongues, level)}.${NATIVE_INFO[native].script === 'Arabic' ? ` The only Latin letters allowed are ${target} words being taught; never write an Arabic word in Latin letters.` : ` Put ${target} words being taught between “ ”.`} Never blame the learner.${sameFor(learning)}${native === 'arz' || explainsItself(tongues) ? '' : `\nWrite nothing in why and otherWord that is not ${own}, apart from the words being taught.`}`;
 };
 
-export const lookupSystem = (tongues: Tongues) => {
+export const lookupSystem = (tongues: Tongues, level: Cefr) => {
   const { learning, native } = tongues;
   const { target, own } = both(tongues);
   const sample = NATIVE_INFO[native].script === 'Arabic' ? ': "مورّد: اللي بيورّد البضاعة"' : '';
@@ -180,11 +194,15 @@ export const lookupSystem = (tongues: Tongues) => {
 ${DATA_RULE}
 Answer with:
 - term: the dictionary form of the tapped word ("suppliers" becomes "supplier"). ${DICTIONARY[learning]} When it is one part of a phrase that has its own meaning in this sentence ("run" in "run out of"), give the whole phrase.
-- meaning: its meaning in this sentence, very short, in ${VOICE[native]}. One or two words; add a colon and a few plain words only when that alone could be misunderstood${sample}.${sameFor(learning)}`;
+- meaning: its meaning in this sentence, ${explainsItself(tongues) ? `in 2 to 8 words of ${voiceOf(tongues, level)}. Say what it means, never with the word itself or a form of it` : `very short, in ${VOICE[native]}. One or two words; add a colon and a few plain words only when that alone could be misunderstood${sample}`}.${sameFor(learning)}`;
 };
 
-export const translateSystem = (tongues: Tongues) => {
+export const translateSystem = (tongues: Tongues, level: Cefr) => {
   const { target, own } = both(tongues);
+  if (explainsItself(tongues))
+    return `A ${level} learner of ${target} did not understand a sentence. Answer with translation: the same message said again in easier ${target}, so that they understand it without a dictionary. Replace every hard word and every idiom by common words, and split a long sentence. Keep names, and keep a name of a speaker with a colon at the start. Add nothing and leave nothing out.
+${DATA_RULE}
+It is ${voiceOf(tongues, level)}. The rule about addressing the learner and naming verbs does not matter here: speak to whoever the sentence speaks to.`;
   return `A learner of ${target} wants to know what a sentence means. Answer with translation: the same message in ${own}, as someone would really say it, and not word by word. Keep names, and keep a name of a speaker with a colon at the start. Add nothing and explain nothing.
 ${DATA_RULE}
 ${own} here means ${VOICE[tongues.native]}. The rule about addressing the learner and naming verbs does not matter here: speak to whoever the sentence speaks to.`;
@@ -211,7 +229,7 @@ export const teachSystem = (level: Cefr, tongues: Tongues) => {
   const { target, own } = both(tongues);
   return `You teach one sentence structure to an adult learner of ${target} at CEFR level ${level}${native === 'arz' ? ' who lives in Egypt' : ''}. The learner reads explanations in ${own}. The structure has fixed words, and slots in brackets.
 ${DATA_RULE}
-Two languages: every "target" value, "answer", "examples", "starts", "levelUp", "wrong" and "right" are in ${target}. Every "native" value, "task", "when", "how" and "why" are in ${own}.
+${twoLanguages(tongues, target, own)} Every "target" value, "answer", "examples", "starts", "levelUp", "wrong" and "right" are in ${target}. Every "native" value, "task", "when", "how" and "why" are in ${own}.
 Rules:
 - short: what the structure says, 1 to 5 words. meaning: what it does, in one simple sentence that does not repeat short.
 - when: the moment it is for, and whether it is casual, formal or both. One or two short sentences.
@@ -222,7 +240,7 @@ ${situationRules(tongues, true)}
 - starts: 2 beginnings to finish, each with the fixed words up to the last slot, which is left out: "The thing about remote work is that". Everyday topics, no dots at the end.
 - levelUp: one other way to say the same that sounds more advanced, as a frame with slots, or null.
 - Apart from the structure, use vocabulary a ${level} learner knows, and at most ${EXAMPLE_WORDS[level] + 4} words in an example or answer.
-- ${own} here means ${VOICE[native]}. The learner may be a woman or a man, married or not: never have them speak to or about ${PARTNER[native] ?? ''}a wife or a husband. Keep everything short. Never translate word by word.${NATIVE_INFO[native].script === 'Arabic' ? ` Write ${target} words in Latin letters inside the explanation, never in Arabic letters.` : ''}${sameFor(learning)}`;
+- ${explained(tongues, own)} means ${voiceOf(tongues, level)}. The learner may be a woman or a man, married or not: never have them speak to or about ${PARTNER[native] ?? ''}a wife or a husband. Keep everything short. Never translate word by word.${NATIVE_INFO[native].script === 'Arabic' ? ` Write ${target} words in Latin letters inside the explanation, never in Arabic letters.` : ''}${sameFor(learning)}`;
 };
 
 const FLAVOUR: Record<Genre, string> = {
@@ -272,7 +290,7 @@ Answer with:
 - choices: 2 questions with 3 options each. The first is about why someone did or said something, the second about what a detail or a sentence tells us. Nobody can answer them without having read it; the wrong options are tempting and about as long as the right one. ask and options are in simple ${target}. right is the number of the right option, from 0; vary it. why is one short sentence in ${own} that points to the place in the story that shows it.
 - events: 4 things that happened${total === 1 ? '' : ' in this chapter'}, in the order in which they happened, each one short sentence in simple ${target}, clearly in one order only and without words such as "then" or "finally" that give the order away.
 - talk: one question in simple ${target} that people would really discuss after reading: what they would do, or what they think is behind it. It has no right answer.
-- ${own} here means ${VOICE[native]}.${sameFor(learning)}`;
+- ${explained(tongues, own)} means ${voiceOf(tongues, level)}.${sameFor(learning)}`;
 };
 
 /** The questions after an episode of the library. */
@@ -287,5 +305,5 @@ Answer with:
 - events: 4 things the programme talks about, in the order in which it does, each one short sentence in simple ${target}, clearly in one order only and without words such as "then" or "finally" that give the order away. Do not use the greeting or the goodbye.
 - talk: one question in simple ${target} that people would really discuss after watching, about their own life or opinion. It has no right answer.
 - words: 6 words or phrases from the transcript that are worth learning at level ${level} or a little above, most useful in everyday life first. If the programme teaches its own vocabulary, prefer that. None from <known>. term is the dictionary form, with no leading "to" and no article. gloss is its meaning here in simple ${target}, native is the same in ${own} in 1 to 5 words, and line is the sentence it is in, copied word for word from the transcript.
-- ${own} here means ${VOICE[native]}.${sameFor(learning)}`;
+- ${explained(tongues, own)} means ${voiceOf(tongues, level)}.${sameFor(learning)}`;
 };

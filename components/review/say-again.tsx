@@ -6,7 +6,7 @@ import type { Learning } from '@/lib/languages';
 import { Key, Trouble } from '../common';
 import { Icon } from '../icon';
 import { Listening } from './listening';
-import { SPEECH, useSpeech, type SpeechTrouble } from './use-speech';
+import { ONE_SENTENCE, SPEECH, useSpeech, type SpeechTrouble } from './use-speech';
 
 type State = { at: 'rest' } | { at: 'listening' } | { at: 'nothing' } | { at: 'said'; said: string; right: boolean } | { at: 'trouble'; trouble: SpeechTrouble };
 
@@ -20,16 +20,16 @@ const FIXES: Record<SpeechTrouble, string> = {
 };
 
 /** Says the repaired sentence once more, for its own sake: the grade stays as it is. While it listens it has the keys, which `onListening` tells. */
-export function SayAgain({ learning, isRight, onListening, quiet = false }: { /** Without its shortcut: for a page with several of them. */ quiet?: boolean; learning: Learning; isRight: (said: string) => boolean; onListening: (on: boolean) => void }) {
+export function SayAgain({ learning, isRight, onListening, onRight, enough, quiet = false }: { onRight?: () => void; /** Ends the listening at once. */ enough?: (said: string) => boolean; /** Without its shortcut: for a page with several of them. */ quiet?: boolean; learning: Learning; isRight: (said: string) => boolean; onListening: (on: boolean) => void }) {
   const [state, setState] = useState<State>({ at: 'rest' });
   const listening = state.at === 'listening';
   const mute = state.at === 'trouble' && state.trouble === 'unsupported';
   const settle = (next: State) => { setState(next); onListening(false); };
-  const { transcript, start, stop, cancel } = useSpeech(learning, {
-    onText: (said) => settle({ at: 'said', said, right: isRight(said) }),
+  const { transcript, quiet: pause, start, stop, cancel } = useSpeech(learning, {
+    onText: (said) => { const right = isRight(said); settle({ at: 'said', said, right }); if (right) onRight?.(); },
     onNothing: () => settle({ at: 'nothing' }),
     onTrouble: (trouble) => settle({ at: 'trouble', trouble }),
-  });
+  }, { ...ONE_SENTENCE, enough });
   const listen = () => { setState({ at: 'listening' }); onListening(true); start(); };
   const leave = () => { cancel(); settle({ at: 'rest' }); };
   const usable = Boolean(transcript.sure || transcript.rest);
@@ -37,7 +37,7 @@ export function SayAgain({ learning, isRight, onListening, quiet = false }: { /*
   if (listening)
     return (
       <>
-        <Listening transcript={transcript} learning={learning} />
+        <Listening transcript={transcript} learning={learning} quiet={pause} />
         <div className="acts">
           <Button type="button" variant="secondary" size="lg" onClick={leave}>Cancel<Key>Esc</Key></Button>
           <Button type="button" size="lg" disabled={!usable} onClick={stop}>Stop<Key>Enter</Key></Button>

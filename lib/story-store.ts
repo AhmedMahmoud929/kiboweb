@@ -15,6 +15,8 @@ interface Tables {
   learning: () => Learning;
   kv: (key: string) => string | undefined;
   putKv: (key: string, value: string) => unknown;
+  /** A card in the language that explains now. */
+  shown: (data: CardData) => CardData;
 }
 
 const toChapter = (r: Row): ChapterRow => ({
@@ -25,7 +27,7 @@ const toChapter = (r: Row): ChapterRow => ({
 export type StoryCandidate = Candidate & Pick<StoryWord, 'cardId' | 'gloss' | 'native'>;
 
 /** The stories, their chapters, and how the learner likes them. */
-export function storyStore({ all, one, run, together, now, learning, kv, putKv }: Tables) {
+export function storyStore({ all, one, run, together, now, learning, kv, putKv, shown }: Tables) {
   const toStory = (r: Row): StoryRow => ({
     id: String(r.id), learning: r.learning as Learning, native: r.native as StoryRow['native'], level: r.level as StoryRow['level'],
     title: String(r.title), genre: r.genre as StoryRow['genre'], total: Number(r.total),
@@ -94,11 +96,11 @@ export function storyStore({ all, one, run, together, now, learning, kv, putKv }
     candidates(): StoryCandidate[] {
       const cards = all(`SELECT id, data, due, reps, (SELECT max(at) FROM reviews WHERE card_id = cards.id AND (rating IN ('again', 'hard') OR verdict = 'fix')) AS missed
         FROM cards WHERE status = 'active' AND data IS NOT NULL AND learning = ?`, learning()).map((r): StoryCandidate => {
-        const { term, gloss, short } = CardData.parse(JSON.parse(String(r.data)));
+        const { term, gloss, short } = shown(CardData.parse(JSON.parse(String(r.data))));
         return { id: String(r.id), cardId: String(r.id), term, gloss, native: short.native, due: Number(r.due), reps: Number(r.reps), missed: r.missed as number | null };
       });
       const structures = all('SELECT id, lesson, right_count, created_at FROM structures WHERE learning = ? AND removed = 0 AND card_id IS NULL AND lesson IS NOT NULL AND right_count > 0', learning()).map((r): StoryCandidate => {
-        const { term, gloss, short } = Lesson.parse(JSON.parse(String(r.lesson))).card;
+        const { term, gloss, short } = shown(Lesson.parse(JSON.parse(String(r.lesson))).card);
         return { id: String(r.id), cardId: null, term, gloss, native: short.native, due: now(), reps: Number(r.right_count), missed: null };
       });
       return [...cards, ...structures];

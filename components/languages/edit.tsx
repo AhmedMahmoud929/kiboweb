@@ -4,11 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { count, duration } from '@/lib/client/format';
 import type { Profile } from '@/lib/contract';
-import { LEARNING, LEARNING_INFO, NATIVE, type Learning } from '@/lib/languages';
+import { anotherThan, LEARNING, LEARNING_INFO, NATIVE_INFO, type Learning } from '@/lib/languages';
 import { Modal } from '../common';
 import { Icon } from '../icon';
 import { GoalFields, HOURS_A_LEVEL } from '../settings/fields';
-import { LearningPicker, NativePicker } from '../settings/pickers';
+import { ExplainsPicker, LearningPicker } from '../settings/pickers';
 import { useLanguages, type OwnOf } from './use-languages';
 
 /** The languages that are not being learned yet. */
@@ -18,10 +18,12 @@ export const freeOf = (profiles: Profile[]) => LEARNING.filter((l) => !profiles.
 export function EditLanguage({ profiles, of, onClose }: { profiles: Profile[]; /** Without it a new one is made. */ of?: Profile; onClose: () => void }) {
   const { create, edit, remove } = useLanguages();
   const free = freeOf(profiles);
-  const native = profiles.find((p) => p.now)?.native ?? 'arz';
+  // A new language begins in the learner's own.
+  const home = profiles.find((p) => p.now)?.home ?? 'arz';
   const [own, setOwn] = useState<OwnOf>(() => {
-    if (of) { const { learning, native: explains, level, goal, goalHours } = of; return { learning, native: explains, level, goal, goalHours }; }
-    return { learning: free.find((l) => l !== native) ?? free[0] ?? 'en', native, level: 'A1', goal: 'A2', goalHours: HOURS_A_LEVEL };
+    if (of) { const { learning, native, home: mine, level, goal, goalHours } = of; return { learning, native, home: mine, level, goal, goalHours }; }
+    const learning = free.find((l) => l !== home) ?? free[0] ?? 'en';
+    return { learning, native: anotherThan(learning, home), home: anotherThan(learning, home), level: 'A1', goal: 'A2', goalHours: HOURS_A_LEVEL };
   });
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -30,17 +32,20 @@ export function EditLanguage({ profiles, of, onClose }: { profiles: Profile[]; /
     setBusy(true);
     try { await work; onClose(); } catch { setBusy(false); }
   };
-  // Someone who learns the language that explains needs another one for that.
-  const learn = (learning: Learning) => setOwn({ ...own, learning, native: own.native === learning ? NATIVE.find((n) => n !== learning) ?? own.native : own.native });
+  // A language that explained itself was the other one.
+  const learn = (learning: Learning) => { const mine = anotherThan(learning, own.home); setOwn({ ...own, learning, native: own.native === own.learning ? learning : anotherThan(learning, own.native), home: mine }); };
+
+  const changed = own.native === own.learning ? `The cards you have switch too: they already have their ${name}. Only some notes stay in ${NATIVE_INFO[of?.native ?? own.home].name}.`
+    : of?.native === of?.learning ? 'New cards will be explained in it. Cards you made before switch back to it, newer ones stay as they are.' : 'New cards will be explained in it. The ones you have stay as they are.';
 
   if (asking && of) return <DeleteLanguage profile={of} busy={busy} onNo={() => setAsking(false)} onYes={() => void run(remove(of.learning))} />;
   return (
     <Modal title={of ? name : 'New language'} onClose={onClose}>
       <form className="lang-form" onSubmit={(e) => { e.preventDefault(); if (!busy) void run(of ? edit(own) : create(own)); }}>
         {!of && <div><Label htmlFor="new-learning">I want to learn</Label><LearningPicker id="new-learning" value={own.learning} from={free} onChange={learn} /></div>}
-        <div><Label htmlFor="new-native">Explain it in</Label><NativePicker id="new-native" value={own.native} learning={own.learning} onChange={(n) => setOwn({ ...own, native: n })} /></div>
+        <ExplainsPicker id="new-native" value={own} learning={own.learning} onChange={(e) => setOwn({ ...own, ...e })} />
         <div className="gl"><GoalFields live ids="new-" value={own} onChange={(g) => setOwn({ ...own, ...g })} /></div>
-        {of ? own.native !== of.native && <p className="sm muted">New cards will be explained in it. The ones you have stay as they are.</p> : <p className="sm muted">It gets its own words and hours. The streak and the daily goals are shared.</p>}
+        {of ? own.native !== of.native && <p className="sm muted">{changed}</p> : <p className="sm muted">It gets its own words and hours. The streak and the daily goals are shared.</p>}
         <div className="acts">
           {of && profiles.length > 1 && <Button type="button" variant="ghost" className="mr-auto" disabled={busy} onClick={() => setAsking(true)}><Icon name="trash" />Delete</Button>}
           <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>

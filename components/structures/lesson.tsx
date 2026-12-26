@@ -1,7 +1,8 @@
 'use client';
 import type { Lesson } from '@/lib/contract';
 import { plain } from '@/lib/core/answers';
-import { fullMeaning, Hear, Mixed, own, Own } from '../common';
+import { tongueOf } from '@/lib/languages';
+import { fullMeaning, Hear, homeMeaning, Mixed, own, Own } from '../common';
 import { Frame } from '../frame';
 import { Icon } from '../icon';
 import { Sentence } from '../sentence';
@@ -10,10 +11,10 @@ import { Sentence } from '../sentence';
 export function LessonBody({ lesson: { card, when, how, trap, examples, levelUp } }: { lesson: Lesson }) {
   const { learning, native } = card;
   /** Heading and text run the same way. */
-  const told = (title: string, text: string) => <section {...own(native)}><h3>{title}</h3><Own native={native}><Mixed text={text} card={card} /></Own></section>;
+  const told = (title: string, text: string) => <section {...own(tongueOf(text, card))}><h3>{title}</h3><Own native={native}><Mixed text={text} card={card} /></Own></section>;
   return (
     <div className="ls">
-      <Own native={native} className="gloss">{fullMeaning(card)}</Own>
+      <Own native={native} known={homeMeaning(card)} className="gloss">{fullMeaning(card)}</Own>
       <div className="usage-two">{told('When to say it', when)}{told('What goes in the gaps', how)}</div>
       {trap && (
         <section>

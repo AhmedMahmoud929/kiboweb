@@ -26,7 +26,7 @@ export function Memory({ learned: { known, learning: middle, new: fresh, hardest
         <div className="hardest">
           <h3>Your hardest words</h3>
           <ul className="rows">
-            {hardest.map((w) => <li key={w.id}><Link href={`/words/${w.id}`} prefetch={false}><b lang={learning}><Frame term={w.term} /></b><Own native={native} className="muted">{w.native}</Own><span className="sm muted num">forgotten {w.lapses === 1 ? 'once' : count(w.lapses, 'time')}</span></Link></li>)}
+            {hardest.map((w) => <li key={w.id}><Link href={`/words/${w.id}`} prefetch={false}><b lang={learning}><Frame term={w.term} /></b><Own still native={native} className="muted">{w.native}</Own><span className="sm muted num">forgotten {w.lapses === 1 ? 'once' : count(w.lapses, 'time')}</span></Link></li>)}
           </ul>
         </div>
       )}

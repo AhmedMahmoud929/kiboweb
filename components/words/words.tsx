@@ -17,7 +17,7 @@ import { own, Segmented } from '../common';
 import { FindPhotos } from '../find-photos';
 import { BY, countBy, factName, fits, type FactFilter } from './facts';
 
-export interface WordRow { id: string; term: string; meaning: string; native: Native; photo: string | null; isNew: boolean; isDue: boolean; paused: boolean; strength: Strength; lapses: number; createdAt: number; when: string; facts: WordFacts | null }
+export interface WordRow { id: string; term: string; meaning: string; native: Native; /** The meaning in the learner's own language, where a card has both. */ also: string | null; photo: string | null; isNew: boolean; isDue: boolean; paused: boolean; strength: Strength; lapses: number; createdAt: number; when: string; facts: WordFacts | null }
 export type View = 'list' | 'grid';
 type Tab = 'all' | 'due' | 'new' | 'paused';
 type Sort = keyof typeof SORTS;
@@ -35,12 +35,13 @@ const ANY = 'any';
 
 // Arabic is searched the way it is typed: without vowel marks, and with any form of alef.
 const flat = (text: string) => text.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[أإآ]/g, 'ا').trim();
+const says = (r: WordRow, query: string) => [r.term, r.meaning, r.also ?? ''].some((text) => flat(text).includes(query));
 
 /** Someone came here for the words of one kind. */
 const asked = (filter: FactFilter) => Object.values(filter).some(Boolean);
 
 export function Words({ rows, view: first, filter: from }: { rows: WordRow[]; view: View; filter: FactFilter }) {
-  const { toast, refreshBatch, learning, native } = useShell();
+  const { toast, refreshBatch, learning, home } = useShell();
   const language = LEARNING_INFO[learning].name;
   const [q, setQ] = useState(() => (asked(from) ? '' : kept.q));
   const [tab, setTab] = useState<Tab>(() => (asked(from) ? 'all' : kept.tab));
@@ -63,12 +64,12 @@ export function Words({ rows, view: first, filter: from }: { rows: WordRow[]; vi
   const fit = filtered ? rows.filter((r) => fits(r.facts, filter)) : rows;
   const inTab: Record<Tab, WordRow[]> = { all: fit, due: fit.filter((r) => r.isDue), new: fit.filter((r) => r.isNew), paused: fit.filter((r) => r.paused) };
   const query = flat(q);
-  const found = inTab[tab].filter((r) => !query || flat(r.term).includes(query) || flat(r.meaning).includes(query));
+  const found = inTab[tab].filter((r) => !query || says(r, query));
   const { by } = SORTS[sort];
   const shown = by ? found.toSorted(by) : found;
   const due = rows.filter((r) => r.isDue).length;
   const isWord = /^[\p{Script=Latin}'’ -]+$/u.test(q.trim());
-  const elsewhere = (tab !== 'all' || filtered) && rows.some((r) => flat(r.term).includes(query) || flat(r.meaning).includes(query));
+  const elsewhere = (tab !== 'all' || filtered) && rows.some((r) => says(r, query));
   const add = async () => {
     const word = q.trim();
     try {
@@ -85,7 +86,7 @@ export function Words({ rows, view: first, filter: from }: { rows: WordRow[]; vi
     <main className="wrap">
       <div className="head" style={{ marginBottom: 'var(--s5)' }}><h1>My words</h1>{tab === 'due' && due > 0 && <Link className={buttonVariants()} href="/review">Review {count(due, 'word')}</Link>}</div>
       <div className="tools">
-        <div className="srch"><Icon name="search" /><label className="sr" htmlFor="search">Search words</label><Input id="search" type="search" dir="auto" placeholder={`Search in ${language} or ${NATIVE_INFO[native].name.replace(/^(Egyptian|Standard) /, '')}`} value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <div className="srch"><Icon name="search" /><label className="sr" htmlFor="search">Search words</label><Input id="search" type="search" dir="auto" placeholder={`Search in ${language} or ${NATIVE_INFO[home].name.replace(/^(Egyptian|Standard) /, '')}`} value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <Segmented label="Filter" value={tab} options={[name('All', 'all'), name('Due', 'due'), name('New', 'new'), ...(tab === 'paused' || rows.some((r) => r.paused) ? [name('Paused', 'paused')] : [])]} onChange={setTab} />
         <Segmented<View> className="views" label="View" value={view} options={[{ value: 'list', label: <><Icon name="list" /><span className="sr">List</span></> }, { value: 'grid', label: <><Icon name="grid" /><span className="sr">Grid</span></> }]} onChange={show} />
         <div className="by">

@@ -8,9 +8,9 @@ import { firstLetters, letterCount, sentenceStart, type HintStep } from '@/lib/c
 import { letters } from '@/lib/core/term';
 import { dayLabel } from '@/lib/client/format';
 import { Icon } from '../icon';
-import { Sentence } from '../sentence';
+import { HelpWords, Sentence } from '../sentence';
 import { Frame } from '../frame';
-import { fullMeaning, Hear, Key, Mixed, own, Own } from '../common';
+import { fullMeaning, Hear, homeMeaning, Key, Mixed, Own } from '../common';
 
 /** The first letters, once they were asked for: shown, or covered again. `last` when they are the newest hint. */
 interface Letters { letters: 'shown' | 'covered' | null; last: boolean; onToggle: () => void }
@@ -53,8 +53,8 @@ export function Hints({ steps, covered, onToggle, data, situation }: { steps: Hi
   if (!rows.length) return null;
   const title = (step: Row) => (step === 'start' && isFrame(data.term) ? 'What goes in the gaps' : TITLES[step]);
   const show = (step: Row) => {
-    if (step === 'meaning') return <Own native={data.native} className="text-xl">{data.short.native}</Own>;
-    if (step === 'words') return <div className="pairs">{situation.words.map((w) => <span key={w.target}><Sentence bare text={w.target} learning={data.learning} /><span className="muted" {...own(data.native)}>{w.native}</span></span>)}</div>;
+    if (step === 'meaning') return <Own native={data.native} known={data.home?.short} className="text-xl">{data.short.native}</Own>;
+    if (step === 'words') return <HelpWords situation={situation} data={data} />;
     return <p className="text-xl font-light" lang={data.learning}>{sentenceStart(situation.answer)}</p>;
   };
   return (
@@ -127,7 +127,7 @@ export function GivenUp({ data, answer }: { data: CardData; answer: string }) {
     <>
       <h1 className="gave" role="status"><Term data={data} /></h1>
       <p className="sm muted mt-1">{[data.ipa, isFrame(data.term) ? '' : data.pos].filter(Boolean).join('  ')}</p>
-      <Own native={data.native} className="mt-3 text-center text-xl">{fullMeaning(data)}</Own>
+      <Own native={data.native} known={homeMeaning(data)} className="mt-3 text-center text-xl">{fullMeaning(data)}</Own>
       <div className="better"><h2>Here you could say</h2><p><Sentence text={answer} learning={data.learning} /><Hear text={plain(answer)} learning={data.learning} /></p></div>
     </>
   );

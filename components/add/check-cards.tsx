@@ -7,9 +7,10 @@ import { api, messageOf } from '@/lib/client/api';
 import { count } from '@/lib/client/format';
 import { useKeys } from '@/lib/client/use-keys';
 import type { Batch, CardData } from '@/lib/contract';
+import { tongueOf } from '@/lib/languages';
 import { Icon } from '../icon';
 import { PhotoDialog } from '../photo-dialog';
-import { Sentence } from '../sentence';
+import { Moment, Sentence } from '../sentence';
 import { useShell } from '../shell';
 import { Hear, Key, Own } from '../common';
 import { FindPhotos } from '../find-photos';
@@ -97,7 +98,7 @@ export function CheckCards() {
               ) : (
                 <>
                   <div>
-                    <div className="t"><h2 lang={c.data.learning}>{c.data.term}</h2><Hear learning={c.data.learning} text={c.data.term} label={`Hear ${c.data.term}`} /><Own native={c.data.native}>{c.data.short.native}</Own></div>
+                    <div className="t"><h2 lang={c.data.learning}>{c.data.term}</h2><Hear learning={c.data.learning} text={c.data.term} label={`Hear ${c.data.term}`} /><Own native={c.data.native} known={c.data.home?.short}>{c.data.short.native}</Own></div>
                     <p className="ex"><Sentence text={c.data.example} learning={c.data.learning} /></p>
                     <Situations data={c.data} />
                   </div>
@@ -126,8 +127,8 @@ function Situations({ data }: { data: CardData }) {
   const [first, ...others] = data.situations;
   return (
     <>
-      <Own native={data.native} className="sit">{first?.ask.native} {first?.task}</Own>
-      {open ? others.map((s) => <Own key={s.ask.native} native={data.native} className="sit">{s.ask.native} {s.task}</Own>)
+      {first && <Own native={tongueOf(first.ask.native, data)} className="sit"><Moment situation={first} data={data} /></Own>}
+      {open ? others.map((s) => <Own key={s.ask.native} native={tongueOf(s.ask.native, data)} className="sit"><Moment situation={s} data={data} /></Own>)
         : <Button type="button" variant="ghost" className="-ml-3.5 mt-1" onClick={() => setOpen(true)}><Icon name="down" />{count(others.length, 'more situation')}</Button>}
     </>
   );

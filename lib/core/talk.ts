@@ -149,11 +149,28 @@ export function usedIn(text: string, term: string, learning: Learning): boolean 
   return frameParts(term).filter((p) => !p.slot && letters(p.text)).every((p) => has(text, p.text));
 }
 
+/** Whether a repair is in a longer talk or text: the right part is there, and the wrong one is gone from where it was. */
+export function isMended(text: string, { said, from, to }: Pick<TalkFix, 'said' | 'from' | 'to'>): boolean {
+  if (!has(text, to)) return false;
+  if (has(to, from)) return true;
+  // One word alone may be right somewhere else, so it is looked for with its neighbours.
+  const all = tokens(said);
+  const [word, ...more] = tokens(from);
+  const at = word && !more.length ? all.indexOf(word) : -1;
+  return !has(text, at < 0 ? from : all.slice(Math.max(0, at - 1), at + 2).join(' '));
+}
+
 /** A sentence said right: the repaired part is there, and the wrong one is gone. */
 export function isRepaired(said: string, { from, to, better }: Pick<TalkFix, 'from' | 'to' | 'better'>): boolean {
   if (letters(said) === letters(better)) return true;
   // What stays wrong may be a part of what is right: "need" in "need to".
   return has(said, to) && (has(to, from) || !has(said, from)) && tokens(said).length >= tokens(better).length * 0.6;
+}
+
+/** An explanation that does not say the answer yet. */
+export function veiled(why: string, answer: string): string {
+  const part = answer.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return part ? why.replace(new RegExp(`(?<![\\p{L}\\p{N}])${part}(?![\\p{L}\\p{N}])`, 'giu'), '___') : why;
 }
 
 export const wordCount = (text: string) => tokens(text).length;

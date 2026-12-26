@@ -1,6 +1,6 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
+import { isValidElement, useEffect, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -8,10 +8,11 @@ import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import type { CardData, CardImage } from '@/lib/contract';
-import { NATIVE_INFO, type Learning, type Native, type Tongues } from '@/lib/languages';
+import { NATIVE_INFO, tongueOf, type Learning, type Native, type Tongues } from '@/lib/languages';
 import type { Problem } from '@/lib/providers';
 import { cn } from '@/lib/utils';
 import { Icon } from './icon';
+import { Told } from './sentence';
 import { useShell } from './shell';
 
 const never = () => () => {};
@@ -55,16 +56,24 @@ export function Hear({ text, label = 'Hear the sentence', learning }: { text: st
 /** Says which language a text is in and which way it runs. */
 export const own = (native: Native) => ({ lang: NATIVE_INFO[native].tag, dir: NATIVE_INFO[native].dir });
 
-/** Text in the language that explains. */
-export const Own = ({ native, children, className }: { native: Native; children: ReactNode; className?: string }) => <p className={cn('own', className, NATIVE_INFO[native].dir === 'rtl' && 'leading-(--leading-ar)')} {...own(native)}>{children}</p>;
+/** Text in the language that explains. When that is the learned one, its words can be tapped, unless it is `still`: inside a link. `known` is the same in the learner's own language. */
+export function Own({ native, children, className, still, known, as: Tag = 'p' }: { native: Native; children: ReactNode; className?: string; still?: boolean; known?: string | undefined; as?: 'p' | 'span' }) {
+  const { learning } = useShell();
+  const card = { learning, native };
+  const text = typeof children === 'string' ? children : isValidElement<ComponentProps<typeof Mixed>>(children) && children.type === Mixed ? children.props.text : null;
+  const tongue = text === null ? native : tongueOf(text, card);
+  return <Tag className={cn('own', className, NATIVE_INFO[tongue].dir === 'rtl' && 'leading-(--leading-ar)')} {...own(tongue)}>{text !== null && !still ? <Told text={text} card={card} known={known} /> : children}</Tag>;
+}
 
 /** Arabic with words of the learned language in it: without the isolation a full stop lands on the wrong side. */
-export function Mixed({ text, card: { learning, native } }: { text: string; card: Tongues }) {
-  if (NATIVE_INFO[native].script !== 'Arabic') return text;
+export function Mixed({ text, card: { learning } }: { text: string; card: Tongues }) {
+  if (!/\p{Script=Arabic}/u.test(text)) return text;
   return text.split(/([\p{Script=Latin}][\p{Script=Latin}\d'’ -]*[\p{Script=Latin}\d]|\p{Script=Latin})/u)
     .map((part, i) => (i % 2 ? <bdi key={i} lang={learning} dir="ltr">{part}</bdi> : part));
 }
 
+/** The meaning in the learner's own language, on a card that is explained in the learned one but was not always. */
+export const homeMeaning = ({ home }: CardData): string | undefined => home ? (home.short === home.meaning ? home.short : `${home.short}: ${home.meaning}`) : undefined;
 export const fullMeaning = ({ short, meaning }: CardData) => (short.native === meaning.native ? short.native : `${short.native}: ${meaning.native}`);
 
 /** What the photo shows, unless saying it would give the word away. */

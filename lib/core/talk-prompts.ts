@@ -1,9 +1,12 @@
 import { SLIP_KINDS, type Cefr, type TalkKind } from '../contract';
-import { LEARNING_INFO, NATIVE_INFO, type Tongues } from '../languages';
-import { DATA_RULE, VOICE } from './prompts';
+import { explainsItself, LEARNING_INFO, NATIVE_INFO, type Tongues } from '../languages';
+import { DATA_RULE, voiceOf } from './prompts';
 import { linesOf, secondsOf, wordsOf } from './talk-sizes';
 
 const names = ({ learning, native }: Tongues) => ({ target: LEARNING_INFO[learning].name, own: NATIVE_INFO[native].name });
+/** Where the learned language explains itself, an instruction could say what the learner has to find. */
+const inOneLanguage = (tongues: Tongues, target: string): string => (explainsItself(tongues) ? `
+- Everything is in ${target}, also what is explained, and nothing is translated. place, goals and the native of ideas tell the learner what to do in easy words: "Say what happened to the shoes". They never hold a sentence that could be said as it is.` : '');
 const NEVER = 'Nothing sexual, no alcohol or gambling, no party politics, nothing that makes fun of a religion or a people. The learner may be a woman or a man, married or not: never decide that for them.';
 
 const WHAT: Record<TalkKind, (target: string, level: Cefr) => string> = {
@@ -43,7 +46,7 @@ For every scene:
 - Do not repeat the idea of a scene in <done_before>. <likes> can colour one of them.
 - <wish> is what the learner asked for, in any language: keep to it closely, and only add what makes it a real scene.
 - Apart from the learner's words, use ${target} that a ${level} learner understands.
-- ${own} here means ${VOICE[tongues.native]}. Never translate word by word.
+- ${own} here means ${voiceOf(tongues, level)}. Never translate word by word.${inOneLanguage(tongues, target)}
 - ${NEVER}`;
 };
 
@@ -60,7 +63,7 @@ ${DATA_RULE}
 - over: true only when your line ends the conversation: the goals are reached and you say a natural goodbye, or after about ${linesOf(level) + 2} lines of the learner. Do not drag it out once everything is settled.
 - ideas: exactly 2 different things the learner could say next, towards a goal that is still open. native is the idea in ${own}, 3 to 8 words; start is how it could begin in ${target}, 2 to 5 words, without the rest.${again ? `
 - The learner plays this scene for the second time or more, to get fluent. Keep the place, the person and the goals, but change a detail or two, so that it cannot be recited. Give them natural chances to use the expressions in <to_use>.` : ''}
-- ${own} here means ${VOICE[tongues.native]}.`;
+- ${own} here means ${voiceOf(tongues, level)}.${inOneLanguage(tongues, target)}`;
 };
 
 export const reviewSystem = (level: Cefr, tongues: Tongues, kind: TalkKind) => {
@@ -82,15 +85,15 @@ Answer with:
 - model: ${kind === 'chat' ? 'null.' : `the same ${it} as a native speaker might have it: their ideas and order, nothing invented, in ${target} that a ${level} learner can follow and reuse, about as long as theirs.`}
 Rules:
 - ${kind === 'write' ? 'Spelling mistakes count when the word is wrong, but a missing comma or capital letter does not.' : 'It came from speech recognition. Never comment on punctuation, capital letters, spelling, or hesitations and repetitions. When a word makes no sense but sounds like one that fits, it was heard wrong: leave it out.'}
-- praise and every why are in ${VOICE[tongues.native]}.${NATIVE_INFO[tongues.native].script === 'Arabic' ? ` The only Latin letters allowed there are ${target} words being quoted or taught.` : ''} Never blame the learner. ${own} is never translated word by word.`;
+- praise and every why are in ${voiceOf(tongues, level)}.${NATIVE_INFO[tongues.native].script === 'Arabic' ? ` The only Latin letters allowed there are ${target} words being quoted or taught.` : ''} Never blame the learner. ${own} is never translated word by word.`;
 };
 
 export const howSystem = (level: Cefr, tongues: Tongues) => {
   const { target, own } = names(tongues);
-  return `A ${level} learner of ${target} is in the middle of a conversation or a text and does not know how to say something. They tell you in <meaning>, in ${own}, in ${target} with gaps, or mixed.
+  return `A ${level} learner of ${target} is in the middle of a conversation or a text and does not know how to say something. They tell you in <meaning>, in ${explainsItself(tongues) ? 'their own language' : own}, in ${target} with gaps, or mixed.
 ${DATA_RULE}
 Answer with:
 - say: the one natural way to say it here in ${target}, as simple as a ${level} learner can manage. Only the sentence, as they would say it themselves. When <meaning> is a single word, the word.
 - term: the part of it worth keeping, as a dictionary would have it, 1 to 5 words: "run out of", "make up my mind". No leading "to" and no slots.
-- note: when there is something to watch out for, one short line in ${VOICE[tongues.native]}, otherwise null.`;
+- note: when there is something to watch out for, one short line in ${voiceOf(tongues, level)}, otherwise null.`;
 };

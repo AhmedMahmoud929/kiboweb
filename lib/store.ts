@@ -6,6 +6,7 @@ import { CardData, EASY_AFTER, SETUP_STEPS, Settings, type Activity, type Counte
 import { AppError } from './core/errors';
 import type { Photo } from './core/deps';
 import { DRAWN } from './core/drawing';
+import { explainedCard } from './core/explained';
 import { isFrame } from './core/frame';
 import type { Learning, Native } from './languages';
 import { newCard, ratingPreview, readCard, schedule } from './core/schedule';
@@ -14,7 +15,7 @@ import { isFormOf } from './core/words';
 import { dayNumber, endOfDay, finishDay, paceOf, weekStart } from './days';
 import { gameStore } from './game-store';
 import { episodeStore } from './episode-store';
-import { ownIn, ownOf, profileStore } from './profile-store';
+import { ownIn, ownOf, profileStore, withHome } from './profile-store';
 import { storyStore } from './story-store';
 import { structureStore } from './structure-store';
 import { talkStore } from './talk-store';
@@ -149,7 +150,7 @@ export const DEFAULTS: Settings = {
     check: { provider: 'claude-code', model: claudeCode.check },
     photo: { provider: 'claude-code', model: claudeCode.photo },
   },
-  learning: 'en', native: 'arz', level: 'B1', goal: 'B2', goalHours: 200, minutesBefore: 0, dailyMinutes: 10, voice: 'normal', sounds: true,
+  learning: 'en', native: 'arz', home: 'arz', level: 'B1', goal: 'B2', goalHours: 200, minutesBefore: 0, dailyMinutes: 10, voice: 'normal', sounds: true,
 };
 
 type Row = Record<string, string | number | null>;
@@ -159,7 +160,7 @@ const HARDEST = 5;
 /** Days between reviews after which a word counts as known. */
 const KNOWN_AFTER = 21;
 const strengthOf = (r: Row): Strength => (Number(r.reps) === 0 ? 'new' : readCard(String(r.fsrs)).scheduled_days >= KNOWN_AFTER ? 'known' : 'learning');
-const toCard = (r: Row): CardRow => ({
+const readRow = (r: Row): CardRow => ({
   id: String(r.id), input: String(r.input), context: r.context as string | null,
   status: r.status as CardRow['status'], error: r.error as CardError | null, detail: r.detail as string | null, sure: r.sure === 1,
   data: r.data === null ? null : CardData.parse(JSON.parse(String(r.data))),
@@ -214,13 +215,16 @@ export function openStore(file: string, now: () => number = Date.now) {
   // Left over from a stop in the middle of making.
   run("UPDATE cards SET status = 'queued' WHERE status = 'making'");
 
+  /** What is stored, in the language that explains now. */
+  const shown = (data: CardData): CardData => explainedCard(data, nativeIn(data.learning));
+  const toCard = (r: Row): CardRow => { const card = readRow(r); return { ...card, data: card.data && shown(card.data) }; };
   const kv = (key: string) => one('SELECT value FROM kv WHERE key = ?', key)?.value as string | undefined;
   const putKv = (key: string, value: string) => run('INSERT INTO kv VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', key, value);
 
   const settings = (): Settings => {
     const saved = JSON.parse(kv('settings') ?? '{}') as Partial<Settings>;
     const parsed = Settings.safeParse({ ...DEFAULTS, ...saved });
-    return parsed.success ? parsed.data : DEFAULTS;
+    return parsed.success ? withHome(parsed.data.learning, parsed.data) : DEFAULTS;
   };
   const get = (id: string): CardRow => {
     const row = one('SELECT * FROM cards WHERE id = ?', id);
@@ -270,12 +274,13 @@ export function openStore(file: string, now: () => number = Date.now) {
 
   const episodes = episodeStore({ all, one, run, together, now, kv, putKv });
 
+  const nativeIn = (language: Learning): Native => ownIn({ kv, settings }, language).native;
   const setup = (): SetupStep => SETUP_STEPS.find((step) => step === kv('setup')) ?? 'intro';
   const saveSettings = (patch: Partial<Settings>): Settings => {
     const before = settings();
     const moved = patch.learning !== undefined && patch.learning !== before.learning;
-    const next = Settings.parse({ ...before, ...(moved && patch.learning ? ownIn({ kv, settings }, patch.learning) : null), ...patch });
-    if (next.learning === next.native) throw new AppError('bad_request', 'The language you learn and the one that explains have to be different.');
+    const wanted = Settings.parse({ ...before, ...(moved && patch.learning ? ownIn({ kv, settings }, patch.learning) : null), ...patch });
+    const next = withHome(wanted.learning, wanted);
     // A new goal after a reached one starts from zero.
     const total = [...spentDays().mine.values()].reduce((a, b) => a + b, 0);
     const reached = total - before.minutesBefore >= before.goalHours * 60;
@@ -290,10 +295,10 @@ export function openStore(file: string, now: () => number = Date.now) {
   return {
     game,
     profiles: profileStore({ all, one, run, together, now, settings, saveSettings, kv, putKv, keepDays: () => { for (const day of game.studiedDays()) run('INSERT OR IGNORE INTO done_days VALUES (?)', day); } }),
-    structures: structureStore({ all, one, run, together, now, learning, addCard }),
+    structures: structureStore({ all, one, run, together, now, learning, addCard, shown }),
     episodes,
     talks: talkStore({ all, one, run, together, now, learning }),
-    stories: storyStore({ all, one, run, together, now, learning, kv, putKv }),
+    stories: storyStore({ all, one, run, together, now, learning, kv, putKv, shown }),
     close: () => db.close(),
     /** Writes all of it to another file, without the keys. */
     copyTo(target: string) {
@@ -325,7 +330,7 @@ export function openStore(file: string, now: () => number = Date.now) {
     /** The level of a language, also when another one is being learned now. */
     levelIn: (language: Learning): Settings['level'] => ownIn({ kv, settings }, language).level,
     /** The language that explains it. */
-    nativeIn: (language: Learning): Native => ownIn({ kv, settings }, language).native,
+    nativeIn,
     savedKey: (name: KeyName) => kv(`key:${name}`),
     saveKey(name: KeyName, value: string) {
       if (value) putKv(`key:${name}`, value);
@@ -477,11 +482,11 @@ export function openStore(file: string, now: () => number = Date.now) {
     easyCards(): EasyCard[] {
       return all(`SELECT id, data, past FROM cards WHERE status = 'active' AND paused = 0 AND data IS NOT NULL AND due > ? AND reps - fresh_from >= ${EASY_AFTER} AND ${EASY_AFTER} = (
         SELECT count(*) FROM (SELECT rating, verdict FROM reviews WHERE card_id = cards.id ORDER BY id DESC LIMIT ${EASY_AFTER}) WHERE rating IN ('good', 'easy') AND verdict IS NOT 'fix'
-      ) ORDER BY due`, endOfDay(now())).map((r) => ({ id: String(r.id), data: CardData.parse(JSON.parse(String(r.data))), past: JSON.parse(String(r.past)) as Situation[], saved: String(r.data) }));
+      ) ORDER BY due`, endOfDay(now())).map((r) => ({ id: String(r.id), data: shown(CardData.parse(JSON.parse(String(r.data)))), past: JSON.parse(String(r.past)) as Situation[], saved: String(r.data) }));
     },
     /** Its schedule and reviews stay. Does nothing when the card was changed or removed in the meantime. */
     setSituations({ id, data, past, saved }: EasyCard, situations: Situation[]) {
-      run('UPDATE cards SET data = ?, past = ?, fresh_from = reps WHERE id = ? AND data = ?', JSON.stringify({ ...data, situations }), JSON.stringify([...past, ...data.situations].slice(-PAST_KEPT)), id, saved);
+      run('UPDATE cards SET data = ?, past = ?, fresh_from = reps WHERE id = ? AND data = ?', JSON.stringify({ ...data, situations, ...(data.home ? { home: { ...data.home, situations: [] } } : {}) }), JSON.stringify([...past, ...data.situations].slice(-PAST_KEPT)), id, saved);
     },
     lastReview(id: string): { at: number; rating: Rating } | null {
       const row = one('SELECT at, rating FROM reviews WHERE card_id = ? ORDER BY id DESC LIMIT 1', id);

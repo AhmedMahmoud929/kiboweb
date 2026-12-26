@@ -9,7 +9,7 @@ import { openStore, type Store } from '../lib/store';
 import { card } from './helpers';
 
 const NOON = new Date(2026, 11, 20, 12).getTime();
-const GERMAN = { native: 'en', level: 'A2', goal: 'B1', goalHours: 150 } as const;
+const GERMAN = { native: 'en', home: 'en', level: 'A2', goal: 'B1', goalHours: 150 } as const;
 const add = (store: Store, term: string) => {
   store.enqueue([{ text: term }]);
   const { id, learning } = store.takeQueued()!;
@@ -36,7 +36,8 @@ test('the data from before is the first language, and each language keeps its ow
   store.saveSettings({ learning: 'de' });
   assert.deepEqual([store.settings().level, store.settings().goal, store.settings().native], ['B1', 'B2', 'en']);
   assert.throws(() => store.profiles.create('en', GERMAN), /already/);
-  assert.throws(() => store.profiles.edit('de', { native: 'de' }), /different/);
+  store.profiles.edit('de', { native: 'de' });
+  assert.deepEqual([store.settings().native, store.settings().home], ['de', 'en'], 'the learned language can explain itself, with the language of before beside it');
   assert.throws(() => store.profiles.edit('fr', { level: 'A1' }), /don’t learn/);
   store.close();
 });

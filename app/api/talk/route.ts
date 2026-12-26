@@ -18,7 +18,7 @@ export const POST = route(async (request) => {
   const action = await body(request, Action);
   if (action.do === 'wish') return { id: await talks.wish(action.kind, action.wish, AbortSignal.any([request.signal, AbortSignal.timeout(90_000)])) };
   if (action.do === 'blank') return { id: talks.blank() };
-  if (action.do === 'others') TALK_KINDS.forEach(talks.others);
+  if (action.do === 'others') TALK_KINDS.forEach((kind) => talks.others(kind));
   else talks.fill(true);
   return talks.state(provider());
 });

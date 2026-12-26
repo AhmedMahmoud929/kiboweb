@@ -16,7 +16,7 @@ export const Bi = z.object({ native: z.string().min(1), target: z.string().min(1
 /** A sentence with the studied word between asterisks: "We had to *postpone* the trip." A structure has one marked part for each of its fixed parts. */
 export const Marked = z.string().regex(/^[^*]*(?:\*[^*]+\*[^*]*)+$/, 'the studied word between asterisks: *word*');
 /** A word the learner may be missing for a task, never the studied word itself. */
-export const HelpWord = z.object({ target: z.string().min(1).max(40), native: z.string().min(1).max(40) });
+export const HelpWord = z.object({ target: z.string().min(1).max(40), native: z.string().min(1).max(60) });
 export type HelpWord = z.infer<typeof HelpWord>;
 /** `ask` tells the moment. `task` is its last line, in the native language, which says what to do: "قول لمديرك." */
 export const Situation = z.object({ ask: Bi, task: z.string().min(1).max(80), answer: Marked, words: z.array(HelpWord).min(2).max(4) });
@@ -61,6 +61,8 @@ export const CardData = z.object({
   image: CardImage.nullable(),
   /** Photo searches, kept for "find another". */
   queries: z.array(z.string()),
+  /** What the card said in the learner's own language, when it is now explained in the one being learned. */
+  home: z.object({ native: z.enum(NATIVE), short: z.string(), meaning: z.string(), situations: z.array(z.string()) }).nullish(),
   /** Missing on cards made before 26 December 2026 until they are looked up. */
   facts: WordFacts.nullish(),
 });
@@ -249,6 +251,8 @@ export const Settings = z.object({
   jobs: z.object({ write: JobSetting, check: JobSetting, photo: JobSetting }),
   learning: z.enum(LEARNING),
   native: z.enum(NATIVE),
+  /** The learner's own language: the same as `native`, or what is one click away when the learned language explains itself. */
+  home: z.enum(NATIVE),
   level: z.enum(CEFR),
   goal: z.enum(CEFR),
   goalHours: z.number().int().min(1).max(5000),
@@ -287,7 +291,7 @@ export const SETUP_STEPS = ['intro', 'languages', 'level', 'plan', 'ai', 'photos
 export type SetupStep = (typeof SETUP_STEPS)[number];
 
 /** A language being learned, with what belongs to it. */
-export interface Profile extends Pick<Settings, 'learning' | 'native' | 'level' | 'goal' | 'goalHours'> { /** The one the pages show. */ now: boolean; words: number; texts: number; stories: number; /** Talks that were begun. */ talks: number; /** Studied so far. */ minutes: number }
+export interface Profile extends Pick<Settings, 'learning' | 'native' | 'home' | 'level' | 'goal' | 'goalHours'> { /** The one the pages show. */ now: boolean; words: number; texts: number; stories: number; /** Talks that were begun. */ talks: number; /** Studied so far. */ minutes: number }
 
 export const STRENGTHS = ['new', 'learning', 'known'] as const;
 export type Strength = (typeof STRENGTHS)[number];

@@ -6,7 +6,7 @@ import { isFrame } from './frame';
 import { situationsSystem, tag } from './prompts';
 import { Situations } from './schemas';
 import { letters } from './term';
-import { cardProblems } from './validate';
+import { cardProblems, mirrored } from './validate';
 
 /** Three new moments for the same word and meaning. `past` are the ones the card had before its present ones. */
 export async function newSituations(ai: Ai, card: CardData, past: Situation[]): Promise<Situation[]> {
@@ -15,7 +15,7 @@ export async function newSituations(ai: Ai, card: CardData, past: Situation[]): 
   const parse = (data: unknown): Parsed<Situation[]> => {
     const parsed = parseWith(Situations, data);
     if (!parsed.ok) return parsed;
-    const { situations } = parsed.value;
+    const { situations } = mirrored(card, parsed.value);
     const problems = cardProblems({ ...card, situations }).filter((p) => p.startsWith('situations'));
     situations.forEach((s, i) => { if (used.has(letters(s.ask.target)) || used.has(letters(s.answer))) problems.push(`situations[${i}] is one of the old situations.`); });
     return problems.length ? { ok: false, problems } : { ok: true, value: situations };

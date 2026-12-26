@@ -12,7 +12,7 @@ import { Sentence } from '../sentence';
 import { useShell } from '../shell';
 
 /** What to say next, and how to say what is on the learner's mind. */
-export function Help({ talk, ideas }: { talk: TalkRow; ideas: TalkIdea[] }) {
+export function Help({ talk, ideas, onStart, onSay }: { talk: TalkRow; ideas: TalkIdea[]; /** Puts the start of an idea where the learner writes. */ onStart?: (start: string) => void; /** Says a found sentence right away. */ onSay?: (sentence: string) => void }) {
   const { learning, native } = talk;
   const { refreshBatch } = useShell();
   const [meaning, setMeaning] = useState('');
@@ -45,7 +45,7 @@ export function Help({ talk, ideas }: { talk: TalkRow; ideas: TalkIdea[] }) {
   };
   return (
     <section className="helps" aria-label="Help">
-      {ideas.length > 0 && <ul>{ideas.map((i) => <li key={i.native}><Own native={native}>{i.native}</Own><span className="muted" lang={learning} dir="ltr">{i.start.replace(/[.…\s]+$/, '')} …</span></li>)}</ul>}
+      {ideas.length > 0 && <ul>{ideas.map((i) => { const start = i.start.replace(/[.…\s]+$/, ''); const idea = <><Own native={native}>{i.native}</Own><span className="muted" lang={learning} dir="ltr">{start} …</span></>; return <li key={i.native}>{onStart ? <button type="button" onClick={() => onStart(`${start} `)}>{idea}</button> : idea}</li>; })}</ul>}
       <form onSubmit={(e) => { e.preventDefault(); void ask(); }}>
         <label className="sr" htmlFor="meaning">How do I say</label>
         <Input id="meaning" data-first="" {...(meaning ? { dir: 'auto' } : {})} maxLength={200} autoComplete="off" placeholder={`How do I say … (in ${NATIVE_INFO[native].name})`} value={meaning} onChange={(e) => setMeaning(e.target.value)} />
@@ -57,7 +57,7 @@ export function Help({ talk, ideas }: { talk: TalkRow; ideas: TalkIdea[] }) {
           <div className="how">
             <p><Sentence text={found.say} learning={learning} /><Hear text={found.say} learning={learning} /></p>
             {found.note && <p className="sm muted own" {...own(native)}><Mixed text={found.note} card={talk} /></p>}
-            {saved ? <p className="sm muted">{saved}</p> : <Button type="button" variant="ghost" onClick={add}><Icon name="plus" />Add “{found.term}” to my words</Button>}
+            <div className="row">{onSay && <Button type="button" variant="secondary" onClick={() => onSay(found.say)}><Icon name="mic" />Say it now</Button>}{saved ? <p className="sm muted">{saved}</p> : <Button type="button" variant="ghost" onClick={add}><Icon name="plus" />Add “{found.term}” to my words</Button>}</div>
           </div>
         )}
       </div>

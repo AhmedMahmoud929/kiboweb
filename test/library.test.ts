@@ -69,6 +69,6 @@ test('the library keeps its lists, says when nothing came, and takes a pasted te
 
 test('a translation in the wrong language is asked for again', async () => {
   const w = fake({ translate: [{ translation: 'They had to delay it.' }, { translation: 'اضطروا يأجلوه.' }] });
-  assert.equal(await translate(w.ai, { learning: 'en', native: 'arz' }, 'They had to postpone it.'), 'اضطروا يأجلوه.');
+  assert.equal(await translate(w.ai, { learning: 'en', native: 'arz' }, 'B1', 'They had to postpone it.'), 'اضطروا يأجلوه.');
   assert.equal(w.calls.length, 2);
 });

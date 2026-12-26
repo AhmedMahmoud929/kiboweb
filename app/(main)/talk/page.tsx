@@ -9,5 +9,6 @@ export default function Page() {
   const { store, talks } = app();
   // New scenes are on their way before they are missed.
   talks.fill();
-  return <><Fresh /><TalkHomePage initial={talks.state(store.settings().jobs.write.provider)} /></>;
+  const { provider } = store.settings().jobs.write;
+  return <><Fresh /><TalkHomePage initial={talks.state(provider)} provider={provider} /></>;
 }

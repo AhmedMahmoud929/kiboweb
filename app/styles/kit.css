@@ -128,4 +128,6 @@ body:has(.rv,.fin) .toast{left:var(--s5);transform:none}.toast .btn{background:t
 .translate{position:relative;display:inline-grid;place-items:center;width:24px;height:24px;margin:0 2px 0 4px;padding:0;border:0;border-radius:var(--r-mark);background:none;color:var(--muted);opacity:.8;vertical-align:-.25em;cursor:pointer;transition:opacity var(--fast) ease-out}.translate .ic{width:16px;height:16px}.translate::after{content:"";position:absolute;inset:-10px -8px}
 @media (hover:none){.translate{opacity:1}}
 .sentence:hover .translate,.translate:hover,.translate:focus-visible,.translate[aria-expanded=true]{opacity:1}.translate:hover,.translate[aria-expanded=true]{background:var(--touch,var(--soft));color:var(--green)}
+.cap{--touch:rgb(255 255 255/.18)}.cap .translate{color:inherit}.cap .translate:hover,.cap .translate[aria-expanded=true]{color:#fff}
+.in-own{margin-top:var(--s3);padding-top:var(--s3);border-top:1px solid var(--line)}
 .translation{max-width:min(420px,calc(100vw - 24px));font-size:var(--text-md);line-height:1.7}

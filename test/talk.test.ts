@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TalkFix } from '../lib/contract';
-import { answerLine, howToSay, isRepaired, perMinute, reviewTalk, usedIn, writeScenes } from '../lib/core/talk';
+import { answerLine, howToSay, isMended, isRepaired, perMinute, reviewTalk, usedIn, veiled, writeScenes } from '../lib/core/talk';
 import { timeOf } from '../lib/core/talk-sizes';
 import { openStore } from '../lib/store';
 import { createTalks } from '../lib/talks';
@@ -142,4 +142,19 @@ test('the same feedback failing leaves the round open, and it can end without fe
   assert.equal(store.talks.get(id).rounds[0]?.doneAt, null);
   assert.equal((await talks.finish(id, { text: 'Hello there', seconds: 0, check: false, aloud: false })).review, null);
   store.close();
+});
+
+test('a repair counts in a text only where the mistake was', () => {
+  const am = { said: 'I am agree with you', from: 'am agree', to: 'agree' };
+  assert.ok(!isMended('Well, I am agree with you.', am));
+  assert.ok(isMended('Well, I agree with you.', am));
+  const go = { said: 'He go home early', from: 'go', to: 'goes' };
+  assert.ok(isMended('He goes home early. I go too.', go));
+  assert.ok(!isMended('He go home early, she goes later.', go));
+});
+
+test('a hint does not say the answer', () => {
+  assert.equal(veiled('هنا محتاجين الصفة broken، لأن broke معناها مفلس.', 'broken'), 'هنا محتاجين الصفة ___، لأن broke معناها مفلس.');
+  assert.equal(veiled('Use a before a consonant, as in cat.', 'a'), 'Use ___ before ___ consonant, as in cat.');
+  assert.equal(veiled('Say it (now).', 'what?'), 'Say it (now).');
 });

@@ -4,7 +4,7 @@ export const LEARNING = ['en', 'de', 'fr', 'es', 'it'] as const;
 /** The language being learned. */
 export type Learning = (typeof LEARNING)[number];
 export const NATIVE = ['arz', 'ar', 'en', 'fr', 'de', 'es', 'it'] as const;
-/** The language of the meanings, situations and corrections. */
+/** The language of the meanings, situations and corrections. It can be the one being learned. */
 export type Native = (typeof NATIVE)[number];
 export interface Tongues { learning: Learning; native: Native }
 
@@ -21,6 +21,8 @@ interface LearningInfo {
   examples: string[];
   /** The same situation as in NATIVE_INFO, answered. */
   answer: string;
+  /** What to do in a situation that doesn't say it. */
+  say: string;
   voiceTest: string;
   /** What someone at this level can read without help. */
   levels: Record<Taught, string>;
@@ -29,7 +31,7 @@ interface LearningInfo {
 export const LEARNING_INFO: Record<Learning, LearningInfo> = {
   en: {
     name: 'English', own: 'English', flag: 'us', speech: 'en-US', accent: 'General American', examples: ['refund', 'run out of', 'reliable'],
-    answer: 'We need to *postpone* the meeting to Monday.', voiceTest: 'This is how fast English is read to you.',
+    answer: 'We need to *postpone* the meeting to Monday.', say: 'What do you say?', voiceTest: 'This is how fast English is read to you.',
     levels: {
       A1: 'I live in a small flat with my brother.',
       A2: 'Last weekend we went to the beach, but it was too cold to swim.',
@@ -40,7 +42,7 @@ export const LEARNING_INFO: Record<Learning, LearningInfo> = {
   },
   de: {
     name: 'German', own: 'Deutsch', flag: 'de', speech: 'de-DE', accent: 'Standard German', examples: ['Termin', 'aufgeben', 'zuverlässig'],
-    answer: 'Wir müssen das Treffen auf Montag *verschieben*.', voiceTest: 'So schnell wird dir Deutsch vorgelesen.',
+    answer: 'Wir müssen das Treffen auf Montag *verschieben*.', say: 'Was sagst du?', voiceTest: 'So schnell wird dir Deutsch vorgelesen.',
     levels: {
       A1: 'Ich wohne mit meinem Bruder in einer kleinen Wohnung.',
       A2: 'Letztes Wochenende waren wir am Strand, aber es war zu kalt zum Schwimmen.',
@@ -51,7 +53,7 @@ export const LEARNING_INFO: Record<Learning, LearningInfo> = {
   },
   fr: {
     name: 'French', own: 'Français', flag: 'fr', speech: 'fr-FR', accent: 'Standard French', examples: ['rendez-vous', 'se rendre compte', 'fiable'],
-    answer: 'Il faut *reporter* la réunion à lundi.', voiceTest: 'Voici à quelle vitesse le français t’est lu.',
+    answer: 'Il faut *reporter* la réunion à lundi.', say: 'Qu’est-ce que tu dis ?', voiceTest: 'Voici à quelle vitesse le français t’est lu.',
     levels: {
       A1: 'J’habite dans un petit appartement avec mon frère.',
       A2: 'Le week-end dernier, nous sommes allés à la plage, mais il faisait trop froid pour se baigner.',
@@ -62,7 +64,7 @@ export const LEARNING_INFO: Record<Learning, LearningInfo> = {
   },
   es: {
     name: 'Spanish', own: 'Español', flag: 'es', speech: 'es-ES', accent: 'Castilian Spanish', examples: ['cita', 'darse cuenta', 'fiable'],
-    answer: 'Tenemos que *aplazar* la reunión al lunes.', voiceTest: 'Así de rápido se te lee en español.',
+    answer: 'Tenemos que *aplazar* la reunión al lunes.', say: '¿Qué dices?', voiceTest: 'Así de rápido se te lee en español.',
     levels: {
       A1: 'Vivo en un piso pequeño con mi hermano.',
       A2: 'El fin de semana pasado fuimos a la playa, pero hacía demasiado frío para bañarse.',
@@ -73,7 +75,7 @@ export const LEARNING_INFO: Record<Learning, LearningInfo> = {
   },
   it: {
     name: 'Italian', own: 'Italiano', flag: 'it', speech: 'it-IT', accent: 'Standard Italian', examples: ['appuntamento', 'rendersi conto', 'affidabile'],
-    answer: 'Dobbiamo *rimandare* la riunione a lunedì.', voiceTest: 'Ecco a che velocità ti viene letto l’italiano.',
+    answer: 'Dobbiamo *rimandare* la riunione a lunedì.', say: 'Che cosa dici?', voiceTest: 'Ecco a che velocità ti viene letto l’italiano.',
     levels: {
       A1: 'Abito in un piccolo appartamento con mio fratello.',
       A2: 'Lo scorso fine settimana siamo andati al mare, ma faceva troppo freddo per fare il bagno.',
@@ -106,8 +108,21 @@ export const NATIVE_INFO: Record<Native, NativeInfo> = {
   it: { name: 'Italian', own: 'Italiano', flag: 'it', tag: 'it', dir: 'ltr', script: 'Latin', situation: ['La riunione è domani, ma il cliente la vuole lunedì.', 'Dillo al tuo capo.'] },
 };
 
+/** English explained in English: meanings are then simple words and not translations. */
+export const explainsItself = ({ learning, native }: Tongues): boolean => native === learning;
+/** The language that explains, for a sentence: "Egyptian Arabic", or "simple English" when it is the one being learned. */
+export const explainedIn = (tongues: Tongues): string => `${explainsItself(tongues) ? 'simple ' : ''}${NATIVE_INFO[tongues.native].name}`;
+/** A language of the learner's own beside the one being learned. */
+export const anotherThan = (learning: Learning, wish: Native = 'arz'): Native => (wish === learning ? NATIVE.find((n) => n !== learning) ?? 'arz' : wish);
+
 /** False when a meaning is plainly not in the language it should be explained in. */
 export function isIn(native: Native, text: string): boolean {
   const arabic = /\p{Script=Arabic}/u.test(text);
   return NATIVE_INFO[native].script === 'Arabic' ? arabic : !arabic && /\p{Script=Latin}/u.test(text);
+}
+
+/** The language a text is really in. One written before the explaining language was changed stays as it was. */
+export function tongueOf(text: string, { learning, native }: Tongues): Native {
+  if (/\p{Script=Arabic}/u.test(text)) return NATIVE_INFO[native].script === 'Arabic' ? native : 'arz';
+  return NATIVE_INFO[native].script === 'Arabic' && /\p{Script=Latin}/u.test(text) ? learning : native;
 }
