@@ -55,9 +55,7 @@ export function Shell({ initial, theme: first, voice, sounds, learning, native, 
     document.cookie = `${THEME_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
   }, []);
 
-  // The widget on the desktop is always open, and looking at it is not study.
-  const widget = path === '/widget';
-  useEffect(() => (widget ? undefined : startClock()), [widget]);
+  useEffect(startClock, []);
   // The minutes shown on the next page should include this one.
   useEffect(() => void flush(), [path]);
 

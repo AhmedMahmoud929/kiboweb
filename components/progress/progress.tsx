@@ -110,7 +110,7 @@ export function ProgressPage({ progress: p, goals, books, facts, learned, owned 
           </section>
         </div>
       ) : (
-        <div className="empty" style={{ marginTop: 'var(--s8)' }}><h2>Your streak and weekly hours start today</h2><p className="muted">Time in the app is counted by itself. Log anything else with one tap.</p></div>
+        <div className="empty" style={{ marginTop: 'var(--s8)' }}><h2>Your streak and weekly hours start today</h2><p className="muted">Study time in the app is counted by itself. Log anything else with one tap.</p></div>
       )}
       {changing && <ChangeTime {...changing} onClose={() => setChanging(null)} onSave={(minutes) => { setChanging(null); void save(api('PATCH', 'activity', { id: changing.id, minutes })); }} />}
     </main>

@@ -40,7 +40,7 @@ The first run asks a few short questions: which language, your level, where you 
 
 The page you open every day, shown at the top of this README. One button starts the reviews that are due, or continues what you began. Below it are the streak, the goals of the day, the episode or story you left half way, your next badges and a box to add words quickly.
 
-The pyramid is your hours goal: one square is one hour, and it fills from the bottom as you study. Hours outside KiboWeb count too. Log a film, a book, a lesson or a conversation and it joins the same pyramid.
+The pyramid is your hours goal: one square is one hour, and it fills from the bottom as you study. Only study counts: reviews, speaking, the library, structures, stories and your words. Today, Progress, AI usage and Settings don't, and the clock stops after a minute without a touch. Hours outside KiboWeb count too. Log a film, a book, a lesson or a conversation and it joins the same pyramid.
 
 ![Logging half an hour of watching](docs/images/log-study.webp)
 

@@ -1,5 +1,10 @@
-// Counts the time spent on the site. It pauses after a minute without activity and while the tab is hidden.
+// Counts the time spent studying. It pauses after a minute without activity, while the tab is hidden and on pages that are not study.
 import { api } from './api';
+
+/** Looking at numbers or changing settings is not study. */
+const NOT_STUDY = ['/progress', '/settings', '/usage', '/welcome', '/stories/setup', '/widget'];
+/** Whether time on this page counts. A new page counts unless it is listed here. */
+export const isStudy = (path: string) => path !== '/' && !NOT_STUDY.some((page) => path === page || path.startsWith(`${page}/`));
 
 const IDLE = 60_000;
 const SEND_EVERY = 15;
@@ -19,7 +24,7 @@ export function watch(on: boolean) {
   playing = on;
   touch();
 }
-/** Seconds counted since the page was opened. */
+/** Seconds of study counted since the page was opened. */
 export const studiedSeconds = () => total;
 
 /** Sends what is not saved yet. */
@@ -36,7 +41,7 @@ export function startClock(): () => void {
   for (const e of events) window.addEventListener(e, touch, { passive: true, capture: true });
   const timer = setInterval(() => {
     if (playing) touch();
-    if (document.hidden || Date.now() - active > IDLE) return;
+    if (!isStudy(location.pathname) || document.hidden || Date.now() - active > IDLE) return;
     total++;
     if (++unsent >= SEND_EVERY) flush();
   }, 1000);

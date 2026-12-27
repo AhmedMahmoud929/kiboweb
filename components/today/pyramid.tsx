@@ -45,7 +45,7 @@ export function Pyramid({ progress: p }: { progress: Progress }) {
       <Squares rows={rows} filled={Math.max(0, p.hours) / hoursEach} label={`${hours(Math.max(0, p.hours))} of ${p.goalHours} hours filled`} onClick={open} />
       <div className="more">
         <p className="sm muted">
-          One square is {hoursEach === 1 ? 'an hour' : count(hoursEach, 'hour')}. Time in the app fills it by itself.
+          One square is {hoursEach === 1 ? 'an hour' : count(hoursEach, 'hour')}. Study time in the app fills it by itself.
           {' '}{reached ? `You put in all ${p.goalHours} hours.` : p.finishDay !== null && p.pace ? `At ${duration(p.pace)} a week, you finish around ${longDate(p.finishDay)}.` : p.pace === null ? 'A finish date appears after one week of study.' : 'Study this week to see a finish date.'}
         </p>
         <div className="acts">
