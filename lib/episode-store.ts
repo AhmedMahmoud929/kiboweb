@@ -1,4 +1,4 @@
-import { EpisodeQuiz, type Episode, type SourceId } from './contract';
+import { EpisodeQuiz, SERIES, type Episode, type SeriesId, type SourceId } from './contract';
 import type { Cue } from './core/cues';
 import { AppError } from './core/errors';
 import { nameOf, topicOf, type FeedItem, type Listed } from './core/episodes';
@@ -17,11 +17,12 @@ interface Tables {
   putKv: (key: string, value: string) => unknown;
 }
 /** One in the list of a source. A podcast's feed tells more than a playlist. */
-export interface Found extends Listed { about?: string; page?: string | null; audio?: string; image?: string | null; cover?: string | null; script?: string | null; lines?: Cue[] | null }
+export interface Found extends Listed { about?: string; page?: string | null; audio?: string; image?: string | null; cover?: string | null; script?: string | null; lines?: Cue[] | null; series?: SeriesId | null }
 /** An episode without what was said in it, which only its own page needs. */
 export type EpisodeLine = Omit<Episode, 'lines' | 'quiz' | 'stars'>;
 
-const LINE = 'id, source, title, seconds, about, page, at, opened_at, watched_at, score, text_id, saved, audio, image, script';
+const LINE = 'id, source, title, seconds, about, page, at, opened_at, watched_at, score, text_id, saved, audio, image, script, series';
+const seriesOf = (value: Value): SeriesId | null => (SERIES as readonly string[]).includes(String(value ?? '')) ? value as SeriesId : null;
 const toLine = (r: Row): EpisodeLine => {
   const source = r.source as SourceId;
   const title = String(r.title);
@@ -29,9 +30,10 @@ const toLine = (r: Row): EpisodeLine => {
   const named = nameOf({ source, title });
   const id = String(r.id);
   const audio = r.audio as string | null;
-  const topic = SOURCE_INFO[source].learning === 'en' ? topicOf(named.name, about) : null;
+  const series = seriesOf(r.series ?? null);
+  const topic = SOURCE_INFO[source].learning === 'en' && source !== 'shows' ? topicOf(named.name, about) : null;
   return {
-    id, source, title, ...named, topic, audio, script: r.script as string | null,
+    id, source, title, ...named, topic, series, audio, script: r.script as string | null,
     image: coverOf({ id, source, name: named.name, topic, audio, image: r.image as string | null }), seconds: Number(r.seconds), about, page: r.page as string | null, at: Number(r.at),
     openedAt: r.opened_at as number | null, watchedAt: r.watched_at as number | null, score: JSON.parse(String(r.score ?? 'null')) as Episode['score'], textId: r.text_id as string | null, saved: r.saved === 1,
   };
@@ -68,6 +70,9 @@ export function episodeStore({ all, one, run, together, now, kv, putKv }: Tables
         // The picture of its video, found another time, is better than what the feed sends, mostly its cover.
         for (const { id, about = '', page = null, audio, image = null, cover = null, script = null, lines: said = null } of videos) if (audio) {
           run(`UPDATE episodes SET about = ?, page = ?, audio = ?, image = CASE WHEN image LIKE 'https://i.ytimg.com/%' THEN image ELSE coalesce(?, ?) END, script = ?, lines = coalesce(lines, ?) WHERE id = ?`, about, page, audio, image, cover, script, said && JSON.stringify(said), id);
+        }
+        for (const { id, about = '', page = null, series = null } of videos) if (series) {
+          run('UPDATE episodes SET about = ?, page = ?, series = ? WHERE id = ?', about, page, series, id);
         }
         if (fresh.length || videos.some((v) => v.audio)) changed();
         return fresh.length;

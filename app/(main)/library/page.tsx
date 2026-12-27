@@ -8,5 +8,5 @@ export default function Page() {
   const { store, library } = app();
   library.open();
   // Another language has other episodes, and begins afresh.
-  return <Library key={store.settings().learning} initial={library.state()} first={library.find({ source: null, topic: null, show: 'all', q: '', from: 0 })} />;
+  return <Library key={store.settings().learning} initial={library.state()} first={library.find({ source: null, topic: null, series: null, show: 'all', q: '', from: 0 })} />;
 }

@@ -221,10 +221,13 @@ export type Chapter = z.infer<typeof Chapter>;
 export interface ChapterRow { id: string; storyId: string; number: number; data: Chapter; createdAt: number; readAt: number | null; /** Right answers of the last time, out of how many. */ score: { right: number; of: number } | null }
 export interface StoryRow { id: string; learning: Learning; native: Native; level: Cefr; title: string; genre: Genre; /** How many chapters it will have. */ total: number; chapters: ChapterRow[] }
 /** Where the library's episodes come from. */
-export const SOURCES = ['bbc', 'teded', 'listening', 'slowgerman', 'immer', 'sprechen', 'escargot', 'coach', 'coachplus', 'principiante', 'onair'] as const;
+export const SOURCES = ['bbc', 'teded', 'listening', 'shows', 'slowgerman', 'immer', 'sprechen', 'escargot', 'coach', 'coachplus', 'principiante', 'onair'] as const;
 export type SourceId = (typeof SOURCES)[number];
 export const TOPICS = ['language', 'mind', 'health', 'food', 'nature', 'science', 'tech', 'money', 'people', 'history', 'arts', 'riddles'] as const;
 export type Topic = (typeof TOPICS)[number];
+/** The TV shows and cartoons whose official YouTube videos are in the English library. */
+export const SERIES = ['friends', 'adventure', 'peppa', 'bluey'] as const;
+export type SeriesId = (typeof SERIES)[number];
 /** What is asked after an episode, and what is worth learning from it. */
 export const EpisodeQuiz = z.object({
   level: z.enum(CEFR), choices: z.array(Choice).min(1), events: z.array(z.string()).length(4), talk: z.string(),
@@ -233,7 +236,7 @@ export const EpisodeQuiz = z.object({
 export type EpisodeQuiz = z.infer<typeof EpisodeQuiz>;
 /** `id` is that of its video, or made from what its feed calls it. `at` is the second the learner stopped at. */
 export interface Episode {
-  id: string; source: SourceId; title: string; name: string; speaker: string | null; topic: Topic | null; seconds: number; about: string; page: string | null;
+  id: string; source: SourceId; title: string; name: string; speaker: string | null; topic: Topic | null; series: SeriesId | null; seconds: number; about: string; page: string | null;
   /** Null for a video. */
   audio: string | null;
   /** Always one: of the video, of the episode, or drawn. */
@@ -249,12 +252,12 @@ export interface Episode {
   stars: number[];
 }
 /** An episode among the others. `mine` counts the learner's words in it, and is null while its text was not read. */
-export type EpisodeCard = Pick<Episode, 'id' | 'source' | 'name' | 'speaker' | 'topic' | 'seconds' | 'image' | 'at' | 'saved'> & { state: 'new' | 'started' | 'watched'; score: ChapterRow['score']; mine: number | null };
+export type EpisodeCard = Pick<Episode, 'id' | 'source' | 'name' | 'speaker' | 'topic' | 'series' | 'seconds' | 'image' | 'at' | 'saved'> & { state: 'new' | 'started' | 'watched'; score: ChapterRow['score']; mine: number | null };
 export const SHOWN = ['all', 'new', 'watched', 'saved'] as const;
-export interface EpisodeFilter { source: SourceId | null; topic: Topic | null; show: (typeof SHOWN)[number]; q: string; from: number }
+export interface EpisodeFilter { source: SourceId | null; topic: Topic | null; series: SeriesId | null; show: (typeof SHOWN)[number]; q: string; from: number }
 export interface EpisodeList { total: number; episodes: EpisodeCard[] }
 /** What the library shows first. */
-export interface LibraryState { /** `getting` while the lists arrive for the first time. */ state: 'getting' | 'ready' | 'failed'; /** The ones in the language being learned. */ sources: SourceId[]; total: number; /** Whether the titles are sorted into topics. */ topics: boolean; going: EpisodeCard[]; picks: (EpisodeCard & { why: string })[] }
+export interface LibraryState { /** `getting` while the lists arrive for the first time. */ state: 'getting' | 'ready' | 'failed'; /** The ones in the language being learned. */ sources: SourceId[]; total: number; /** Whether the titles are sorted into topics. */ topics: boolean; /** The shows that have videos here. */ series: SeriesId[]; going: EpisodeCard[]; picks: (EpisodeCard & { why: string })[] }
 /** What the page of one episode follows. */
 export interface EpisodeState { episode: Omit<Episode, 'quiz'>; quiz: EpisodeQuiz | null; /** The learner's words in it. */ mine: StoryWord[]; text: 'getting' | 'ready' | 'refused'; writing: boolean; stopped: { reason: Reason; provider: ProviderId } | null }
 

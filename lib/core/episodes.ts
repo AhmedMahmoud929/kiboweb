@@ -63,6 +63,7 @@ const TIDY: Partial<Record<SourceId, (title: string) => string>> = {
   coachplus: (t) => t.replace(/^E\d+\s*[-:.]?\s*/, '').replace(/\s*[-–|]\s*(Advanced Spanish|Español Avanzado)[^-]*$/i, ''),
   principiante: (t) => t.replace(/^#?\d+\s*[-–]\s*/, ''),
   onair: (t) => t.replace(/\s*[-–]?\s*Ep(isodio|\.)?\s*\d+\s*(\(.*?\)?)?\s*$/i, ''),
+  shows: (t) => t.replace(/\s*[|–-]\s*(Friends|Adventure Time(?:\s*\|\s*Cartoon Network)?|Cartoon Network|Peppa Pig.*|Bluey)\s*$/i, '').replace(/^(Peppa Pig (?:Minisodes|Stories)|Peppa Pig Official)\s*[|–:-]\s*/i, ''),
 };
 
 /* ---------- Topics ---------- */
