@@ -14,7 +14,7 @@ KiboWeb is a small website that runs on your own computer. It teaches **English,
 | **Words** | [Setup](#setup) · [Today](#today) · [Adding words](#adding-words) · [My words](#my-words) · [Review](#review) |
 | **Using the language** | [Speak and write](#speak-and-write) · [Library](#library) · [Structures](#structures) · [Stories](#stories) |
 | **Keeping at it** | [Streak, goals and badges](#streak-goals-and-badges) · [Progress](#progress) |
-| **Making it yours** | [Languages](#languages) · [Settings and AI](#settings-and-ai) · [Dark mode and phones](#dark-mode-and-phones) |
+| **Making it yours** | [Languages](#languages) · [Settings and AI](#settings-and-ai) · [Back up and restore](#back-up-and-restore) · [Dark mode and phones](#dark-mode-and-phones) |
 
 The pictures show sample words and progress. The episodes opened in the Library pictures are made up, and so is the German list; drawings stand in for the videos and covers.
 
@@ -311,6 +311,39 @@ Use one AI for everything or a different one for each job: writing cards, checki
 
 ![Tokens by day, by job and by model](docs/images/usage.webp)
 
+### Back up and restore
+
+Everything you do in KiboWeb is on your computer only, so save a copy now and then.
+
+![Your data in Settings: Save a copy and Bring back a copy](docs/images/backup-save.webp)
+
+**Save a copy.** Open Settings, go to **Your data** and press **Save a copy**. Your browser downloads one file, such as `kiboweb-2026-12-27.zip`. Keep it somewhere else: a USB stick, another computer or your cloud drive.
+
+| In the copy | Not in it |
+| --- | --- |
+| Words, photos and reviews, in every language you learn | API keys |
+| Hours, streak, goals and badges | Sign-ins of programs such as Claude Code |
+| Structures, stories, talks and settings | |
+
+The file is not encrypted, so anyone who has it can read what you wrote.
+
+**Bring back a copy.**
+
+1. In the same place, press **Bring back a copy** and choose the `.zip` file. There is no need to unpack it.
+2. Press **Replace**. The copy takes the place of everything that is there now; the two are not merged. Keys saved on this computer stay.
+3. Press **Open KiboWeb**.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/backup-replace.webp" alt="KiboWeb asks before it replaces everything with the copy"><br>It asks first</td>
+<td width="50%" valign="top"><img src="docs/images/backup-done.webp" alt="The copy is back, and what was there before is kept"><br>What was there before is kept</td>
+</tr>
+</table>
+
+**Move to another computer.** [Install KiboWeb](#run-it) there and go through the setup, where you connect your AI again. You can skip the photos key and the first words, because the copy brings your words. Then bring back the copy as above. That computer needs the same version of KiboWeb or a newer one.
+
+**Changed your mind?** What was there before a copy came back is in the `data` folder, as a file such as `before-2026-12-27-10-51-16.db`. Make a copy of that file, name it `kiboweb.db`, zip it, and bring that zip back the same way.
+
 ### Dark mode and phones
 
 Light, dark, or the same as your system.
@@ -360,7 +393,7 @@ Photos are better with a free [Pixabay key](https://pixabay.com/api/docs/). Add 
 
 Speaking an answer works in Chrome and Edge. The browser sends the sound to Google or Microsoft to turn it into text; KiboWeb does not store it.
 
-Words, photos, settings and any keys saved in Settings are in `data/`. Back up that folder; never publish it.
+Words, photos, settings and any keys saved in Settings are in `data/`. Never publish that folder. To keep your data safe or move it to another computer, see [Back up and restore](#back-up-and-restore).
 
 On Windows you can also open KiboWeb as a program. Run `desktop/app/KiboWeb.exe` once and it adds KiboWeb to the Start menu. It starts the server without a terminal, shows KiboWeb in a window of its own (it needs Chrome or Edge), and stops the server when you close that window. After the code changes, the next opening builds it first. The window has its own browser profile, so allow the microphone once there. After a change in `desktop/src`, build it with `dotnet build desktop/src/KiboWeb.csproj -c Release -o desktop/app`.
 
