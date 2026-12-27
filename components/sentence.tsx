@@ -134,14 +134,19 @@ export const HelpWords = ({ situation, data }: { situation: Situation; data: Ton
   </div>
 );
 
-interface Found { term: string; meaning: string; native: Native; state: 'new' | 'saved' | 'waiting'; id: string | null; pos?: string | null; facts?: WordFacts | null }
+interface Found { term: string; meaning: string; native: Native; state: 'new' | 'saved' | 'waiting'; id: string | null; pos?: string | null; cefr?: string | null; topic?: string | null; facts?: WordFacts | null }
 
-/** The same type, level and topic labels as on a saved word. A new lookup has none of these. */
-function WordTags({ term, pos, facts }: { term: string; pos?: string | null; facts?: WordFacts | null }) {
-  if (isFrame(term) || (!facts && !pos)) return null;
+/** The same type, level and topic labels as on a saved word. A lookup can carry them too. */
+function WordTags({ term, pos, cefr, topic, facts }: { term: string; pos?: string | null; cefr?: string | null; topic?: string | null; facts?: WordFacts | null }) {
+  const type = facts?.type ?? pos;
+  const level = facts?.cefr ?? cefr;
+  const about = facts?.topic ?? topic;
+  if (isFrame(term) || (!type && !level && !about)) return null;
   return (
     <p className="tags mt-2">
-      {facts ? <><FactBadge by="type" value={facts.type} /><FactBadge by="cefr" value={facts.cefr} /><FactBadge by="topic" value={facts.topic} /></> : pos && <TypeBadge pos={pos} />}
+      {type && <TypeBadge pos={type} />}
+      {level && <FactBadge by="cefr" value={level} />}
+      {about && <FactBadge by="topic" value={about} />}
     </p>
   );
 }
@@ -199,8 +204,8 @@ function WordBody({ word, sentence }: { word: string; sentence: string }) {
       )}
       {data && (
         <>
-          <WordTags term={data.term} pos={data.pos} facts={data.facts} />
-          <Own still native={data.native} className={!isFrame(data.term) && (data.facts || data.pos) ? 'text-xl mt-2' : 'text-xl'}>{data.meaning}</Own>
+          <WordTags term={data.term} pos={data.pos} cefr={data.cefr} topic={data.topic} facts={data.facts} />
+          <Own still native={data.native} className={!isFrame(data.term) && (data.facts || data.pos || data.cefr || data.topic) ? 'text-xl mt-2' : 'text-xl'}>{data.meaning}</Own>
           {itself && <InOwn ask={(signal) => api<Meaning>('POST', 'lookup', { word, sentence, own: true }, signal)} />}
           {data.state === 'new' && <Button type="button" className="mt-4 flex" onClick={add}><Icon name="plus" />Add to my words</Button>}
           {data.state === 'saved' && <Link className={buttonVariants({ variant: 'secondary', className: 'mt-4' })} href={`/words/${data.id}`}>Open the word page</Link>}

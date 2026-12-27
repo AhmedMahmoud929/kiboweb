@@ -11,7 +11,7 @@ import { revealsTerm } from './words';
 
 export async function lookUp(ai: Ai, tongues: Tongues, level: Cefr, word: string, sentence: string, signal?: AbortSignal): Promise<Looked> {
   const { result } = await ask(ai, {
-    job: 'check', system: lookupSystem(tongues, level), content: [{ type: 'text', text: `${tag('word', word)}\n${tag('sentence', sentence)}` }], toolName: 'look_up', schema: Looked, maxTokens: 300, urgent: true, signal,
+    job: 'check', system: lookupSystem(tongues, level), content: [{ type: 'text', text: `${tag('word', word)}\n${tag('sentence', sentence)}` }], toolName: 'look_up', schema: Looked, maxTokens: 400, urgent: true, signal,
   }, (data) => {
     const looked = parseWith(Looked, data);
     if (!looked.ok) return looked;

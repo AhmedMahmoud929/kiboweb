@@ -73,8 +73,11 @@ test('new situations for a card from before are in the learned language too', as
 });
 
 test('a tapped word is explained with other words', async () => {
-  const w = fake({ look_up: [{ term: 'supplier', meaning: 'a supplier of things' }, { term: 'supplier', meaning: 'a company that sells you things' }] });
-  assert.equal((await lookUp(w.ai, { learning: 'en', native: 'en' }, 'B1', 'suppliers', 'We changed suppliers.')).meaning, 'a company that sells you things');
+  const about = { type: 'noun' as const, cefr: 'B1' as const, topic: 'work' as const };
+  const w = fake({ look_up: [{ term: 'supplier', meaning: 'a supplier of things', ...about }, { term: 'supplier', meaning: 'a company that sells you things', ...about }] });
+  const looked = await lookUp(w.ai, { learning: 'en', native: 'en' }, 'B1', 'suppliers', 'We changed suppliers.');
+  assert.equal(looked.meaning, 'a company that sells you things');
+  assert.deepEqual([looked.type, looked.cefr, looked.topic], ['noun', 'B1', 'work']);
 });
 
 test('a text says itself which language it is in', () => {

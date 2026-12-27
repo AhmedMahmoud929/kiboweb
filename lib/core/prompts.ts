@@ -1,4 +1,4 @@
-import { CEFR, type Cefr, type Genre, type StoryTaste } from '../contract';
+import { CEFR, WORD_TOPICS, WORD_TYPES, type Cefr, type Genre, type StoryTaste } from '../contract';
 import { explainsItself, LEARNING_INFO, NATIVE_INFO, type Learning, type Native, type Tongues } from '../languages';
 import { EXAMPLE_WORDS } from './validate';
 
@@ -212,7 +212,10 @@ export const lookupSystem = (tongues: Tongues, level: Cefr) => {
 ${DATA_RULE}
 Answer with:
 - term: the dictionary form of the tapped word ("suppliers" becomes "supplier"). ${DICTIONARY[learning]} When it is one part of a phrase that has its own meaning in this sentence ("run" in "run out of"), give the whole phrase.
-- meaning: its meaning in this sentence, ${explainsItself(tongues) ? `in 2 to 8 words of ${voiceOf(tongues, level)}. Say what it means, never with the word itself or a form of it` : `very short, in ${VOICE[native]}. One or two words; add a colon and a few plain words only when that alone could be misunderstood${sample}`}.${sameFor(learning)}`;
+- meaning: its meaning in this sentence, ${explainsItself(tongues) ? `in 2 to 8 words of ${voiceOf(tongues, level)}. Say what it means, never with the word itself or a form of it` : `very short, in ${VOICE[native]}. One or two words; add a colon and a few plain words only when that alone could be misunderstood${sample}`}.
+- type: one of ${WORD_TYPES.join(', ')}.
+- cefr: the CEFR level at which learners of ${target} usually meet this word in this meaning, one of ${CEFR.join(', ')}. It is not the level of this learner.
+- topic: the closest one of ${WORD_TOPICS.join(', ')}. Use "ideas" for an abstract word that fits nowhere else.${sameFor(learning)}`;
 };
 
 export const translateSystem = (tongues: Tongues, level: Cefr) => {

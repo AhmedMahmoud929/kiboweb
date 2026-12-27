@@ -1,9 +1,18 @@
 import { z } from 'zod';
 import { app } from '@/lib/app';
-import { MAX_CONTEXT, MAX_TERM } from '@/lib/contract';
+import { CEFR, MAX_CONTEXT, MAX_TERM, WORD_TOPICS, WORD_TYPES } from '@/lib/contract';
+import { AppError } from '@/lib/core/errors';
 import { lookUp } from '@/lib/core/lookup';
 import { normaliseInput } from '@/lib/core/term';
 import { body, route } from '@/lib/http';
+
+const isType = (value: string | null): value is (typeof WORD_TYPES)[number] => !!value && (WORD_TYPES as readonly string[]).includes(value);
+const isLevel = (value: string | null): value is (typeof CEFR)[number] => !!value && (CEFR as readonly string[]).includes(value);
+const isTopic = (value: string | null): value is (typeof WORD_TOPICS)[number] => !!value && (WORD_TOPICS as readonly string[]).includes(value);
+
+/** A lookup from before type and level were kept is asked again. */
+const aboutOf = (looked: { pos: string | null; cefr: string | null; topic: string | null }) =>
+  isType(looked.pos) && isLevel(looked.cefr) ? { pos: looked.pos, cefr: looked.cefr, topic: isTopic(looked.topic) ? looked.topic : null } : null;
 
 /** The meaning of a tapped word in its sentence, and whether the learner already has it. `own` asks for the learner's own language. */
 export const POST = route(async (request) => {
@@ -19,15 +28,23 @@ export const POST = route(async (request) => {
     const { data } = card;
     // A card made without the learner's own language doesn't have it to show.
     const told = !data || data.native === native ? { meaning: data?.short.native ?? '', native } : data.home?.native === native ? { meaning: data.home.short, native } : input.own ? null : { meaning: data.short.native, native: data.native };
-    // Facts and part of speech live on the card. A lookup of a new word has neither.
     return told && { term: data?.term ?? text, ...told, state: card.status === 'active' ? 'saved' as const : 'waiting' as const, id: card.id, pos: data?.pos ?? null, facts: data?.facts ?? null };
   };
   const saved = mine(word);
   if (saved) return saved;
   let looked = store.getLookup(native, word, sentence);
-  if (!looked) {
-    looked = await lookUp(deps().ai, { learning, native }, level, word, sentence, AbortSignal.any([request.signal, AbortSignal.timeout(30_000)]));
-    store.putLookup(native, word, sentence, looked.term, looked.meaning);
+  let about = looked && aboutOf(looked);
+  if (!looked || !about) {
+    try {
+      const fresh = await lookUp(deps().ai, { learning, native }, level, word, sentence, AbortSignal.any([request.signal, AbortSignal.timeout(30_000)]));
+      store.putLookup(native, word, sentence, fresh.term, fresh.meaning, { pos: fresh.type, cefr: fresh.cefr, topic: fresh.topic });
+      looked = { term: fresh.term, meaning: fresh.meaning, pos: fresh.type, cefr: fresh.cefr, topic: fresh.topic };
+      about = aboutOf(looked);
+    } catch (error) {
+      // An old cache can still give the meaning when the AI cannot be asked again.
+      if (!looked) throw error;
+    }
   }
-  return mine(looked.term) ?? { ...looked, native, state: 'new' as const, id: null };
+  if (!looked) throw new AppError('unavailable', 'the meaning of the word was not found');
+  return mine(looked.term) ?? { term: looked.term, meaning: looked.meaning, native, state: 'new' as const, id: null, pos: about?.pos ?? null, cefr: about?.cefr ?? null, topic: about?.topic ?? null, facts: null };
 });
