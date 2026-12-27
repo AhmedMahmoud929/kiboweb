@@ -172,13 +172,13 @@ Ready episodes to hear and read together. Each language shows its own sources:
 
 | | Sources |
 | --- | --- |
-| **English** | BBC 6 Minute English, TED-Ed, Listening Time |
+| **English** | BBC 6 Minute English, TED-Ed, Listening Time, Shows (Friends, Adventure Time, Peppa Pig, Bluey) |
 | **German** | Slow German, Immer wieder Deutsch, Deutsch sprechen und verstehen |
 | **French** | Escargot |
 | **Spanish** | Español Intermedio, Español Avanzado |
 | **Italian** | Podcast Italiano Principiante, Italiano ON-Air |
 
-Videos play in YouTube's own player, podcasts from their makers' own files. Where the text has times, it follows the voice; tap a line to hear it, or a word to learn it. An episode longer than 12 minutes comes in parts of about six, and goes on where you stopped.
+Videos play in YouTube's own player, podcasts from their makers' own files. Shows lists official clips and episodes from each series' own YouTube channel, and you can filter by the show. Where the text has times, it follows the voice; tap a line to hear it, or a word to learn it. An episode longer than 12 minutes comes in parts of about six, and goes on where you stopped.
 
 <table>
 <tr>
@@ -437,6 +437,7 @@ npm run build && npm start
 No lesson, transcript, photo or key is in this repository. The app fetches what you ask for, to your computer, when you ask for it. Some of the places it asks are not published services, so they can change or refuse at any time:
 
 - **YouTube captions and lists** come from the addresses YouTube's own apps use, not from its official API. When they refuse, paste the transcript instead.
+- **Show videos** are public clips and episodes from the official YouTube channels of Friends, Adventure Time, Peppa Pig and Bluey. KiboWeb embeds YouTube's player and does not download or keep the video files. The videos belong to their makers. KiboWeb is not connected to any of them.
 - **BBC 6 Minute English and TED-Ed** texts belong to the BBC and TED. TED's [terms](https://ted.com/about/our-organization/our-policies-terms/ted-com-terms-of-use) limit automated collection and use with AI, and allow personal and educational use under CC BY-NC-ND. Do not republish what the library fetches. KiboWeb is not connected to either.
 - **Podcasts** are read from the public feeds their makers publish for podcast players, and played from there. The texts are the transcripts they put beside them. The pictures are the shows' own covers, and the thumbnails of the same episodes on their YouTube channels. All of it belongs to them: [Listening Time](https://podcasts.apple.com/us/podcast/id1556878879) (Conner Pe), [Slow German](https://slowgerman.com) (Annik Rubens), [Immer wieder Deutsch](https://immerwiederdeutsch.com), [Deutsch sprechen und verstehen](https://richtig-deutsch-sprechen.de/), [Escargot](https://escargot-frenchpodcast.buzzsprout.com), [Español Intermedio and Avanzado](https://www.spanishlanguagecoach.com/), [Podcast Italiano](https://www.podcastitaliano.com/podcast/principiante) and [Italiano ON-Air](https://podcast.scuolaleonardo.com) (Scuola Leonardo da Vinci). It is for your own study: do not republish it. If you like a show, support it. KiboWeb is not connected to any of them.
 - **AI programs on your own plan.** Anthropic [asks developers](https://code.claude.com/docs/en/legal-and-compliance) to use API keys, and does not let an app route requests through a plan on behalf of its users; it does let you sign in to the unmodified Claude Code yourself. Whether a tool like this one fits is not something Anthropic has confirmed to us, and we have not confirmed it with OpenAI, xAI or Google either. An API key avoids the question.

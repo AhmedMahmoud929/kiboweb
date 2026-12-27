@@ -99,7 +99,7 @@ export function createLibrary(store: Store, deps: () => Deps, { get = fetch, pau
   };
 
   const card = (e: EpisodeLine, mine: Map<string, StoryWord[]>): EpisodeCard => ({
-    id: e.id, source: e.source, name: e.name, speaker: e.speaker, topic: e.topic, seconds: e.seconds, at: e.at, score: e.score, saved: e.saved, image: e.image,
+    id: e.id, source: e.source, name: e.name, speaker: e.speaker, topic: e.topic, series: e.series, seconds: e.seconds, at: e.at, score: e.score, saved: e.saved, image: e.image,
     state: e.watchedAt !== null ? 'watched' : e.openedAt !== null ? 'started' : 'new', mine: mine.get(e.id)?.length ?? null,
   });
   /** First the ones with the most of the learner's words, then what they like to watch, then the newest. Every source has one among them. */
@@ -157,15 +157,16 @@ export function createLibrary(store: Store, deps: () => Deps, { get = fetch, pau
       const mine = mineIn();
       const missing = sources.some((s) => !episodes.checkedAt(s));
       return {
-        state: missing && working.has(learning) ? 'getting' : failed.has(learning) && !list.length ? 'failed' : 'ready', sources, total: list.length, topics: list.some((e) => e.topic), picks: picks(mine),
+        state: missing && working.has(learning) ? 'getting' : failed.has(learning) && !list.length ? 'failed' : 'ready', sources, total: list.length, topics: list.some((e) => e.topic),
+        series: [...new Set(list.flatMap((e) => e.series ?? []))], picks: picks(mine),
         going: list.filter((e) => e.openedAt !== null && e.watchedAt === null).sort((a, b) => (b.openedAt ?? 0) - (a.openedAt ?? 0)).slice(0, 2).map((e) => card(e, mine)),
       };
     },
-    find({ source, topic, show, q, from }: EpisodeFilter): EpisodeList {
+    find({ source, topic, series, show, q, from }: EpisodeFilter): EpisodeList {
       const wanted = q.toLowerCase().split(/\s+/).filter(Boolean);
       const lists = sourcesOf(speaking()).filter((s) => !source || s === source).map((s) => episodes.list().filter((e) => {
-        if (e.source !== s || (topic && e.topic !== topic) || (show === 'saved' && !e.saved) || (show === 'new' && e.watchedAt !== null) || (show === 'watched' && e.watchedAt === null)) return false;
-        const text = `${e.title} ${e.about}`.toLowerCase();
+        if (e.source !== s || (topic && e.topic !== topic) || (series && e.series !== series) || (show === 'saved' && !e.saved) || (show === 'new' && e.watchedAt !== null) || (show === 'watched' && e.watchedAt === null)) return false;
+        const text = `${e.title} ${e.about} ${e.series ?? ''}`.toLowerCase();
         return wanted.every((w) => text.includes(w));
       }));
       // Newest first in each source; together, they take turns.

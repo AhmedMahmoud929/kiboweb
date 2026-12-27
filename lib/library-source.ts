@@ -6,6 +6,7 @@ import { AppError } from './core/errors';
 import { isEpisode, linesOf, linesOfText, readFeed, readPage, readPlaylist, readTed, nameOf, tedNames, type FeedItem, type Listed } from './core/episodes';
 import { heardIn, isLesson, readCover, readPrinted, readScript, readShow, readable, withTimes } from './core/shows';
 import { photoOf } from './core/pictures';
+import { SHOW_VIDEOS } from './core/series';
 import { SOURCE_INFO } from './core/sources';
 import { matchVideos } from './core/thumbs';
 import type { Found } from './episode-store';
@@ -63,6 +64,10 @@ async function post(get: Get, url: string, body: unknown): Promise<unknown> {
 
 /** The episodes of a source, newest first, a page at a time. */
 export async function* fetchList(source: SourceId, get: Get = fetch): AsyncGenerator<Found[]> {
+  if (source === 'shows') {
+    yield SHOW_VIDEOS.map((video) => ({ id: video.id, source, title: video.title, seconds: video.seconds, about: video.about, page: video.page, series: video.series }));
+    return;
+  }
   const show = SHOWS[source];
   if (show) {
     const xml = await read(get, show);

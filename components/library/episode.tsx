@@ -18,6 +18,7 @@ import { problemOf } from '@/lib/providers';
 import { WATCHING_COOKIE, type Watching } from '@/lib/core/watching';
 import { portionsOf, type Portion } from '@/lib/core/shows';
 import { isSquare } from '@/lib/core/pictures';
+import { SERIES_INFO } from '@/lib/core/series';
 import { SOURCE_INFO } from '@/lib/core/sources';
 import { Gap, Hear, Key, Own, Segmented, Trouble } from '../common';
 import { Icon } from '../icon';
@@ -219,7 +220,7 @@ export function EpisodePage({ initial, watching, provider }: { initial: EpisodeS
             <Button type="button" variant="ghost" disabled={video !== 'ready'} aria-pressed={slow} onClick={changePace}>{slow ? 'Normal speed' : 'Slower'}<Key>S</Key></Button>
           </div>}
           <h1 lang={learning}>{episode.name}</h1>
-          <p className="sm muted mt-1">{[SOURCE_INFO[source].name, episode.topic && TOPIC_NAMES[episode.topic], episode.speaker && `By ${episode.speaker}`, quiz && `${quiz.level} level`].filter(Boolean).join(', ')}</p>
+          <p className="sm muted mt-1">{[episode.series ? SERIES_INFO[episode.series].name : SOURCE_INFO[source].name, episode.topic && TOPIC_NAMES[episode.topic], episode.speaker && `By ${episode.speaker}`, quiz && `${quiz.level} level`].filter(Boolean).join(', ')}</p>
           {episode.about && <p className="mt-3 about-it" lang={learning}>{episode.about}</p>}
           {audio !== null && lines && (rough || !timed) && <p className="mt-3 sm muted">{rough ? 'This text was written by a machine, so some words can be wrong.' : 'This text comes without times, so it doesn’t follow the voice.'}</p>}
           {mine.length > 0 && <p className="mt-3 sm"><b className="font-medium">{count(mine.length, 'word')} you’re learning</b> <span className="muted">{mine.length === 1 ? 'is' : 'are'} said in it: <span lang={learning}>{mine.slice(0, 8).map((w) => w.term).join(', ')}</span></span></p>}

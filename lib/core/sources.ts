@@ -16,6 +16,7 @@ export const SOURCE_INFO: Record<SourceId, SourceInfo> = {
   bbc: { name: 'BBC 6 Minute English', learning: 'en', symbols: [] },
   teded: { name: 'TED-Ed', learning: 'en', symbols: [] },
   listening: { name: 'Listening Time', learning: 'en', symbols: ['💬', '☕', '🗽', '🚗', '🏕️', '🎒', '📻'] },
+  shows: { name: 'Shows', learning: 'en', symbols: ['📺', '🎬', '🛋️', '🍿'] },
   slowgerman: { name: 'Slow German', learning: 'de', symbols: ['🥨', '🏰', '🚲', '🌲', '🍺', '🚆', '🧭'] },
   immer: { name: 'Immer wieder Deutsch', learning: 'de', symbols: ['🥐', '🛋️', '📱', '🌧️', '🚲', '🧺', '📦'] },
   sprechen: { name: 'Deutsch sprechen', learning: 'de', symbols: ['🗣️', '👄', '💬', '🎙️', '👂', '📣'], rough: true },

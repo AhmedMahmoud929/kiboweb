@@ -154,7 +154,9 @@ const MIGRATIONS = [`
   ALTER TABLE lookups ADD COLUMN pos TEXT;
   ALTER TABLE lookups ADD COLUMN cefr TEXT;
   ALTER TABLE lookups ADD COLUMN topic TEXT;
-`];
+`,
+// 16: YouTube videos of TV shows and cartoons, tagged by the show they come from.
+'ALTER TABLE episodes ADD COLUMN series TEXT'];
 
 const claudeCode = PROVIDER_INFO['claude-code'].defaults;
 export const DEFAULTS: Settings = {

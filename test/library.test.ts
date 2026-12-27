@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { linesOfText, marked, matchFeed, metIn, nameOf, readPage, readPlaylist, tedNames, topicOf, type FeedItem } from '../lib/core/episodes';
 import { portionsOf, readScript, readShow, readable, withTimes } from '../lib/core/shows';
+import { SHOW_VIDEOS } from '../lib/core/series';
 import { sourcesOf } from '../lib/core/sources';
 import { matchVideos } from '../lib/core/thumbs';
 import { translate } from '../lib/core/lookup';
@@ -53,7 +54,9 @@ test('the library keeps its lists, says when nothing came, and takes a pasted te
   const none = createLibrary(store, () => fake({}).deps, { get: async () => { throw new Error('offline'); }, pause: 0 });
   none.open();
   await none.settled();
-  assert.equal(none.state().state, 'failed');
+  // The show videos are listed here, so they still appear when the other lists cannot be fetched.
+  assert.equal(none.state().state, 'ready');
+  assert.equal(none.find({ source: 'shows', topic: null, series: null, show: 'all', q: '', from: 0 }).total, SHOW_VIDEOS.length);
 
   store.episodes.add('bbc', [{ id: 'aaaaaaaaaaa', source: 'bbc', title: 'How to buy gifts ⏲️ 6 Minute English', seconds: 370 }], 'last');
   store.episodes.setLines('aaaaaaaaaaa', linesOfText(LINES.join('\n')));
@@ -63,8 +66,8 @@ test('the library keeps its lists, says when nothing came, and takes a pasted te
   store.setMade(made.id, card);
   store.accept([made.id]);
   const library = createLibrary(store, () => fake({}).deps);
-  assert.equal(library.find({ source: 'bbc', topic: null, show: 'all', q: 'gifts', from: 0 }).total, 1);
-  assert.equal(library.find({ source: 'teded', topic: null, show: 'all', q: '', from: 0 }).total, 0);
+  assert.equal(library.find({ source: 'bbc', topic: null, series: null, show: 'all', q: 'gifts', from: 0 }).total, 1);
+  assert.equal(library.find({ source: 'teded', topic: null, series: null, show: 'all', q: '', from: 0 }).total, 0);
   const open = library.episode('aaaaaaaaaaa', 'claude-code');
   assert.deepEqual([open.text, open.mine.map((m) => m.term)], ['ready', ['postpone']]);
   const text = library.toStructures('aaaaaaaaaaa');
@@ -126,7 +129,7 @@ test('each language has its own sources, and a podcast is added once with its so
   await library.settled();
   const state = library.state();
   assert.deepEqual([state.state, state.sources, state.topics], ['ready', sourcesOf('es'), false]);
-  const { episodes } = library.find({ source: 'coach', topic: null, show: 'all', q: '', from: 0 });
+  const { episodes } = library.find({ source: 'coach', topic: null, series: null, show: 'all', q: '', from: 0 });
   assert.equal(episodes.length, 2, 'one without a text is left out');
   const id = episodes[0]?.id ?? '';
   assert.match(id, /^coach-[\w-]+$/);
@@ -163,4 +166,23 @@ test('an episode shows its own picture, that of its video or the cover of its po
   assert.deepEqual(pictures().slice(0, 3), all);
   for await (const again of fetchList('coach', get)) store.episodes.add('coach', again, 'first');
   assert.deepEqual(pictures().slice(0, 3), all, 'the next look at the feed keeps what was found');
+});
+
+test('show videos are official YouTube ids, grouped by the show they come from', async () => {
+  assert.ok(SHOW_VIDEOS.every((v) => /^[\w-]{11}$/.test(v.id) && v.page === `https://www.youtube.com/watch?v=${v.id}`));
+  const store = openStore(':memory:');
+  const library = createLibrary(store, () => fake({}).deps, { get: async () => { throw new Error('offline'); }, pause: 0 });
+  library.open();
+  await library.settled();
+  assert.deepEqual(library.state().series, ['friends', 'adventure', 'peppa', 'bluey']);
+  assert.equal(library.find({ source: 'shows', topic: null, series: 'friends', show: 'all', q: '', from: 0 }).total, SHOW_VIDEOS.filter((v) => v.series === 'friends').length);
+  assert.equal(library.find({ source: null, topic: null, series: 'peppa', show: 'all', q: '', from: 0 }).episodes.every((e) => e.series === 'peppa'), true);
+  assert.equal(library.find({ source: 'shows', topic: null, series: null, show: 'all', q: 'adventure', from: 0 }).total, SHOW_VIDEOS.filter((v) => v.series === 'adventure').length);
+  const one = SHOW_VIDEOS[0]!;
+  const open = library.episode(one.id, 'claude-code');
+  assert.equal(open.episode.series, 'friends');
+  assert.equal(open.episode.audio, null);
+  store.saveSettings({ learning: 'de' });
+  assert.equal(library.state().total, 0);
+  assert.deepEqual(library.state().series, []);
 });
