@@ -20,3 +20,7 @@ docs/design/assets/**/*.jpg
 docs/design/assets/**/*.jpeg
 docs/design/assets/**/*.png
 docs/design/assets/**/*.webp
+
+# Building the program that opens KiboWeb
+desktop/src/bin/
+desktop/src/obj/

@@ -362,6 +362,8 @@ Speaking an answer works in Chrome and Edge. The browser sends the sound to Goog
 
 Words, photos, settings and any keys saved in Settings are in `data/`. Back up that folder; never publish it.
 
+On Windows you can also open KiboWeb as a program. Run `desktop/app/KiboWeb.exe` once and it adds KiboWeb to the Start menu. It starts the server without a terminal, shows KiboWeb in a window of its own (it needs Chrome or Edge), and stops the server when you close that window. After the code changes, the next opening builds it first. The window has its own browser profile, so allow the microphone once there. After a change in `desktop/src`, build it with `dotnet build desktop/src/KiboWeb.csproj -c Release -o desktop/app`.
+
 On Windows there is also an optional desktop widget, `widget/app/KiboWeb.exe`. After a change in `widget/src`, build it with `dotnet build widget/src/KiboWeb.csproj -c Release -o widget/app`.
 
 ## Where things are
@@ -383,6 +385,7 @@ On Windows there is also an optional desktop widget, `widget/app/KiboWeb.exe`. A
 | `app/styles/` | The design's own CSS, one file per area. Colours and sizes are in `tokens.css` |
 | `lib/client/` | Browser only: requests, keyboard, voice, study clock |
 | `app/widget`, `components/widget`, `lib/widget.ts`, `widget/` | The widget on the desktop: its page, what it shows, and the Windows program around it |
+| `desktop/` | The Windows program that opens KiboWeb from the Start menu and stops it on closing |
 | `app/api/` | The routes the pages call |
 | `proxy.ts` | Refuses requests from other websites |
 
