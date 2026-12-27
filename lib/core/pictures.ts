@@ -7,9 +7,15 @@ export const photoOf = (video: string) => `https://i.ytimg.com/vi/${video}/hqdef
 export function coverOf({ id, source, name, topic, audio, image }: Pick<Episode, 'id' | 'source' | 'name' | 'topic' | 'audio'> & { image: string | null }): string {
   if (image) return image;
   if (audio === null) return photoOf(id);
+  return `data:image/svg+xml,${encodeURIComponent(draw(name, [symbolOf({ source, name, topic }), '🎧']))}`;
+}
+/** Podcasts send square pictures, videos wide ones. */
+export const isSquare = (image: string) => !image.startsWith('data:') && !image.startsWith('https://i.ytimg.com/');
+/** What an episode is about, or something of its source's country. */
+export function symbolOf({ source, name, topic }: Pick<Episode, 'source' | 'name' | 'topic'>): string {
   const { symbols } = SOURCE_INFO[source];
   const sum = [...name].reduce((n, c) => n + (c.codePointAt(0) ?? 0), 0);
-  return `data:image/svg+xml,${encodeURIComponent(draw(name, [topic ? TOPIC_SYMBOLS[topic] : symbols[sum % symbols.length] ?? '', '🎧']))}`;
+  return topic ? TOPIC_SYMBOLS[topic] : symbols[sum % symbols.length] ?? '';
 }
 const TOPIC_SYMBOLS: Record<Topic, string> = {
   language: '💬', mind: '🧠', health: '🩺', food: '🍲', nature: '🌿', science: '🔬', tech: '💻', money: '💼', people: '👥', history: '🏛️', arts: '🎨', riddles: '🧩',

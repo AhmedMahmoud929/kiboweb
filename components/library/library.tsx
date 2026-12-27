@@ -10,6 +10,7 @@ import { api, messageOf } from '@/lib/client/api';
 import { count } from '@/lib/client/format';
 import { videoId } from '@/lib/core/cues';
 import { SHOWN, TOPICS, type EpisodeCard, type EpisodeFilter, type EpisodeList, type LibraryState, type SourceId, type Topic } from '@/lib/contract';
+import { isSquare, symbolOf } from '@/lib/core/pictures';
 import { SOURCE_INFO } from '@/lib/core/sources';
 import { Bar, Gap, Segmented } from '../common';
 import { Icon } from '../icon';
@@ -121,8 +122,10 @@ export function Library({ initial, first }: { initial: LibraryState; first: Epis
   );
 }
 
-const Shot = ({ episode: { image, seconds, at, state } }: { episode: EpisodeCard }) => (
-  <span className="shot">
+/** A square cover is shown whole. Many episodes share it, so what tells them apart stands beside it. */
+const Shot = ({ episode: { image, seconds, at, state, source, name, topic } }: { episode: EpisodeCard }) => (
+  <span className={isSquare(image) ? 'shot square' : 'shot'}>
+    {isSquare(image) && <><span className="back" style={{ backgroundImage: `url(${JSON.stringify(image)})` }} /><span className="sign" aria-hidden="true">{symbolOf({ source, name, topic })}</span></>}
     {/* eslint-disable-next-line @next/next/no-img-element */}
     <img src={image} alt="" decoding="async" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
     {state === 'watched' ? <span className="len"><Icon name="check" />Finished</span> : <span className="len num">{clockTime(seconds)}</span>}

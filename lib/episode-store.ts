@@ -17,7 +17,7 @@ interface Tables {
   putKv: (key: string, value: string) => unknown;
 }
 /** One in the list of a source. A podcast's feed tells more than a playlist. */
-export interface Found extends Listed { about?: string; page?: string | null; audio?: string; image?: string | null; script?: string | null; lines?: Cue[] | null }
+export interface Found extends Listed { about?: string; page?: string | null; audio?: string; image?: string | null; cover?: string | null; script?: string | null; lines?: Cue[] | null }
 /** An episode without what was said in it, which only its own page needs. */
 export type EpisodeLine = Omit<Episode, 'lines' | 'quiz' | 'stars'>;
 
@@ -65,8 +65,9 @@ export function episodeStore({ all, one, run, together, now, kv, putKv }: Tables
         const start = where === 'first' ? Number(ends?.first ?? 0) - fresh.length : Number(ends?.last ?? -1) + 1;
         fresh.forEach((v, i) => run('INSERT OR IGNORE INTO episodes (id, source, place, title, seconds) VALUES (?, ?, ?, ?, ?)', v.id, source, start + i, v.title, v.seconds));
         // A podcast moves its files, and brings a text later than the sound.
-        for (const { id, about = '', page = null, audio, image = null, script = null, lines: said = null } of videos) if (audio) {
-          run('UPDATE episodes SET about = ?, page = ?, audio = ?, image = ?, script = ?, lines = coalesce(lines, ?) WHERE id = ?', about, page, audio, image, script, said && JSON.stringify(said), id);
+        // The picture of its video, found another time, is better than what the feed sends, mostly its cover.
+        for (const { id, about = '', page = null, audio, image = null, cover = null, script = null, lines: said = null } of videos) if (audio) {
+          run(`UPDATE episodes SET about = ?, page = ?, audio = ?, image = CASE WHEN image LIKE 'https://i.ytimg.com/%' THEN image ELSE coalesce(?, ?) END, script = ?, lines = coalesce(lines, ?) WHERE id = ?`, about, page, audio, image, cover, script, said && JSON.stringify(said), id);
         }
         if (fresh.length || videos.some((v) => v.audio)) changed();
         return fresh.length;
@@ -76,6 +77,12 @@ export function episodeStore({ all, one, run, together, now, kv, putKv }: Tables
       together(() => items.forEach(({ id, item }) => run('UPDATE episodes SET about = ?, page = ? WHERE id = ?', item.about, item.page, id)));
       changed();
     },
+    setImages(images: { id: string; image: string }[]) {
+      together(() => images.forEach(({ id, image }) => run('UPDATE episodes SET image = ? WHERE id = ?', image, id)));
+      changed();
+    },
+    /** A podcast from before pictures and covers were looked for. */
+    bare: (source: SourceId): boolean => one('SELECT 1 FROM episodes WHERE source = ? AND audio IS NOT NULL AND image IS NULL LIMIT 1', source) !== undefined,
     setLines: (id: string, said: Cue[]) => void run('UPDATE episodes SET lines = ? WHERE id = ?', JSON.stringify(said), id),
     setQuiz: (id: string, quiz: EpisodeQuiz) => void run('UPDATE episodes SET quiz = ? WHERE id = ?', JSON.stringify(quiz), id),
     setAt(id: string, at: number) { run('UPDATE episodes SET at = ?, opened_at = ? WHERE id = ?', Math.round(at), now(), id); changed(); },

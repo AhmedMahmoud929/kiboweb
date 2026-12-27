@@ -3,9 +3,11 @@ import { test } from 'node:test';
 import { linesOfText, marked, matchFeed, metIn, nameOf, readPage, readPlaylist, tedNames, topicOf, type FeedItem } from '../lib/core/episodes';
 import { portionsOf, readScript, readShow, readable, withTimes } from '../lib/core/shows';
 import { sourcesOf } from '../lib/core/sources';
+import { matchVideos } from '../lib/core/thumbs';
 import { translate } from '../lib/core/lookup';
 import { writeQuiz } from '../lib/core/quiz';
 import { createLibrary } from '../lib/library';
+import { fetchList } from '../lib/library-source';
 import { openStore } from '../lib/store';
 import { card, fake } from './helpers';
 
@@ -134,4 +136,31 @@ test('each language has its own sources, and a podcast is added once with its so
   assert.equal(store.structures.text(text).video?.audio, 'https://example.com/2.mp3');
   store.saveSettings({ learning: 'en' });
   assert.equal(library.state().total, 0);
+});
+
+test('an episode finds its video under another title, and never one that only looks alike', () => {
+  const at = (title: string, seconds: number) => ({ title, seconds });
+  const episodes = [at('Das Leuchtturmfest', 400), at('Unsere Gartenzwerge', 500), at('Podcast über Kuchen', 600), at('Der Wanderschuh', 700), at('Alte Landkarten', 900), ...Array.from({ length: 30 }, (_, i) => at(`Podcast über Thema${'abcdefghijklmnopqrstuvwxyzäöüß'[i]}`, 1000 + i * 50))];
+  const videos = [at('Alte Landkarten', 60), at('Was ist das Leuchtturmfest? | Langsames Deutsch', 395), at('Podcast über Briefmarken', 602), at('Der Wanderschuh', 200), at('Unsere Gartenzwerge - Podcast', 506)];
+  assert.deepEqual(matchVideos(episodes, videos).slice(0, 5), [1, 4, null, null, null]);
+});
+
+test('an episode shows its own picture, that of its video or the cover of its podcast', async () => {
+  const store = openStore(':memory:');
+  store.saveSettings({ learning: 'es' });
+  const named = (n: number, title: string, inside = '') => item(n, script + inside).replace('El caf\u00e9', title);
+  const xml = feed(`<itunes:image href="https://example.com/cover.jpg"/>${named(1, 'Los faros antiguos')}${named(2, 'Mis zapatos rojos')}${named(3, 'La lluvia', '<itunes:image href="https://example.com/own.jpg"/>')}`);
+  const box = (contentId: string, content: string) => ({ lockupViewModel: { contentId, metadata: { lockupMetadataViewModel: { title: { content } } }, badge: { text: '20:03' } } });
+  const get = (async (url: string | URL | Request) => {
+    if (String(url).endsWith('.rss')) return new Response(xml);
+    return new Response(JSON.stringify([box('aaaaaaaaaaa', 'Los faros antiguos | Podcast'), box('bbbbbbbbbbb', 'Otra cosa')]));
+  }) as typeof fetch;
+  const pictures = () => store.episodes.list().map((e) => e.image);
+  const library = createLibrary(store, () => fake({}).deps, { get, pause: 0 });
+  library.open();
+  await library.settled();
+  const all = ['https://i.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg', 'https://example.com/cover.jpg', 'https://example.com/own.jpg'];
+  assert.deepEqual(pictures().slice(0, 3), all);
+  for await (const again of fetchList('coach', get)) store.episodes.add('coach', again, 'first');
+  assert.deepEqual(pictures().slice(0, 3), all, 'the next look at the feed keeps what was found');
 });

@@ -17,6 +17,7 @@ import type { Learning, Native } from '@/lib/languages';
 import { problemOf } from '@/lib/providers';
 import { WATCHING_COOKIE, type Watching } from '@/lib/core/watching';
 import { portionsOf, type Portion } from '@/lib/core/shows';
+import { isSquare } from '@/lib/core/pictures';
 import { SOURCE_INFO } from '@/lib/core/sources';
 import { Gap, Hear, Key, Own, Segmented, Trouble } from '../common';
 import { Icon } from '../icon';
@@ -260,7 +261,7 @@ function Sound({ episode: { image, seconds, name }, player: { state, playing, ti
     );
   return (
     <div className="screen sound">
-      <button type="button" className="poster" onClick={onToggle} disabled={state === 'loading' || state === 'failed'} aria-label={playing ? 'Pause' : first && state === 'poster' ? 'Go on listening' : 'Play the episode'}>
+      <button type="button" className={isSquare(image) ? 'poster' : 'poster wide'} onClick={onToggle} disabled={state === 'loading' || state === 'failed'} aria-label={playing ? 'Pause' : first && state === 'poster' ? 'Go on listening' : 'Play the episode'}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={image} alt="" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} /><span>{state === 'loading' ? <span className="spin" /> : <Icon name={playing ? 'pause' : 'play'} />}</span>
       </button>

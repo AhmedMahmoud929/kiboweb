@@ -26,13 +26,19 @@ export const textOf = (html: string): string => decode(html
   .replace(/<br\s*\/?>|<\/(p|div|li|h\d)>/gi, '\n')
   .replace(/<[^>]*>/g, '')).split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
 
+/** Simplecast's covers come very large, and in this size too. */
+const pictureAt = (url: string) => (url.startsWith('https://') ? url.replace('/3000x3000/', '/640x640/') : null);
+const attributeOf = (xml: string, tag: string, name: string) => decode(new RegExp(`<${tag}\\s[^>]*?\\b${name}="([^"]+)"`).exec(xml)?.[1] ?? '');
+/** The picture of the podcast itself. */
+export const readCover = (xml: string): string | null => pictureAt(attributeOf(xml.replace(/<item>[\s\S]*<\/item>/, ''), 'itunes:image', 'href'));
+
 /** The episodes in a podcast's feed, newest first. */
 export function readShow(xml: string, source: SourceId): ShowItem[] {
   return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].flatMap(([, item = '']): ShowItem[] => {
     const raw = (name: string) => (new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`).exec(item)?.[1] ?? '').trim();
     /** Html is sent as it is, or with its signs written out. */
     const html = (name: string) => { const value = raw(name); return /^<!\[CDATA\[/.test(value) ? value.replace(/^<!\[CDATA\[|\]\]>$/g, '') : decode(value); };
-    const attribute = (tag: string, name: string) => decode(new RegExp(`<${tag}\\s[^>]*?\\b${name}="([^"]+)"`).exec(item)?.[1] ?? '');
+    const attribute = (tag: string, name: string) => attributeOf(item, tag, name);
     const title = plain(html('title'));
     const audio = attribute('enclosure', 'url');
     const seconds = secondsOf(raw('itunes:duration'));
@@ -42,11 +48,9 @@ export function readShow(xml: string, source: SourceId): ShowItem[] {
     const notes = html('description') || html('content:encoded');
     const drive = DRIVE.exec(notes)?.[1];
     const page = raw('link');
-    const image = attribute('itunes:image', 'href');
     return [{
       key: plain(html('guid')) || audio, id: '', source, title, seconds, audio, about: aboutOf(source, notes), page: page.startsWith('https://') ? decode(page).split('?')[0] ?? null : null,
-      // Simplecast's covers come very large, and in this size too.
-      image: image.startsWith('https://') ? image.replace('/3000x3000/', '/640x640/') : null,
+      image: pictureAt(attribute('itunes:image', 'href')),
       script: file?.url.startsWith('https://') ? file.url : drive ? `https://drive.google.com/uc?export=download&id=${drive}` : null,
       text: source === 'slowgerman' ? slowGerman([html('content:encoded'), html('description'), html('itunes:summary')]) : null,
     }];

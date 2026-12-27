@@ -3,13 +3,16 @@ import { createHash } from 'node:crypto';
 import type { Episode, SourceId } from './contract';
 import type { Cue } from './core/cues';
 import { AppError } from './core/errors';
-import { isEpisode, linesOf, linesOfText, readFeed, readPage, readPlaylist, readTed, tedNames, type FeedItem } from './core/episodes';
-import { heardIn, isLesson, readPrinted, readScript, readShow, readable, withTimes } from './core/shows';
+import { isEpisode, linesOf, linesOfText, readFeed, readPage, readPlaylist, readTed, nameOf, tedNames, type FeedItem, type Listed } from './core/episodes';
+import { heardIn, isLesson, readCover, readPrinted, readScript, readShow, readable, withTimes } from './core/shows';
+import { photoOf } from './core/pictures';
+import { SOURCE_INFO } from './core/sources';
+import { matchVideos } from './core/thumbs';
 import type { Found } from './episode-store';
 import { fetchCaptions } from './youtube';
 
 const BROWSE = 'https://www.youtube.com/youtubei/v1/browse?prettyPrint=false';
-const CLIENT = { clientName: 'WEB', clientVersion: '2.20261220.01.00', hl: 'en' };
+const CLIENT = { clientName: 'WEB', clientVersion: '2.20261220.01.00' };
 /** The BBC's own playlist of the programme, and everything TED-Ed put up. */
 const PLAYLIST: Partial<Record<SourceId, string>> = { bbc: 'PLcetZ6gSk96-FECmH9l7Vlx5VDigvgZpt', teded: 'UUsooa4yRKGN_zEE8iknghZA' };
 /** The podcasts, each by the feed its makers publish for players like this one. */
@@ -23,6 +26,14 @@ const SHOWS: Partial<Record<SourceId, string>> = {
   coachplus: 'https://rss.buzzsprout.com/2531655.rss',
   principiante: 'https://rss.buzzsprout.com/2632944.rss',
   onair: 'https://rss.buzzsprout.com/1985114.rss',
+};
+/** What the makers of a podcast put on YouTube, where an episode has a picture of its own. The feeds send little more than their cover. */
+const CHANNEL: Partial<Record<SourceId, string>> = {
+  listening: 'UUdEPvAKHIY0bXJqW71mIANg',
+  slowgerman: 'UUXntXBt2YKBO1xDni0EgjXA',
+  sprechen: 'UUA3gSLdR0rWjvj7UcFWaGlQ',
+  coach: 'UUs6j7INyHM8r4N-eHenbkBQ',
+  coachplus: 'UUoRm3YO7ET6E7zCzzEw3csA',
 };
 const FEED = 'https://podcasts.files.bbci.co.uk/p02pc9tn.rss';
 const TED = 'https://www.ted.com/graphql';
@@ -53,20 +64,40 @@ async function post(get: Get, url: string, body: unknown): Promise<unknown> {
 /** The episodes of a source, newest first, a page at a time. */
 export async function* fetchList(source: SourceId, get: Get = fetch): AsyncGenerator<Found[]> {
   const show = SHOWS[source];
-  if (show) return yield readShow(await read(get, show), source).filter(isLesson).map((item) => ({
-    ...item, id: `${source}-${createHash('sha1').update(item.key).digest('hex').slice(0, 16)}`, lines: item.text === null ? null : readable(item.text),
-  }));
+  if (show) {
+    const xml = await read(get, show);
+    const cover = readCover(xml);
+    return yield readShow(xml, source).filter(isLesson).map((item) => ({
+      ...item, cover, id: `${source}-${createHash('sha1').update(item.key).digest('hex').slice(0, 16)}`, lines: item.text === null ? null : readable(item.text),
+    }));
+  }
+  for await (const videos of fetchVideos(PLAYLIST[source] ?? '', source, get)) yield videos.filter(isEpisode);
+}
+
+/** The pictures of a podcast's episodes that are on YouTube too. */
+export async function fetchPictures(source: SourceId, episodes: Found[], get: Get = fetch): Promise<{ id: string; image: string }[]> {
+  const channel = CHANNEL[source];
+  if (!channel) return [];
+  const videos: Listed[] = [];
+  for await (const page of fetchVideos(channel, source, get)) videos.push(...page);
+  const found = matchVideos(episodes.map((e) => ({ title: nameOf(e).name, seconds: e.seconds })), videos);
+  return episodes.flatMap(({ id }, i) => { const video = videos[found[i] ?? -1]; return video ? [{ id, image: photoOf(video.id) }] : []; });
+}
+
+async function* fetchVideos(playlist: string, source: SourceId, get: Get): AsyncGenerator<Listed[]> {
+  // In another language than its own, YouTube translates the titles.
+  const client = { ...CLIENT, hl: SOURCE_INFO[source].learning };
   const seen = new Set<string>();
   const asked = new Set<string>();
-  const queue: Record<string, string>[] = [{ browseId: `VL${PLAYLIST[source]}` }];
+  const queue: Record<string, string>[] = [{ browseId: `VL${playlist}` }];
   for (let page = 0; queue.length && page < MOST_PAGES; page++) {
-    const { videos, next } = readPlaylist(await post(get, BROWSE, { context: { client: CLIENT }, ...queue.shift() }), source);
+    const { videos, next } = readPlaylist(await post(get, BROWSE, { context: { client }, ...queue.shift() }), source);
     const fresh = videos.filter((v) => !seen.has(v.id));
     fresh.forEach((v) => seen.add(v.id));
     // A token that brought nothing new was for another box of the page.
     if (!fresh.length) continue;
     for (const continuation of next) if (!asked.has(continuation)) { asked.add(continuation); queue.push({ continuation }); }
-    yield fresh.filter(isEpisode);
+    yield fresh;
   }
 }
 

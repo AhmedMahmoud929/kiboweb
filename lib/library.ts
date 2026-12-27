@@ -4,8 +4,8 @@ import { sourcesOf } from './core/sources';
 import { matchFeed, metIn, saidIn } from './core/episodes';
 import { isAppError, type Reason } from './core/errors';
 import { writeQuiz } from './core/quiz';
-import type { EpisodeLine } from './episode-store';
-import { fetchFeed, fetchLines, fetchList } from './library-source';
+import type { EpisodeLine, Found } from './episode-store';
+import { fetchFeed, fetchLines, fetchList, fetchPictures } from './library-source';
 import type { Learning } from './languages';
 import type { Store } from './store';
 
@@ -56,17 +56,20 @@ export function createLibrary(store: Store, deps: () => Deps, { get = fetch, pau
   };
   const look = async (source: SourceId) => {
     const first = !episodes.checkedAt(source);
+    const podcast: Found[] = [];
     for await (const videos of fetchList(source, get)) {
+      podcast.push(...videos.filter((v) => v.audio));
       const added = episodes.add(source, videos, first ? 'last' : 'first');
       // Once the lists are here, only the newest page can bring something.
       if (!first && added < videos.length) break;
     }
     episodes.setChecked(source);
-    // The descriptions are welcome, not needed.
+    // The descriptions and pictures are welcome, not needed.
     if (source === 'bbc') await describe().catch(() => {});
+    if (podcast.length) await fetchPictures(source, podcast, get).then(episodes.setImages, () => {});
   };
   const lookAll = async (learning: Learning) => {
-    const old = sourcesOf(learning).filter((s) => Date.now() - episodes.checkedAt(s) > DAY);
+    const old = sourcesOf(learning).filter((s) => Date.now() - episodes.checkedAt(s) > DAY || episodes.bare(s));
     const results = await Promise.allSettled(old.map(look));
     results.forEach((r) => { if (r.status === 'rejected' && !isAppError(r.reason)) console.error(r.reason); });
     if (results.some((r) => r.status === 'rejected')) failed.add(learning);
