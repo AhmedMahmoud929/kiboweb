@@ -46,7 +46,7 @@ const says = (r: WordRow, query: string) => [r.term, r.meaning, r.also ?? ''].so
 /** Someone came here for the words of one kind. */
 const asked = (filter: FactFilter) => Object.values(filter).some(Boolean);
 
-export function Words({ rows, view: first, filter: from }: { rows: WordRow[]; view: View; filter: FactFilter }) {
+export function Words({ rows, today, view: first, filter: from }: { rows: WordRow[]; /** How many of them today brings, within the limits. */ today: number; view: View; filter: FactFilter }) {
   const { toast, refreshBatch, learning, home } = useShell();
   const language = LEARNING_INFO[learning].name;
   const [q, setQ] = useState(() => (asked(from) ? '' : kept.q));
@@ -73,7 +73,7 @@ export function Words({ rows, view: first, filter: from }: { rows: WordRow[]; vi
   const found = inTab[tab].filter((r) => !query || says(r, query));
   const { by } = SORTS[sort];
   const shown = by ? found.toSorted(by) : found;
-  const due = rows.filter((r) => r.isDue).length;
+  const inAll = rows.filter((r) => r.isDue).length;
   const isWord = /^[\p{Script=Latin}'’ -]+$/u.test(q.trim());
   const elsewhere = (tab !== 'all' || filtered) && rows.some((r) => says(r, query));
   const add = async () => {
@@ -92,7 +92,7 @@ export function Words({ rows, view: first, filter: from }: { rows: WordRow[]; vi
   const name = (label: string, t: Tab) => ({ value: t, label: <>{label} <span className="num">{inTab[t].length}</span></> });
   return (
     <main className="wrap">
-      <div className="head" style={{ marginBottom: 'var(--s5)' }}><h1>My words</h1>{tab === 'due' && due > 0 && <Link className={buttonVariants()} href="/review">Review {count(due, 'word')}</Link>}</div>
+      <div className="head" style={{ marginBottom: 'var(--s5)' }}><h1>My words</h1>{tab === 'due' && today > 0 && <Link className={buttonVariants()} href="/review">{today < inAll ? `Review ${count(today, 'word')} for today` : `Review ${count(today, 'word')}`}</Link>}</div>
       <div className="tools">
         <div className="srch"><Icon name="search" /><label className="sr" htmlFor="search">Search words</label><Input id="search" type="search" dir="auto" placeholder={`Search in ${language} or ${NATIVE_INFO[home].name.replace(/^(Egyptian|Standard) /, '')}`} value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <Segmented label="Filter" value={tab} options={[name('All', 'all'), name('Due', 'due'), name('New', 'new'), ...(tab === 'paused' || rows.some((r) => r.paused) ? [name('Paused', 'paused')] : [])]} onChange={setTab} />

@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { api } from '@/lib/client/api';
 import { duration } from '@/lib/client/format';
 import { CEFR, MAX_DAILY, type Cefr, type Job, type ProviderId, type Settings } from '@/lib/contract';
+import { MOST_CARDS } from '@/lib/core/limits';
 import { PROVIDER_INFO, type Model } from '@/lib/providers';
 import { Segmented } from '../common';
 
@@ -38,6 +39,9 @@ function Amount({ id, label, unit, value, min, max, live, onChange }: { id: stri
   };
   return <div className="unit"><Input className="num" id={id} aria-label={label} inputMode="numeric" value={typed} onChange={(e) => type(e.target.value.replace(/\D/g, ''))} onBlur={save} onKeyDown={(e) => e.key === 'Enter' && save()} /><span>{unit}</span></div>;
 }
+
+/** How many cards a day brings, at most. */
+export const CardsADay = (props: { id: string; value: number; onChange: (cards: number) => void }) => <Amount {...props} unit="a day" min={0} max={MOST_CARDS} />;
 
 export const Hours = (props: { id: string; live?: boolean; value: number; onChange: (hours: number) => void }) => <Amount {...props} unit="hours" min={1} max={5000} />;
 

@@ -7,6 +7,7 @@ import { api } from '@/lib/client/api';
 import { count } from '@/lib/client/format';
 import type { CardImage, NextStep } from '@/lib/contract';
 import { plain } from '@/lib/core/answers';
+import type { Cards } from '@/lib/core/limits';
 import { frameText } from '@/lib/core/frame';
 import type { Goals } from '@/lib/game-store';
 import type { Learning, Native } from '@/lib/languages';
@@ -18,6 +19,7 @@ import { Icon } from '../icon';
 import { Scene } from '../scene';
 import { Sentence } from '../sentence';
 import { Hear, Key, Own } from '../common';
+import { heldText, MoreToday } from '../more-today';
 import { GO_ON, NextUp } from '../next-up';
 import { useKeys } from '@/lib/client/use-keys';
 
@@ -25,7 +27,7 @@ export interface Done {
   id: string; term: string; learning: Learning; correct: boolean; fix: { from: string; to: string } | null;
   forgot: { native: Native; meaning: string; sentence: string } | null;
 }
-interface Today { streak: number; goals: Goals; tomorrow: number; next: NextStep | null }
+interface Today { streak: number; goals: Goals; tomorrow: number; held: Cards; next: NextStep | null }
 
 export function Finish({ done, total, minutes, photo, onContinue }: { done: Done[]; total: number; minutes: number; photo: { image: CardImage; alt: string } | null; onContinue: () => void }) {
   const router = useRouter();
@@ -36,6 +38,7 @@ export function Finish({ done, total, minutes, photo, onContinue }: { done: Done
   const fixes = done.filter((d) => d.fix && !d.forgot);
   const right = done.filter((d) => d.correct).length;
   const next = left ? null : today?.next ?? null;
+  const waiting = today ? heldText(today.held) : '';
   const leave = () => router.push('/');
   useKeys({ Escape: leave, Enter: left ? onContinue : next ? () => router.push(next.href) : leave });
 
@@ -80,10 +83,12 @@ export function Finish({ done, total, minutes, photo, onContinue }: { done: Done
         </section>
       )}
       {!left && !forgot.length && !fixes.length && today && <p className="muted mt-8">Tomorrow: {count(today.tomorrow, 'review')}.</p>}
+      {!left && waiting && <p className="muted mt-4">That is your limit for today. {waiting}</p>}
       {!left && today && <GoalsNow goals={today.goals} />}
       {next && <NextUp step={next} />}
       <div className="acts">
         {left > 0 && <Button type="button" variant="secondary" size="lg" onClick={leave}>Done for now<Key>Esc</Key></Button>}
+        {!left && waiting && today && <MoreToday ghost held={today.held} />}
         {next && <Button type="button" variant="secondary" size="lg" onClick={leave}>Done<Key>Esc</Key></Button>}
         {next ? <Link className={buttonVariants({ size: 'lg' })} href={next.href}>{GO_ON[next.kind]}<Key>Enter</Key></Link>
           : <Button type="button" size="lg" autoFocus onClick={left ? onContinue : leave}>{left ? 'Continue' : 'Done'}<Key>Enter</Key></Button>}

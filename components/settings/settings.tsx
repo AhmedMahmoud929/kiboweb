@@ -8,9 +8,10 @@ import { Label } from '@/components/ui/label';
 import type { TestResult } from '@/lib/app';
 import { api, messageOf } from '@/lib/client/api';
 import { fanfare } from '@/lib/client/fanfare';
-import { duration } from '@/lib/client/format';
+import { count, duration } from '@/lib/client/format';
 import { speak } from '@/lib/client/voice';
 import { JOBS, PROVIDERS, type Job, type JobSetting, type Profile, type ProviderId, type Settings, type StoryTaste } from '@/lib/contract';
+import { minutesFor } from '@/lib/core/limits';
 import { DAY_NEEDS } from '@/lib/core/streak';
 import type { Goals } from '@/lib/game-store';
 import { LEARNING_INFO } from '@/lib/languages';
@@ -22,7 +23,7 @@ import { useShell } from '../shell';
 import { Segmented, Trouble } from '../common';
 import { YourData } from './your-data';
 import { TasteFields } from '../stories/taste';
-import { Daily, GoalFields, useModels, type Models } from './fields';
+import { CardsADay, Daily, GoalFields, useModels, type Models } from './fields';
 import { GeminiSteps, Logo, ModelPicker, ProviderPicker, type Installed } from './pickers';
 
 const JOB_NAMES: Record<Job, string> = { write: 'Write cards', check: 'Check answers', photo: 'Choose photo' };
@@ -65,7 +66,7 @@ export function SettingsPage({ profiles, initial, keys: initialKeys, installed, 
     }
   };
   const [goals, setGoals] = useState<Goals | null>(null);
-  const { learning, level, goal, goalHours, dailyMinutes, voice, sounds, jobs } = settings;
+  const { learning, level, goal, goalHours, dailyMinutes, newPerDay, reviewsPerDay, voice, sounds, jobs } = settings;
   const language = LEARNING_INFO[learning];
   const used = [...new Set(JOBS.map((job) => jobs[job].provider))];
   const useGemini = () => {
@@ -109,6 +110,16 @@ export function SettingsPage({ profiles, initial, keys: initialKeys, installed, 
           <div><Daily value={dailyMinutes} onChange={(m) => m !== dailyMinutes && put({ dailyMinutes: m }, `Your plan is now ${duration(m)} a day`)} />
             <Button type="button" variant="secondary" className="mt-4" onClick={() => api<Goals>('GET', 'goals').then(setGoals, (e: unknown) => toast(messageOf(e)))}><Icon name="check" />Choose daily goals</Button>
             {goals && <ChooseGoals goals={goals} onClose={() => setGoals(null)} onSaved={({ plan }) => setSettings((s) => ({ ...s, dailyMinutes: plan }))} />}
+          </div>
+        </section>
+        <section className="sec" id="cards">
+          <div><h2><Icon name="cards" />Cards a day</h2><p className="sm muted">The most {language.name} cards one day brings. The rest wait for the next day.</p></div>
+          <div>
+            <div className="gl two">
+              <div><Label htmlFor="new-cards">New words</Label><CardsADay id="new-cards" value={newPerDay} onChange={(n) => put({ newPerDay: n }, n ? `Up to ${count(n, 'new word')} a day now` : 'No new words for now')} /></div>
+              <div><Label htmlFor="review-cards">Reviews</Label><CardsADay id="review-cards" value={reviewsPerDay} onChange={(n) => put({ reviewsPerDay: n }, `Up to ${count(n, 'review')} a day now`)} /></div>
+            </div>
+            <p className="sm muted mt-2">{reviewsPerDay < newPerDay ? `A new word counts as a review too, so no more than ${reviewsPerDay} can come.` : `A new word counts as a review too, and reviews go first. ${count(reviewsPerDay, 'review')} take about ${duration(minutesFor(reviewsPerDay))}.`}</p>
           </div>
         </section>
         {stories && <Stories initial={stories} />}

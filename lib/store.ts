@@ -3,6 +3,7 @@ import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { Card } from 'ts-fsrs';
 import { CardData, EASY_AFTER, SETUP_STEPS, Settings, type Activity, type Counted, type CardError, type CardRow, type CheckResult, type QueueItem, type Rating, type Said, type SetupStep, type Situation, type Strength, type Usage, type UsageRow, type WordFacts } from './contract';
+import { minutesFor, shareOf, USUAL, type Cards } from './core/limits';
 import { AppError } from './core/errors';
 import type { Photo } from './core/deps';
 import { DRAWN } from './core/drawing';
@@ -156,7 +157,7 @@ export const DEFAULTS: Settings = {
     check: { provider: 'claude-code', model: claudeCode.check },
     photo: { provider: 'claude-code', model: claudeCode.photo },
   },
-  learning: 'en', native: 'arz', home: 'arz', level: 'B1', goal: 'B2', goalHours: 200, minutesBefore: 0, dailyMinutes: 10, voice: 'normal', sounds: true,
+  learning: 'en', native: 'arz', home: 'arz', level: 'B1', goal: 'B2', goalHours: 200, minutesBefore: 0, dailyMinutes: 10, newPerDay: USUAL.new, reviewsPerDay: USUAL.reviews, voice: 'normal', sounds: true,
 };
 
 type Row = Record<string, string | number | null>;
@@ -179,8 +180,6 @@ const PAST_KEPT = 12;
 
 const TICK_MAX = 60;
 const DAY = 86_400_000;
-/** Seconds a review takes, to tell how long today's will. */
-const REVIEW_SECONDS = 35;
 
 const NO_FACTS = "data IS NOT NULL AND json_extract(data, '$.facts') IS NULL AND term NOT LIKE '%[%'";
 const NO_PICTURE = "json_extract(data, '$.image') IS NULL";
@@ -240,7 +239,22 @@ export function openStore(file: string, now: () => number = Date.now) {
   /** The pages show one language at a time: the one in Settings. */
   const learning = () => settings().learning;
   const count = (where: string, ...args: number[]) => Number(one(`SELECT count(*) AS n FROM cards WHERE status = 'active' AND paused = 0 AND learning = ? AND ${where}`, learning(), ...args)?.n);
-  const dueCount = () => count('due <= ?', endOfDay(now()));
+  const waitingBy = (end: number): Cards => ({ new: count('reps = 0 AND due <= ?', end), reviews: count('reps > 0 AND due <= ?', end) });
+  /** What was added to today's limits, for the language on the pages. Tomorrow it is forgotten. */
+  const moreToday = (): Cards => {
+    const saved = JSON.parse(kv(`more:${learning()}`) ?? 'null') as (Cards & { day: number }) | null;
+    return saved?.day === dayNumber(now()) ? { new: saved.new, reviews: saved.reviews } : { new: 0, reviews: 0 };
+  };
+  /** The cards reviewed today. One is new on the day of its first review. */
+  const doneToday = (): Cards => {
+    const start = endOfDay(endOfDay(now()) - DAY * 1.5);
+    const row = one('SELECT count(*) AS n, coalesce(sum(first > ?), 0) AS fresh FROM (SELECT min(at) AS first, max(at) AS last FROM reviews JOIN cards ON cards.id = card_id WHERE learning = ? GROUP BY card_id) WHERE last > ?', start, learning(), start);
+    return { new: Number(row?.fresh), reviews: Number(row?.n) - Number(row?.fresh) };
+  };
+  const limits = (): Cards => { const { newPerDay, reviewsPerDay } = settings(); return { new: newPerDay, reviews: reviewsPerDay }; };
+  const share = () => shareOf({ limit: limits(), more: moreToday(), done: doneToday(), waiting: waitingBy(endOfDay(now())) });
+  /** What is left to review today, within the limits. */
+  const dueCount = () => { const { today } = share(); return today.new + today.reviews; };
   /** Finds a word in the learner's own list, in any form: "suppliers" is "supplier". */
   const find = (word: string): CardRow | null => {
     const key = normaliseInput(word);
@@ -276,7 +290,7 @@ export function openStore(file: string, now: () => number = Date.now) {
   };
 
   const knownCount = () => Number(one("SELECT count(*) AS n FROM cards WHERE status = 'active' AND reps > 0 AND term NOT LIKE '%[%' AND json_extract(fsrs, '$.scheduled_days') >= ?", KNOWN_AFTER)?.n ?? 0);
-  const game = gameStore({ all, one, run, now, kv, putKv, due: dueCount, known: knownCount, minutes: () => spentDays().minutes, onTime: () => spentDays().onTime, dailyMinutes: () => settings().dailyMinutes, setDailyMinutes: (dailyMinutes) => void putKv('settings', JSON.stringify({ ...settings(), dailyMinutes })) });
+  const game = gameStore({ all, one, run, now, kv, putKv, due: dueCount, held: () => share().held.new, known: knownCount, minutes: () => spentDays().minutes, onTime: () => spentDays().onTime, dailyMinutes: () => settings().dailyMinutes, setDailyMinutes: (dailyMinutes) => void putKv('settings', JSON.stringify({ ...settings(), dailyMinutes })) });
 
   const episodes = episodeStore({ all, one, run, together, now, kv, putKv });
 
@@ -431,9 +445,16 @@ export function openStore(file: string, now: () => number = Date.now) {
       one('SELECT term, meaning FROM lookups WHERE learning = ? AND native = ? AND word = ? AND sentence = ?', learning(), native, word, sentence) as { term: string; meaning: string } | undefined,
     putLookup: (native: Native, word: string, sentence: string, term: string, meaning: string) => void run('INSERT OR REPLACE INTO lookups VALUES (?, ?, ?, ?, ?, ?)', learning(), native, word, sentence, term, meaning),
 
-    /** Everything due: overdue first, then due today, then new words. */
+    /** What today brings: overdue first, then due today, then new words, each within its limit. */
     queue(): QueueItem[] {
-      return all("SELECT * FROM cards WHERE status = 'active' AND paused = 0 AND learning = ? AND due <= ? ORDER BY reps = 0, due, created_at", learning(), endOfDay(now())).flatMap(toItem);
+      const { today } = share();
+      const some = (which: string, most: number) => all(`SELECT * FROM cards WHERE status = 'active' AND paused = 0 AND learning = ? AND ${which} AND due <= ? ORDER BY due, created_at LIMIT ?`, learning(), endOfDay(now()), most).flatMap(toItem);
+      return [...some('reps > 0', today.reviews), ...some('reps = 0', today.new)];
+    },
+    /** Adds cards to today, on top of the limits. Tomorrow starts with the usual ones. */
+    addToToday(cards: Cards): void {
+      const before = moreToday();
+      putKv(`more:${learning()}`, JSON.stringify({ day: dayNumber(now()), new: before.new + cards.new, reviews: before.reviews + cards.reviews }));
     },
     /** One word, to say it again for its own sake. */
     queueOf: (id: string): QueueItem[] => all("SELECT * FROM cards WHERE status = 'active' AND id = ?", id).flatMap(toItem),
@@ -548,11 +569,15 @@ export function openStore(file: string, now: () => number = Date.now) {
       };
     },
     counts() {
-      const due = dueCount();
-      const end = endOfDay(now());
+      const { today, held } = share();
+      const due = today.new + today.reviews;
+      const done = doneToday();
+      // Tomorrow has what comes back then and what today leaves, within the limits again.
+      const waiting = waitingBy(endOfDay(endOfDay(now()) + DAY / 2));
+      const next = shareOf({ limit: limits(), more: { new: 0, reviews: 0 }, done: { new: 0, reviews: 0 }, waiting: { new: waiting.new - today.new, reviews: waiting.reviews - today.reviews } }).today;
       return {
-        total: count('1'), due, done: Number(one('SELECT count(DISTINCT card_id) AS n FROM reviews JOIN cards ON cards.id = card_id WHERE learning = ? AND at > ? AND at <= ?', learning(), endOfDay(end - DAY * 1.5), end)?.n), fresh: count('reps = 0'), tomorrow: count('due > ? AND due <= ?', end, endOfDay(end + DAY / 2)),
-        minutes: Math.max(1, Math.round((due * REVIEW_SECONDS) / 60)),
+        total: count('1'), due, fresh: today.new, /** Over the limits of today. */ held, done: done.new + done.reviews, tomorrow: next.new + next.reviews,
+        minutes: Math.max(1, minutesFor(due)),
         ready: Number(one("SELECT count(*) AS n FROM cards WHERE status = 'draft'")?.n), making: Number(one("SELECT count(*) AS n FROM cards WHERE status IN ('queued', 'making')")?.n),
         failed: Number(one("SELECT count(*) AS n FROM cards WHERE status = 'failed'")?.n),
       };

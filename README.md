@@ -113,6 +113,14 @@ You see a moment, not a word to translate: *the meeting is tomorrow, the client 
 </tr>
 </table>
 
+**A daily limit** keeps a long list from piling up: 20 new words and 200 reviews a day to begin with, set for each language in Settings. Reviews go first, and the rest wait for the next days.
+
+![The daily limits in Settings](docs/images/limits-settings.webp)
+
+When the day's share is done and you want more, one button adds a few for today only.
+
+![Today after the limit was reached, with a button for more reviews](docs/images/limit-done.webp)
+
 - Words come back just before you are likely to forget them, using the [FSRS](https://github.com/open-spaced-repetition/ts-fsrs) schedule.
 - After 3 right answers in a row, not graded Hard, the word gets **new situations**, so you remember the word and not the sentence.
 - Speaking works in Chrome and Edge. A pause does not cut you off.

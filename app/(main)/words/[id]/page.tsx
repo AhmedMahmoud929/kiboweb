@@ -27,7 +27,7 @@ export default async function Page({ params }: Props) {
   if (!card?.data) notFound();
   const last = app().store.lastReview(card.id);
   const facts: [string, string][] = [
-    ['Next review', card.paused ? 'Paused' : card.due <= Date.now() ? 'Today' : dayLabel(card.due)],
+    ['Next review', card.paused ? 'Paused' : card.due <= Date.now() ? (app().store.queue().some((q) => q.id === card.id) ? 'Today' : 'Another day (daily limit)') : dayLabel(card.due)],
     ['Last review', last ? `${dayLabel(last.at)}, ${RATING_NAMES[last.rating]}` : 'Not yet'],
     ['Reviewed', card.reps === 1 ? 'Once' : `${card.reps} times`],
     ['Added', dayLabel(card.createdAt)],

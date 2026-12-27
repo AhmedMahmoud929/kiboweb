@@ -16,8 +16,10 @@ interface Tables {
   onTime: () => Map<number, number>;
   dailyMinutes: () => number;
   setDailyMinutes: (minutes: number) => void;
-  /** Reviews waiting today. */
+  /** Reviews left for today. */
   due: () => number;
+  /** New words that wait because of the daily limit. */
+  held: () => number;
   /** Words that are remembered for weeks. */
   known: () => number;
   kv: (key: string) => string | undefined;
@@ -51,7 +53,7 @@ type Counter = 'reviews' | 'clean' | 'aloud' | 'sentences' | 'shadowed';
 const PAUSE = 3 * 60_000;
 
 /** The streak, the tasks of the day and the badges. */
-export function gameStore({ all, one, run, now, minutes, onTime, dailyMinutes, setDailyMinutes, due, known, kv, putKv }: Tables) {
+export function gameStore({ all, one, run, now, minutes, onTime, dailyMinutes, setDailyMinutes, due, held, known, kv, putKv }: Tables) {
   const today = () => dayNumber(now());
   const number = (sql: string, ...args: Value[]) => Number(one(sql, ...args)?.n ?? 0);
   // Someone who planned less than that a day gets what they planned.
@@ -92,7 +94,7 @@ export function gameStore({ all, one, run, now, minutes, onTime, dailyMinutes, s
     || (kind === 'sentences' ? hasStructures() : kind === 'story' ? number('SELECT count(*) AS n FROM chapters') > 0 : kind === 'episode' ? number('SELECT count(*) AS n FROM episodes') > 0 : true));
 
   const choose = (row: Row): Task[] => mine() ?? pickTasks({
-    day: today(), work: due() + Number(row.reviews),
+    day: today(), work: due() + Number(row.reviews), full: held() > 0,
     speaks: number('SELECT sum(aloud) AS n FROM days') > 0,
     structures: hasStructures(),
     story: hasStory(),

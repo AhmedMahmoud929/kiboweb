@@ -19,6 +19,8 @@ export interface Situation {
   day: number;
   /** Reviews waiting, with those already done today. */
   work: number;
+  /** More new words wait than a day brings. */
+  full?: boolean;
   /** Answers were spoken before, so the microphone works. */
   speaks: boolean;
   /** There are structures to practise. */
@@ -34,7 +36,7 @@ const FEW = 10;
 const turn = <T>(day: number, of: readonly T[]): T | undefined => of[day % of.length];
 
 /** Three tasks that can all be done today: reviews, something to say or read, and new words or time. */
-export function pickTasks({ day, work, speaks, structures, story, talks }: Situation): Task[] {
+export function pickTasks({ day, work, full = false, speaks, structures, story, talks }: Situation): Task[] {
   const practice: Task[] = [
     ...(speaks && work >= 5 ? [{ kind: 'aloud' as const, target: 5 }] : []),
     ...(structures ? [{ kind: 'sentences' as const, target: 3 }] : []),
@@ -47,7 +49,7 @@ export function pickTasks({ day, work, speaks, structures, story, talks }: Situa
   const chosen = [
     work >= 5 ? { kind: 'reviews' as const, target: Math.min(work, turn(day, [10, 20, 15]) ?? 10) } : null,
     turn(day, practice) ?? null,
-    work > FEW ? focus : add,
+    work > FEW || full ? focus : add,
     focus,
     // The words just added can be reviewed at once.
     { kind: 'reviews' as const, target: 5 },

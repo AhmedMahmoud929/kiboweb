@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import type { Profile, Settings } from './contract';
 import { AppError } from './core/errors';
+import { USUAL } from './core/limits';
 import { anotherThan, LEARNING, LEARNING_INFO, type Learning } from './languages';
 
 type Value = string | number | null;
@@ -20,9 +21,9 @@ interface Tables {
 }
 
 /** What each language keeps for itself. The one being learned now has it in the settings, the others under `goal:`. */
-export type Own = Pick<Settings, 'native' | 'home' | 'level' | 'goal' | 'goalHours' | 'minutesBefore'>;
-export const ownOf = ({ native, home, level, goal, goalHours, minutesBefore }: Own): Own => ({ native, home, level, goal, goalHours, minutesBefore });
-const FIRST: Omit<Own, 'native' | 'home'> = { level: 'A1', goal: 'A2', goalHours: 200, minutesBefore: 0 };
+export type Own = Pick<Settings, 'native' | 'home' | 'level' | 'goal' | 'goalHours' | 'minutesBefore' | 'newPerDay' | 'reviewsPerDay'>;
+export const ownOf = ({ native, home, level, goal, goalHours, minutesBefore, newPerDay, reviewsPerDay }: Own): Own => ({ native, home, level, goal, goalHours, minutesBefore, newPerDay, reviewsPerDay });
+const FIRST: Omit<Own, 'native' | 'home'> = { level: 'A1', goal: 'A2', goalHours: 200, minutesBefore: 0, newPerDay: USUAL.new, reviewsPerDay: USUAL.reviews };
 const keyOf = (learning: Learning) => `goal:${learning}`;
 
 /** What belongs to one language. The rows that hang on these go with them: reviews, structures, chapters, rounds. */
@@ -66,9 +67,9 @@ export function profileStore(tables: Tables) {
   return {
     list,
     /** Begins a language and goes on with it. */
-    create(learning: Learning, own: Omit<Own, 'minutesBefore'>) {
+    create(learning: Learning, own: Pick<Own, 'native' | 'home' | 'level' | 'goal' | 'goalHours'>) {
       if (has(learning)) throw new AppError('bad_request', `You learn ${LEARNING_INFO[learning].name} already.`);
-      return saveSettings({ learning, ...own, minutesBefore: 0 });
+      return saveSettings({ learning, ...own, minutesBefore: 0, newPerDay: FIRST.newPerDay, reviewsPerDay: FIRST.reviewsPerDay });
     },
     edit(learning: Learning, own: Partial<Omit<Own, 'minutesBefore'>>) {
       known(learning);

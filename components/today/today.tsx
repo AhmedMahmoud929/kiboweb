@@ -15,6 +15,7 @@ import type { Counts, Progress } from '@/lib/store';
 import { NextBadges } from '../goals/badges';
 import { Day } from '../goals/day';
 import { Icon, type IconName } from '../icon';
+import { heldText, MoreToday } from '../more-today';
 import { NextUp } from '../next-up';
 import { Scene } from '../scene';
 import { useShell } from '../shell';
@@ -26,7 +27,8 @@ export function Today({ counts, progress, goals, next, story, photo }: { next: N
   const router = useRouter();
   /** Badges are shown first; an unlocked feature waits for them. */
   const [cheering, setCheering] = useState(goals.news.badges.length > 0);
-  const { due, done, fresh, total, minutes, tomorrow } = counts;
+  const { due, done, fresh, total, minutes, tomorrow, held } = counts;
+  const waiting = heldText(held);
   const tomorrowText = tomorrow ? `Tomorrow: ${count(tomorrow, 'review')}.` : 'Nothing tomorrow either.';
   const chapter = story.state === 'ready' ? story.story?.chapter : null;
   useKeys({ Enter: due > 0 && (() => router.push('/review')) });
@@ -35,10 +37,12 @@ export function Today({ counts, progress, goals, next, story, photo }: { next: N
   const add = <Link className={buttonVariants({ variant: 'secondary' })} href="/add">Add words</Link>;
   // Once begun, the day is something to go on with, and not to start again.
   const top = due > 0 && done > 0
-    ? hero(due === 1 ? 'One more review' : `${due} more reviews`, `${done} done today, about ${count(minutes, 'minute')} to go.`, review('Continue'), <Bar label="Reviews done today" value={done} max={done + due} />)
+    ? hero(due === 1 ? 'One more review' : `${due} more reviews`, `${done} done today, about ${count(minutes, 'minute')} to go.${waiting && ` ${waiting}`}`, review('Continue'), <Bar label="Reviews done today" value={done} max={done + due} />)
     : due > 0
-    ? hero(`${count(due, 'review')} due`, `About ${count(minutes, 'minute')}.${fresh === due ? (due === 1 ? ' It is a new word.' : ' All of them are new words.') : fresh ? ` ${fresh} of them ${fresh === 1 ? 'is a new word' : 'are new words'}.` : ''}`,
+    ? hero(`${count(due, 'review')} due`, `About ${count(minutes, 'minute')}.${fresh === due ? (due === 1 ? ' It is a new word.' : ' All of them are new words.') : fresh ? ` ${fresh} of them ${fresh === 1 ? 'is a new word' : 'are new words'}.` : ''}${waiting && ` ${waiting}`}`,
       review('Start review'))
+    : waiting
+      ? hero(done ? 'Done for today' : 'Nothing for today', `${done ? `You did ${done}, which is your daily limit.` : 'Your daily limit is used up.'} ${waiting}`, <MoreToday held={held} />)
     : done > 0
       ? hero('All reviews done', `You did ${done} today. ${tomorrowText}`, chapter ? <Link className={buttonVariants({ variant: 'secondary', size: 'lg' })} href={`/story/${chapter.id}`}>Read your story</Link> : add)
     : total > 0

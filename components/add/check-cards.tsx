@@ -7,6 +7,7 @@ import { api, messageOf } from '@/lib/client/api';
 import { count } from '@/lib/client/format';
 import { useKeys } from '@/lib/client/use-keys';
 import type { Batch, CardData } from '@/lib/contract';
+import type { Cards } from '@/lib/core/limits';
 import { tongueOf } from '@/lib/languages';
 import { Icon } from '../icon';
 import { PhotoDialog } from '../photo-dialog';
@@ -27,6 +28,7 @@ export function CheckCards() {
   const [editing, setEditing] = useState<string | null>(null);
   const [photoOf, setPhotoOf] = useState<string | null>(null);
   const [added, setAdded] = useState(0);
+  const [waits, setWaits] = useState(0);
   const [busy, setBusy] = useState(false);
   useEffect(refreshBatch, [refreshBatch]);
 
@@ -40,6 +42,8 @@ export function CheckCards() {
     const n = ready.length;
     try {
       setBatch(await api<Batch>('POST', 'batch', { do: 'accept', ids: ready.map((c) => c.id) }));
+      const { held } = await api<{ held: Cards }>('GET', 'today').catch(() => ({ held: { new: 0, reviews: 0 } }));
+      setWaits(Math.min(held.new, n));
       setAdded(n);
       window.scrollTo(0, 0);
     } catch (e) {
@@ -58,7 +62,7 @@ export function CheckCards() {
         <div className="empty">
           <span className="text-primary"><Icon name="check" /></span>
           <h1>{wordsCount(added)} added</h1>
-          <p className="muted">{added === 1 ? 'It is' : 'They are'} due now.{names.length > 0 && ` ${still} still waiting to be fixed.`}</p>
+          <p className="muted">{waits ? `${waits < added ? `${added - waits} for today, and ${waits}` : added === 1 ? 'It' : 'They'} ${waits === 1 ? 'waits' : 'wait'} for another day, because of your daily limit.` : `${added === 1 ? 'It is' : 'They are'} due now.`}{names.length > 0 && ` ${still} still waiting to be fixed.`}</p>
           <div className="flex flex-wrap justify-center gap-3">
             {names.length > 0 && <Button type="button" variant="secondary" onClick={() => setAdded(0)}>Fix {wordsCount(names.length)}</Button>}
             <Button type="button" autoFocus onClick={review}>Start review<Key>Enter</Key></Button>

@@ -1,4 +1,5 @@
 // Types shared by the server and the pages.
+import { MOST_CARDS } from './core/limits';
 import { z } from 'zod';
 import type { Reason } from './core/errors';
 import { LEARNING, NATIVE, type Learning, type Native } from './languages';
@@ -268,6 +269,9 @@ export const Settings = z.object({
   minutesBefore: z.number().min(0),
   /** The plan for a day. The streak asks for less: see lib/core/streak.ts. */
   dailyMinutes: z.number().int().min(1).max(MAX_DAILY),
+  /** The most cards a day brings, for each language. See lib/core/limits.ts. */
+  newPerDay: z.number().int().min(0).max(MOST_CARDS),
+  reviewsPerDay: z.number().int().min(0).max(MOST_CARDS),
   voice: z.enum(VOICES),
   /** A chime with a new badge. */
   sounds: z.boolean(),
