@@ -99,7 +99,7 @@ You see a moment, not a word to translate: *the meeting is tomorrow, the client 
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/review-fix.webp" alt="One small fix with its reason"><br>A fix, with the reason</td>
+<td width="50%" valign="top"><img src="docs/images/review-fix.webp" alt="Two small fixes with their reasons"><br>What was wrong is red, what is right is green, and each fix has its reason</td>
 <td width="50%" valign="top"><img src="docs/images/review-right.webp" alt="A correct answer"><br>Correct. You choose how hard it was, and each button says when the word returns.</td>
 </tr>
 </table>
