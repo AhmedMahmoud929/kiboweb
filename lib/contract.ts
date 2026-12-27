@@ -20,7 +20,9 @@ export const Marked = z.string().regex(/^[^*]*(?:\*[^*]+\*[^*]*)+$/, 'the studie
 export const HelpWord = z.object({ target: z.string().min(1).max(40), native: z.string().min(1).max(60) });
 export type HelpWord = z.infer<typeof HelpWord>;
 /** `ask` tells the moment. `task` is its last line, in the native language, which says what to do: "قول لمديرك." */
-export const Situation = z.object({ ask: Bi, task: z.string().min(1).max(80), answer: Marked, words: z.array(HelpWord).min(2).max(4) });
+export const Situation = z.object({ ask: Bi, task: z.string().min(1).max(80), answer: Marked, words: z.array(HelpWord).min(2).max(4),
+  /** What to draw for this moment, on a card that has a drawing and no photo. */
+  emoji: z.array(z.string()).optional() });
 export type Situation = z.infer<typeof Situation>;
 export const CardImage = z.object({ url: z.string(), alt: z.string(), credit: z.string(), page: z.string() });
 export type CardImage = z.infer<typeof CardImage>;
@@ -75,6 +77,11 @@ export type Part = z.infer<typeof Part>;
 /** One correction: what they said, what to say, and why in one line. */
 export const CheckPoint = z.object({ from: z.string(), to: z.string(), why: z.string() });
 export type CheckPoint = z.infer<typeof CheckPoint>;
+/** A word that the microphone most likely wrote for another one that was said. */
+export const Heard = z.object({ from: z.string().min(1), to: z.string().min(1) });
+export type Heard = z.infer<typeof Heard>;
+export const NativeWay = z.object({ say: z.string(), note: z.string() });
+export type NativeWay = z.infer<typeof NativeWay>;
 /** More corrections than this at once are too much to learn from. */
 export const MAX_POINTS = 3;
 export const CheckResult = z.object({
@@ -85,6 +92,10 @@ export const CheckResult = z.object({
   points: z.array(CheckPoint).max(MAX_POINTS),
   /** A right sentence without the card's word: how that word differs from what they said. */
   otherWord: z.string().nullable(),
+  /** Not mistakes: `said` and `better` have the words that were meant. */
+  heard: z.array(Heard).optional(),
+  /** The whole message as a native speaker would say it, and what makes it better. Missing when it could not be used. */
+  native: NativeWay.optional(),
 });
 export type CheckResult = z.infer<typeof CheckResult>;
 

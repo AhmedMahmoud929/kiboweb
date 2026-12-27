@@ -95,7 +95,7 @@ You see a moment, not a word to translate: *the meeting is tomorrow, the client 
 
 ![Three hints are open](docs/images/review-hints.webp)
 
-**Any correct sentence is accepted**, not only the one on the card. When something is wrong, you see the one thing to fix, why, and a more natural way to say it. Then you can say it again, aloud.
+**Any correct sentence is accepted**, not only the one on the card. When something is wrong, you see what to fix and why, up to three things at a time. A word the microphone got wrong is not counted against you. After every answer you also see how a native speaker would say the same thing. Then you can answer the card again from the start; the grade stays with your first try.
 
 <table>
 <tr>

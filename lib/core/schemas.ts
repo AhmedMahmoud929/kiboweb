@@ -1,7 +1,7 @@
 // Shapes asked from the model.
 import { z } from 'zod';
 import { OFFERED } from './photos';
-import { CardData, CEFR, CheckPoint, Lesson, MAX_POINTS, MAX_TERM, WordFacts } from '../contract';
+import { CardData, CEFR, CheckPoint, Heard, Lesson, MAX_POINTS, MAX_TERM, NativeWay, Situation, WordFacts } from '../contract';
 
 const Query = z.string().min(1).max(60);
 
@@ -22,11 +22,15 @@ export const Queries = z.object({ queries: z.array(Query).min(3).max(5), emoji: 
 
 export const Pick = z.object({ choice: z.number().int().min(0).max(OFFERED) });
 
-export const Written = CardData.pick({ ipa: true, short: true, meaning: true, example: true, phrases: true, tip: true, situations: true }).extend({ phrases: z.array(z.string()).length(3), facts: WordFacts });
+/** `emoji` is not asked for: only cards with a drawing need it, and they get it later. */
+const Moments = z.array(Situation.omit({ emoji: true })).length(3);
+export const Written = CardData.pick({ ipa: true, short: true, meaning: true, example: true, phrases: true, tip: true }).extend({ situations: Moments, phrases: z.array(z.string()).length(3), facts: WordFacts });
 
 export const Described = z.object({ words: z.array(WordFacts.extend({ number: z.number().int() })) });
 
-export const Situations = CardData.pick({ situations: true });
+export const Situations = z.object({ situations: Moments });
+
+export const Scenes = z.object({ moments: z.array(z.object({ number: z.number().int(), emoji: z.array(z.string().max(16)).max(3) })) });
 
 export const Checked = z.object({
   verdict: z.enum(['correct', 'fix']),
@@ -34,6 +38,8 @@ export const Checked = z.object({
   points: z.array(CheckPoint).max(MAX_POINTS),
   better: z.string().min(1),
   otherWord: z.string().nullable(),
+  heard: z.array(Heard).max(3),
+  native: NativeWay,
 });
 export type Checked = z.infer<typeof Checked>;
 
@@ -47,7 +53,7 @@ export const Extracted = z.object({
   structures: z.array(z.object({ frame: z.string().min(3).max(120), line: z.string().min(1).max(400), gloss: z.string().min(1).max(80) })).max(8),
 });
 export type Extracted = z.infer<typeof Extracted>;
-export const Taught = CardData.pick({ short: true, meaning: true, situations: true }).extend(Lesson.omit({ card: true, line: true }).shape);
+export const Taught = CardData.pick({ short: true, meaning: true }).extend({ situations: Moments, ...Lesson.omit({ card: true, line: true }).shape });
 
 /** One chapter. `title` and `plan` count only in the first. */
 export const Told = z.object({

@@ -174,7 +174,7 @@ const readRow = (r: Row): CardRow => ({
   learning: r.learning as Learning, due: Number(r.due), reps: Number(r.reps), lapses: Number(r.lapses), strength: strengthOf(r), paused: r.paused === 1, createdAt: Number(r.created_at),
 });
 
-/** A finished card whose situations became easy. `saved` is its text in the database, to see whether it changed. */
+/** A finished card that gets new situations. `saved` is its text in the database, to see whether it changed. */
 export interface EasyCard { id: string; data: CardData; past: Situation[]; saved: string }
 const PAST_KEPT = 12;
 
@@ -223,6 +223,7 @@ export function openStore(file: string, now: () => number = Date.now) {
   /** What is stored, in the language that explains now. */
   const shown = (data: CardData): CardData => explainedCard(data, nativeIn(data.learning));
   const toCard = (r: Row): CardRow => { const card = readRow(r); return { ...card, data: card.data && shown(card.data) }; };
+  const toEasy = (r: Row): EasyCard => ({ id: String(r.id), data: shown(CardData.parse(JSON.parse(String(r.data)))), past: JSON.parse(String(r.past)) as Situation[], saved: String(r.data) });
   const kv = (key: string) => one('SELECT value FROM kv WHERE key = ?', key)?.value as string | undefined;
   const putKv = (key: string, value: string) => run('INSERT INTO kv VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', key, value);
 
@@ -421,6 +422,16 @@ export function openStore(file: string, now: () => number = Date.now) {
     setFacts(id: string, facts: WordFacts): void {
       run("UPDATE cards SET data = json_set(data, '$.facts', json(?)) WHERE id = ? AND data IS NOT NULL", JSON.stringify(facts), id);
     },
+    /** Cards with a drawing whose situations do not say yet what to draw. */
+    withoutScenes: (limit: number): CardRow[] => all(`SELECT * FROM cards WHERE data IS NOT NULL AND ${IS_DRAWN} AND EXISTS (SELECT 1 FROM json_each(data, '$.situations') WHERE json_extract(value, '$.emoji') IS NULL) ORDER BY due LIMIT ?`, limit).map(toCard),
+    /** `emoji` belongs to `situations`: one that was changed or replaced in the meantime is left alone. */
+    setScenes(id: string, situations: Situation[], emoji: string[][]): void {
+      const row = one('SELECT data FROM cards WHERE id = ? AND data IS NOT NULL', id);
+      if (!row) return;
+      const data = JSON.parse(String(row.data)) as CardData;
+      data.situations = data.situations.map((s, i) => (s.ask.target === situations[i]?.ask.target && emoji[i] ? { ...s, emoji: emoji[i] } : s));
+      run('UPDATE cards SET data = ? WHERE id = ?', JSON.stringify(data), id);
+    },
     remove(id: string) {
       if (!run('DELETE FROM cards WHERE id = ?', id).changes) throw new AppError('not_found', 'no such card');
     },
@@ -509,11 +520,22 @@ export function openStore(file: string, now: () => number = Date.now) {
     easyCards(): EasyCard[] {
       return all(`SELECT id, data, past FROM cards WHERE status = 'active' AND paused = 0 AND data IS NOT NULL AND due > ? AND reps - fresh_from >= ${EASY_AFTER} AND ${EASY_AFTER} = (
         SELECT count(*) FROM (SELECT rating, verdict FROM reviews WHERE card_id = cards.id ORDER BY id DESC LIMIT ${EASY_AFTER}) WHERE rating IN ('good', 'easy') AND verdict IS NOT 'fix'
-      ) ORDER BY due`, endOfDay(now())).map((r) => ({ id: String(r.id), data: shown(CardData.parse(JSON.parse(String(r.data)))), past: JSON.parse(String(r.past)) as Situation[], saved: String(r.data) }));
+      ) ORDER BY due`, endOfDay(now())).map(toEasy);
     },
-    /** Its schedule and reviews stay. Does nothing when the card was changed or removed in the meantime. */
-    setSituations({ id, data, past, saved }: EasyCard, situations: Situation[]) {
-      run('UPDATE cards SET data = ?, past = ?, fresh_from = reps WHERE id = ? AND data = ?', JSON.stringify({ ...data, situations, ...(data.home ? { home: { ...data.home, situations: [] } } : {}) }), JSON.stringify([...past, ...data.situations].slice(-PAST_KEPT)), id, saved);
+    /**
+     * Formal and casual words from before situations had to suit the tone of the word. Which ones they are is noted once.
+     * As above, a card that is due waits until it was reviewed.
+     */
+    toneCards(): EasyCard[] {
+      if (kv('toneLeft') === undefined) putKv('toneLeft', JSON.stringify(all("SELECT id FROM cards WHERE data IS NOT NULL AND json_extract(data, '$.facts.register') IN ('formal', 'informal')").map((r) => String(r.id))));
+      return all("SELECT id, data, past FROM cards WHERE status = 'active' AND paused = 0 AND data IS NOT NULL AND due > ? AND id IN (SELECT value FROM json_each(?)) ORDER BY due", endOfDay(now()), kv('toneLeft') ?? '[]').map(toEasy);
+    },
+    toneDone(id: string): void {
+      putKv('toneLeft', JSON.stringify((JSON.parse(kv('toneLeft') ?? '[]') as string[]).filter((one) => one !== id)));
+    },
+    /** Its schedule and reviews stay. False when the card was changed or removed in the meantime. */
+    setSituations({ id, data, past, saved }: EasyCard, situations: Situation[]): boolean {
+      return Number(run('UPDATE cards SET data = ?, past = ?, fresh_from = reps WHERE id = ? AND data = ?', JSON.stringify({ ...data, situations, ...(data.home ? { home: { ...data.home, situations: [] } } : {}) }), JSON.stringify([...past, ...data.situations].slice(-PAST_KEPT)), id, saved).changes) > 0;
     },
     lastReview(id: string): { at: number; rating: Rating } | null {
       const row = one('SELECT at, rating FROM reviews WHERE card_id = ? ORDER BY id DESC LIMIT 1', id);

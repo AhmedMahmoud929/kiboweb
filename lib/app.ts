@@ -20,6 +20,7 @@ import { createMaker } from './maker';
 import { photoFiles } from './photo-files';
 import { createPhotoFinder } from './photo-finder';
 import { defaultsFor, KEYS, problemOf, PROVIDER_INFO, type KeyName, type KeyState, type Model, type Problem } from './providers';
+import { createScenes } from './scenes';
 import { createRefresher } from './refresher';
 import { openStore } from './store';
 import { createStories } from './stories';
@@ -85,7 +86,9 @@ function create() {
       now: Date.now,
     };
   };
-  const finder = createPhotoFinder(store, deps);
+  const scenes = createScenes(store, deps);
+  scenes.start();
+  const finder = createPhotoFinder(store, deps, scenes.start);
   finder.start();
   const maker = createMaker(store, deps, Date.now, finder.start);
   maker.start();
@@ -94,7 +97,7 @@ function create() {
   const stories = createStories(store, deps);
   const talks = createTalks(store, deps);
   const library = createLibrary(store, deps);
-  const refresher = createRefresher(store, deps);
+  const refresher = createRefresher(store, deps, scenes.start);
   createFacts(store, deps).start();
   refresher.start();
 

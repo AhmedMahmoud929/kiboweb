@@ -16,7 +16,7 @@ interface Chat { turns: Turn[]; state: 'idle' | 'waiting' | { failed: Reason | u
 const EMPTY: Chat = { turns: [], state: 'idle', draft: '' };
 
 /** The chats of this session, one for each card in each of its situations: a card that comes back in another situation starts clean, so that the old chat doesn't give its word away. An answer that is on its way arrives also when the panel is closed. */
-export function useQuestions(item: QueueItem, moment: { over: boolean; answer: string; result: CheckResult | null }) {
+export function useQuestions(item: QueueItem, moment: { over: boolean; answer: string; result: CheckResult | null }, /** A card that is answered again has its word hidden again. */ tries = 0) {
   const [chats, setChats] = useState<ReadonlyMap<string, Chat>>(new Map());
   const stop = useRef<AbortController | null>(null);
   useEffect(() => {
@@ -24,7 +24,7 @@ export function useQuestions(item: QueueItem, moment: { over: boolean; answer: s
     stop.current = control;
     return () => control.abort();
   }, []);
-  const card = `${item.id}:${item.situation}`;
+  const card = `${item.id}:${item.situation}:${tries}`;
   const chat = chats.get(card) ?? EMPTY;
   const change = (part: Partial<Chat>) => setChats((all) => new Map(all).set(card, { ...(all.get(card) ?? EMPTY), ...part }));
 

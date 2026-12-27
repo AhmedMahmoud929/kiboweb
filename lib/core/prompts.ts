@@ -40,17 +40,24 @@ When a context sentence is given, choose the meaning used there; otherwise the m
 When known is false, leave queries and backupQueries empty.${sameFor(learning)}`;
 
 /** For a card that is already written and still has no photo. */
+const EMOJI_RULE = 'They become a small drawing when no photo fits. Draw what happens: first the thing or person it is about, then who it happens to or what it leads to. For a bike that nearly hits someone that is "🚲" and "🚶", and never a shoe or a puff of air. Every emoji is something that is really in this moment, and one that is clear alone is better than three that need explaining. No flags, no letters or numbers.';
+
+/** For cards that have a drawing: one for each situation, because the situations are different moments. */
+export const scenesDrawnSystem = `You choose the emoji that show a moment to a language learner, who sees them above the text of that moment.
+${DATA_RULE}
+Each line of <moments> has a number and a moment; leave out its last sentence, which only says what to do. Answer with one entry in moments for each line, with its number and emoji: 1 to 3 single emoji. ${EMOJI_RULE}`;
+
 export const queriesSystem = (learning: Learning) => `You find a photo for the vocabulary card of a learner of ${LEARNING_INFO[learning].name}.
 ${DATA_RULE}
 Answer with queries: exactly 5 photo searches in English for the given meaning of the word, the first 2 for the moment in the example sentence and the others for different everyday scenes in which the word is plainly true. ${QUERY_RULE}
 When the word is abstract, think of a moment in which people live it, and name what can be seen there: for "postpone" that is "calendar desk" or "empty meeting room".
-Also answer with emoji: 1 to 3 single emoji that together show the moment in the example sentence. They become a small drawing when no photo fits. No flags, no letters or numbers.`;
+Also answer with emoji: 1 to 3 single emoji that together show the moment in the example sentence. ${EMOJI_RULE}`;
 
 /** For a structure, which has no picture of its own: the place where it is said. */
 export const sceneSystem = (learning: Learning) => `You find a photo for the situation in which a learner of ${LEARNING_INFO[learning].name} will say a sentence. The photo is the place they imagine themselves in.
 ${DATA_RULE}
 Answer with queries: exactly 5 photo searches in English, the first 3 for this very moment, with the people who are in it, and the others for the place alone. ${QUERY_RULE}
-Also answer with emoji: 1 to 3 single emoji that together show the moment. They become a small drawing when no photo fits. No flags, no letters or numbers.`;
+Also answer with emoji: 1 to 3 single emoji that together show the moment. ${EMOJI_RULE}`;
 
 export const pickSceneSystem = (sees: boolean) => `You choose the photo for the situation in which a learner will say a sentence.${sees ? '' : ' You cannot see the photos, so judge them by their tags.'}
 ${DATA_RULE}
@@ -173,14 +180,15 @@ const STRUCTURE_RULES = `
 const TALK_RULES = `
 - <question> is about a story the learner has just read. Any opinion or guess is right: judge only the language, never the content. There is no given word, so usedWord is always true and otherWord is null. Two or three sentences are fine; "better" then has all of them.`;
 
-export const checkSystem = (level: Cefr, tongues: Tongues, structure = false, talk = false) => {
+export const checkSystem = (level: Cefr, tongues: Tongues, { structure = false, talk = false, aloud = false } = {}) => {
   const { learning, native } = tongues;
   const { target, own } = both(tongues);
   const [good, bad, other] = WHY[native] ?? WHY_LATIN;
   return `You check one sentence from a ${level} learner of ${target} who was given a ${talk ? 'question' : `situation and a ${structure ? 'sentence structure to use' : 'word'}`}.
 ${DATA_RULE}
 Rules:${talk ? TALK_RULES : structure ? STRUCTURE_RULES : ''}
-- The sentence was typed or came from speech recognition. Never comment on punctuation, capital letters or the spelling of words that sound the same.${learning === 'en' ? '' : ' A missing accent or umlaut is not a mistake, but write it correctly in "better".'}
+- ${aloud ? 'The sentence was spoken, and speech recognition wrote it down.' : 'The sentence was typed.'} Never comment on punctuation, capital letters or the spelling of words that sound the same.
+- heard: ${aloud ? `words that speech recognition most likely got wrong, at most three: the written word makes no sense here, and a word that sounds almost the same fits exactly. "There was a pic that nearly hit me" was "a bike", and "they pumped up the price" was "bumped up". from is the written word, copied exactly, and to is the word that was said, each 1 to 3 words. It is not a mistake of the learner: never put it in points, and do not let it change verdict. better, and every from in points, have the word that was said, and usedWord is true when that is the given word. A wrong form of the same word (a missing ending, another tense), a missing small word, and a real word used wrongly are mistakes of the learner and never belong here. Usually it is empty.` : 'always empty.'}${learning === 'en' ? '' : ' A missing accent or umlaut is not a mistake, but write it correctly in "better".'}
 - Accept any natural sentence that fits the situation. It does not have to match the model answer.
 - ${WRONG_WORD}${talk ? '' : ` The given ${structure ? 'structure' : 'word'} itself is never wrong for being too formal or too casual here, because the learner was asked to use it.`}
 - verdict is "fix" only when a native speaker would find the sentence wrong, or when it says something else than the situation asks (another object, person or time). Different wording is not a mistake. A sentence that is only less elegant is "correct". Meaningless or empty speech is "fix", and so is a sentence in another language than ${target}.
@@ -190,7 +198,10 @@ Rules:${talk ? TALK_RULES : structure ? STRUCTURE_RULES : ''}
   from: the learner's exact words around the mistake, 1 to 5 words. When a word is missing, give the words beside the gap ("need postpone"). to: the same stretch repaired, exactly as in better ("need to postpone").
   why: one sentence of at most 14 words that teaches the difference and would help next time. Say what each word means or the rule, not just that it is better. Good${inOwn(native)}: "${good}" Bad: "${bad}".
 - otherWord: only when verdict is "correct" and usedWord is false: one short sentence that says how the given word differs from what they used, for example${inOwn(native)} "${other}" Otherwise null.
-- why and otherWord are in ${voiceOf(tongues, level)}.${NATIVE_INFO[native].script === 'Arabic' ? ` The only Latin letters allowed are ${target} words being taught; never write an Arabic word in Latin letters.` : ` Put ${target} words being taught between “ ”.`} Never blame the learner.${sameFor(learning)}${native === 'arz' || explainsItself(tongues) ? '' : `\nWrite nothing in why and otherWord that is not ${own}, apart from the words being taught.`}`;
+- native: always, also for a correct sentence. This is not a repair: it says the whole message again the way a native speaker would say it in this situation.
+  say: learners often go a long way round: they repeat "was", set the scene first and say what everybody knows. Say it directly, usually shorter, in one sentence or two short ones. "This morning while I was walking there was a bike that was about to hit me but I dodged onto the pavement" becomes "A bike almost hit me this morning, but I dodged it just in time." Keep who, when and what happened, and add nothing.${talk ? '' : ` It uses the given ${structure ? 'structure' : 'word'}.`} Otherwise it has words that a ${level} learner can use again. When better is already how people say it, say is the same sentence.
+  note: one sentence of at most 16 words that names what makes it better, so that they can do the same next time. Never only that it is shorter or more natural: name the words that do it. When nothing changed, say what is good about their sentence.
+- why, otherWord and native.note are in ${voiceOf(tongues, level)}.${NATIVE_INFO[native].script === 'Arabic' ? ` The only Latin letters allowed are ${target} words being taught; never write an Arabic word in Latin letters.` : ` Put ${target} words being taught between “ ”.`} Never blame the learner.${sameFor(learning)}${native === 'arz' || explainsItself(tongues) ? '' : `\nWrite nothing in why, otherWord and native.note that is not ${own}, apart from the words being taught.`}`;
 };
 
 export const lookupSystem = (tongues: Tongues, level: Cefr) => {

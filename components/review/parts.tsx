@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { RATING_NAMES, type CardData, type CheckPoint, type CheckResult, type Next, type Rating, type Situation } from '@/lib/contract';
+import { RATING_NAMES, type CardData, type CheckPoint, type CheckResult, type NativeWay, type Next, type Rating, type Situation } from '@/lib/contract';
 import { plain } from '@/lib/core/answers';
 import { frameText, isFrame } from '@/lib/core/frame';
 import { firstLetters, letterCount, sentenceStart, type HintStep } from '@/lib/core/hints';
@@ -84,7 +84,8 @@ function inOrder(points: CheckPoint[], said: CheckResult['said']) {
 
 /** `sample` is another good way to say it, shown when it is not what was said. */
 export function Result({ result, data, sample }: { result: CheckResult; data: Pick<CardData, 'term' | 'learning' | 'native'>; sample?: string }) {
-  const { verdict, said, better, points, otherWord } = result;
+  const { verdict, said, better, points, otherWord, native } = result;
+  const best = native && <NativeLine native={native} same={letters(plain(native.say)) === letters(plain(better))} data={data} />;
   if (verdict === 'correct')
     return (
       <>
@@ -96,7 +97,8 @@ export function Result({ result, data, sample }: { result: CheckResult; data: Pi
             <Own native={data.native} className="text-center"><Mixed text={otherWord} card={data} /></Own>
           </>
         )}
-        {!otherWord && sample && letters(plain(sample)) !== letters(plain(better)) && <div className="better also"><h2>You could also say</h2><p><Sentence text={sample} learning={data.learning} /><Hear text={plain(sample)} learning={data.learning} /></p></div>}
+        {!otherWord && best}
+        {!otherWord && !best && sample && letters(plain(sample)) !== letters(plain(better)) && <div className="better also"><h2>You could also say</h2><p><Sentence text={sample} learning={data.learning} /><Hear text={plain(sample)} learning={data.learning} /></p></div>}
       </>
     );
   // Nothing of it stayed: that is another sentence and not a fix.
@@ -106,6 +108,7 @@ export function Result({ result, data, sample }: { result: CheckResult; data: Pi
         <h1 className="verdict" role="status">Say it like this</h1>
         <p className="said"><Sentence text={better} learning={data.learning} /><Hear text={better} learning={data.learning} /></p>
         {points.map((p) => <Own key={p.from} native={data.native} className="mt-4 text-center"><Mixed text={p.why} card={data} /></Own>)}
+        {best}
         <div className="better"><h2>You said</h2><p className="muted" lang={data.learning} dir="ltr">{said.filter((p) => p.k === 'cut').map((p) => p.t).join(' ')}</p></div>
       </>
     );
@@ -113,7 +116,7 @@ export function Result({ result, data, sample }: { result: CheckResult; data: Pi
     <>
       <h1 className="verdict" role="status">{['One small fix', 'Two small fixes', 'Three small fixes'][points.length - 1] ?? 'A small fix'}</h1>
       <p className="said" lang={data.learning} dir="ltr">
-        <Repair parts={said} />
+        <Repair parts={said} /><Hear text={better} learning={data.learning} />
       </p>
       {points.length > 0 && (
         <ul className={points.length === 1 ? 'fixes one' : 'fixes'} aria-label="Why">
@@ -125,8 +128,19 @@ export function Result({ result, data, sample }: { result: CheckResult; data: Pi
           ))}
         </ul>
       )}
-      <div className="better"><h2>Better</h2><p><Sentence text={better} learning={data.learning} /><Hear text={better} learning={data.learning} /></p></div>
+      {best || <div className="better"><h2>Your sentence, fixed</h2><p><Sentence text={better} learning={data.learning} /><Hear text={better} learning={data.learning} /></p></div>}
     </>
+  );
+}
+
+/** Not their sentence repaired, which stands above it, but the message as people really say it. */
+function NativeLine({ native: { say, note }, same, data }: { native: NativeWay; same: boolean; data: Pick<CardData, 'learning' | 'native'> }) {
+  return (
+    <div className="better best">
+      <h2>{same ? 'A native speaker would say it like you' : 'A native speaker would say'}</h2>
+      {!same && <p><Sentence text={say} learning={data.learning} /><Hear text={plain(say)} learning={data.learning} /></p>}
+      <Own native={data.native} className="sm muted text-center"><Mixed text={note} card={data} /></Own>
+    </div>
   );
 }
 
@@ -145,13 +159,13 @@ export function GivenUp({ data, answer }: { data: CardData; answer: string }) {
 const GRADES = ['hard', 'good', 'easy'] as const;
 
 /** `saw`: the first letters were shown, so it was not remembered. */
-export function Grades({ next, suggested, onGrade, busy, canForget, saw }: { canForget: boolean; saw: boolean; next: Next; suggested: Rating; onGrade: (rating: Rating) => void; busy: boolean }) {
+export function Grades({ next, suggested, onGrade, busy, canForget, saw, second }: { canForget: boolean; saw: boolean; /** The card was answered again, and the grade is for the first time. */ second: boolean; next: Next; suggested: Rating; onGrade: (rating: Rating) => void; busy: boolean }) {
   const first = useRef<HTMLButtonElement>(null);
   // Not out of a question that is being typed beside the card.
   useEffect(() => { if (!document.activeElement?.closest('.asker')) first.current?.focus(); }, []);
   const four = canForget || saw;
   const back = dayLabel(next.again);
-  const title = saw ? `You saw the first letters, so it comes back ${back === 'Tomorrow' ? 'tomorrow' : `on ${back}`}.` : 'How hard was it to say?';
+  const title = saw ? `You saw the first letters, so it comes back ${back === 'Tomorrow' ? 'tomorrow' : `on ${back}`}.` : second ? 'How hard was it the first time?' : 'How hard was it to say?';
   // 0 is always Forgot, and 1, 2 and 3 stay the same buttons on every card.
   const keyOf = (rating: Rating, i: number) => (rating === suggested ? `${i + 1} or Enter` : `${i + 1}`);
   const button = (rating: Rating, i: number) => (

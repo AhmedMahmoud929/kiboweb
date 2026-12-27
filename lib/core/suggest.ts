@@ -8,7 +8,7 @@ import type { HintStep } from './hints';
 export function suggestRating(result: CheckResult | null, hints: readonly HintStep[]): Rating {
   if (hints.includes('letters')) return 'again';
   // Right, but the word itself was not remembered.
-  if (!result || result.otherWord || hints.includes('start') || result.points.length === 2) return 'hard';
+  if (!result || result.otherWord || hints.includes('start') || result.points.length >= 2) return 'hard';
   // With its meaning read, it was found but not at once.
   return result.verdict === 'fix' || hints.includes('meaning') ? 'good' : 'easy';
 }

@@ -68,7 +68,7 @@ test('kinds and shapes take turns', () => {
 });
 
 test('the talk after a story is judged without a word', async () => {
-  const { ai, calls } = fake({ check_sentence: [{ verdict: 'correct', usedWord: false, points: [], better: 'I would run.', otherWord: null }] });
+  const { ai, calls } = fake({ check_sentence: [{ verdict: 'correct', usedWord: false, points: [], better: 'I would run.', otherWord: null, heard: [], native: { say: 'x', note: 'x' } }] });
   assert.equal((await checkTalk(ai, order, 'What would you do?', 'I would run.')).verdict, 'correct');
   assert.equal(calls.length, 1);
 });

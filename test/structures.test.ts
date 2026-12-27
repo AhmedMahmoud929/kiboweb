@@ -67,7 +67,7 @@ test('a lesson has a card for the reviews, and a bad one is sent back', async ()
 
 test('practice: a begun sentence is judged with its beginning, and one in a situation with that', async () => {
   const lesson = await writeLesson(fake({ teach_structure: [taught] }).ai, job);
-  const w = fake({ check_sentence: [{ verdict: 'correct', usedWord: true, points: [], better: 'x y', otherWord: null }] });
+  const w = fake({ check_sentence: [{ verdict: 'correct', usedWord: true, points: [], better: 'x y', otherWord: null, heard: [], native: { say: 'x', note: 'x' } }] });
   await checkPractice(w.ai, lesson, 'finish', 0, 'The thing about remote work is that it is quiet');
   assert.match(JSON.stringify(w.calls[0]?.content), /<finish>The thing about remote work is that/);
   assert.match(w.calls[0]?.system ?? '', /sentence structure to use/);

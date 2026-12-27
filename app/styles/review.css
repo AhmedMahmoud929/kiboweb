@@ -43,10 +43,14 @@ p.write{border-color:var(--line)}
  .col:has(>.fixes)>:is(.verdict,.better,.once,.grade){margin-top:var(--s4)}.col:has(>.fixes) .better p{font-size:var(--text-lg)}
  .col:has(>.fixes) .grade{width:100%}.col:has(>.fixes) .grade .btn{flex:0 1 196px;width:auto;min-width:0;padding:0 8px}
  .rv main:has(.col>.fixes,.gave) .scene.small{--h:clamp(130px,calc(100vh - 540px),468px)}
+ .rv main:has(.col>.fixes):has(.best) .scene.small{--h:clamp(130px,calc(100vh - 572px),468px)}
+ .rv main:has(.col>.fixes):has(.misheard) .scene.small{--h:clamp(130px,calc(100vh - 640px),468px)}
 }
 .fresh{margin:var(--s4) 0 calc(-1*var(--s3));color:var(--green);font-size:var(--text-sm);font-weight:var(--medium);text-align:center}
 .gave{display:flex;align-items:center;justify-content:center;gap:var(--s3);margin-top:var(--s6);font-size:var(--text-xl);line-height:1.4}
 .once{display:flex;align-items:center;justify-content:center;gap:var(--s4);min-height:44px;margin-top:var(--s5);flex-wrap:wrap}.once p:empty{display:none}.once b{display:inline-flex;gap:6px;font-weight:var(--medium);color:var(--green)}
+.misheard{margin-top:var(--s3);text-align:center}.misheard strong{font-weight:var(--medium);color:var(--ink)}
+.best .own{display:block;margin-top:2px;font-size:var(--text-sm);font-weight:var(--regular)}
 .also p{font-weight:var(--light)}
 .better{margin-top:var(--s5)}.better h2,.grade h2{font-size:var(--text-sm);font-weight:var(--regular);color:var(--muted)}
 .better p{display:flex;align-items:center;justify-content:center;gap:8px;font-size:1.5rem;font-weight:var(--medium)}

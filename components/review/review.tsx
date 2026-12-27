@@ -8,11 +8,11 @@ import { dayLabel } from '@/lib/client/format';
 import { useKeys, type Keys } from '@/lib/client/use-keys';
 import { hush } from '@/lib/client/voice';
 import { plain } from '@/lib/core/answers';
-import { metIn } from '@/lib/core/episodes';
-import { frameText, isFrame, markFrame } from '@/lib/core/frame';
-import { letters } from '@/lib/core/term';
+import { pictureAt } from '@/lib/core/drawing';
+import { frameText } from '@/lib/core/frame';
 import { MAX_ANSWER, RATING_NAMES, type CheckResult, type ProviderId, type QueueItem, type Rating } from '@/lib/contract';
 import type { Reason } from '@/lib/core/errors';
+import { mend } from '@/lib/core/heard';
 import { hintSteps, sentenceStart, type HintStep } from '@/lib/core/hints';
 import { suggestRating } from '@/lib/core/suggest';
 import { LEARNING_INFO, tongueOf } from '@/lib/languages';
@@ -24,9 +24,9 @@ import { useShell } from '../shell';
 import { altOf, Key, own, Trouble } from '../common';
 import { Ask, useQuestions } from './ask';
 import { Finish, type Done } from './finish';
+import { MisheardWords } from './heard';
 import { Listening } from './listening';
 import { AskLine, GivenUp, Grades, Hints, Result } from './parts';
-import { SayAgain } from './say-again';
 import { SPEECH, useSpeech, type SpeechTrouble } from './use-speech';
 
 const SLOW = 8_000;
@@ -37,6 +37,9 @@ type Phase =
   | { at: 'ask' | 'listen' | 'silence' | 'checking' | 'slow' | 'compare' | 'answer' }
   | { at: 'failed'; reason: Reason | undefined }
   | { at: 'result'; result: CheckResult };
+
+/** The first answer to a card that is being answered again. Its grade is for this one: the second time, the answer was just read. */
+interface First { result: CheckResult; text: string; hints: number; covered: ReadonlySet<HintStep>; aloud: boolean; /** How often it was started again. */ tries: number }
 
 const comesBack = (time: number) => {
   const label = dayLabel(time);
@@ -66,8 +69,7 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
   const [done, setDone] = useState<Done[]>([]);
   const [ended, setEnded] = useState(false);
   const [saving, setSaving] = useState(false);
-  /** The repaired sentence is being said again, which has its own keys. */
-  const [saying, setSaying] = useState(false);
+  const [first, setFirst] = useState<First | null>(null);
   const [asking, setAsking] = useState(false);
   /** Takes the last grade back. */
   const takeBack = useRef<(() => void) | null>(null);
@@ -83,6 +85,7 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
   const { data, hidden } = item;
   const situation = data.situations[item.situation] ?? data.situations[0];
   if (!situation) throw new Error('a card without a situation');
+  const image = pictureAt(data, situation);
   const steps = hintSteps(hidden, sentenceStart(situation.answer));
   const shownSteps = steps.slice(0, hints);
   const usable = Boolean(text.trim());
@@ -108,7 +111,7 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
 
   const isOver = phase.at === 'result' || phase.at === 'compare' || phase.at === 'answer';
   const result = phase.at === 'result' ? phase.result : null;
-  const questions = useQuestions(item, { over: isOver, answer: phase.at === 'answer' ? '' : text, result });
+  const questions = useQuestions(item, { over: isOver, answer: phase.at === 'answer' ? '' : text, result }, first?.tries);
 
   // A card starts with the cursor in the answer field, and so does coming back to it.
   const writing = phase.at === 'ask' && !ended;
@@ -138,7 +141,7 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
     let late = false;
     const tooLate = setTimeout(() => { late = true; stop.abort(); }, GIVE_UP);
     try {
-      const result = await api<CheckResult>('POST', 'check', { cardId: item.id, situation: item.situation, answer: text }, stop.signal);
+      const result = await api<CheckResult>('POST', 'check', { cardId: item.id, situation: item.situation, answer: text, aloud: spoken.current === item.id }, stop.signal);
       if (!stop.signal.aborted) setPhase({ at: 'result', result });
     } catch (error) {
       if (late || !stop.signal.aborted) setPhase({ at: 'failed', reason: late ? 'timeout' : error instanceof ApiError ? error.reason : undefined });
@@ -151,7 +154,7 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
   const compare = () => { checking.current?.abort(); setPhase({ at: 'compare' }); };
   const listen = () => { if (trouble === 'unsupported') return; setTrouble(null); setHeard(false); setPhase({ at: 'listen' }); speech.start(); };
   const stopListening = () => { speech.cancel(); setPhase({ at: 'ask' }); };
-  const hint = () => (hints < steps.length ? (setHints(hints + 1), field.current?.focus()) : giveUp());
+  const hint = () => (hints < steps.length ? (setHints(hints + 1), field.current?.focus()) : !first && giveUp());
   const giveUp = () => { checking.current?.abort(); speech.cancel(); hush(); setTrouble(null); setPhase({ at: 'answer' }); };
   const toggleHint = (step: HintStep | undefined) => {
     if (!step) return;
@@ -170,27 +173,57 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
     setEnded(true);
   };
 
-  const suggested = suggestRating(result, shownSteps);
-  const canForget = shownSteps.includes('letters') || !result || result.verdict === 'fix' || Boolean(result.otherWord);
+  /** What is graded and kept. */
+  const graded = first ?? { result, text, hints, aloud: spoken.current === item.id };
+  const opened = steps.slice(0, graded.hints);
+  const suggested = suggestRating(graded.result, opened);
+  const canForget = opened.includes('letters') || !graded.result || graded.result.verdict === 'fix' || Boolean(graded.result.otherWord);
+  /** The whole card from the start: the situation without the correction, the hints or what was said. */
+  const again = () => {
+    if (!result) return;
+    hush();
+    setFirst(first ? { ...first, tries: first.tries + 1 } : { result, text, hints, covered, aloud: spoken.current === item.id, tries: 1 });
+    spoken.current = '';
+    write('');
+    setHints(0);
+    setCovered(new Set());
+    setHeard(false);
+    setTrouble(null);
+    setPhase({ at: 'ask' });
+    window.scrollTo(0, 0);
+  };
+  /** Leaves the second try, back to what was said the first time. */
+  const backToFirst = () => {
+    if (!first) return;
+    checking.current?.abort();
+    speech.cancel();
+    setText(first.text);
+    setHints(first.hints);
+    setCovered(first.covered);
+    setTrouble(null);
+    spoken.current = first.aloud ? item.id : '';
+    setPhase({ at: 'result', result: first.result });
+    setFirst(null);
+  };
 
   const grade = async (rating: Rating) => {
     if (saving) return;
     if (repeat) return goOn();
     setSaving(true);
     try {
-      await api('POST', 'review', { cardId: item.id, rating, answer: text, result, aloud: spoken.current === item.id });
+      await api('POST', 'review', { cardId: item.id, rating, answer: mend(graded.text, graded.result?.heard), result: graded.result, aloud: graded.aloud });
     } catch (error) {
       toast(messageOf(error));
       setSaving(false);
       return;
     }
     localStorage.removeItem(draftKey(item.id));
-    const before = { phase, text, hints, covered, queue, skipped, given, at, done };
+    const before = { first, phase, text, hints, covered, queue, skipped, given, at, done };
     takeBack.current = () => { takeBack.current = null; void undo(item.id, before); };
     toast(`${frameText(data.term)}: ${RATING_NAMES[rating]}`, { label: 'Undo', key: 'Ctrl Z', run: () => takeBack.current?.() });
-    const [point] = result?.points ?? [];
+    const [point] = graded.result?.points ?? [];
     setDone([...done, {
-      id: item.id, term: data.term, learning, correct: result?.verdict === 'correct' && !result.otherWord, fix: point ? { from: point.from, to: point.to } : null,
+      id: item.id, term: data.term, learning, correct: graded.result?.verdict === 'correct' && !graded.result.otherWord, fix: point ? { from: point.from, to: point.to } : null,
       forgot: rating === 'again' ? { native: data.native, meaning: data.short.native, sentence: situation.answer } : null,
     }]);
     if (rating === 'again') {
@@ -205,7 +238,7 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
     await goOn();
   };
   /** Back to the card as it was before its grade. */
-  const undo = async (cardId: string, before: { phase: Phase; text: string; hints: number; covered: ReadonlySet<HintStep>; queue: QueueItem[]; skipped: ReadonlyMap<string, number>; given: ReadonlySet<string>; at: number; done: Done[] }) => {
+  const undo = async (cardId: string, before: { first: First | null; phase: Phase; text: string; hints: number; covered: ReadonlySet<HintStep>; queue: QueueItem[]; skipped: ReadonlyMap<string, number>; given: ReadonlySet<string>; at: number; done: Done[] }) => {
     try {
       await api('DELETE', 'review', { cardId });
     } catch (error) {
@@ -221,6 +254,7 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
     setHints(before.hints);
     setCovered(before.covered);
     setPhase(before.phase);
+    setFirst(before.first);
     setEnded(false);
     // After the text of the card, which is read when it is shown.
     kept.current = before.text;
@@ -246,6 +280,7 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
     move();
     setText(readDraft(next?.id ?? ''));
     setPhase({ at: 'ask' });
+    setFirst(null);
     setHints(open);
     setCovered(new Set());
     setHeard(false);
@@ -269,23 +304,23 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
 
   const closeAsk = () => { setAsking(false); if (writing) field.current?.focus(); };
   const toggleAsk = () => (asking ? closeAsk() : setAsking(true));
-  const canAsk = phase.at !== 'listen' && !saying;
+  const canAsk = phase.at !== 'listen';
 
-  const grading: Keys = { Digit0: canForget && (() => grade('again')), Digit1: () => grade('hard'), Digit2: () => grade('good'), Digit3: () => grade('easy'), Enter: () => grade(suggested) };
+  const grading: Keys = { Digit0: canForget && (() => grade('again')), Digit1: () => grade('hard'), Digit2: () => grade('good'), Digit3: () => grade('easy'), Enter: () => grade(suggested), KeyA: result && again };
   const keys: Record<Phase['at'], Keys> = {
-    ask: { 'Ctrl+KeyS': skip, 'Ctrl+Slash': hint, 'Ctrl+Period': () => toggleHint(shownSteps.at(-1)), 'Ctrl+KeyM': listen, 'Ctrl+KeyG': giveUp },
+    ask: { 'Ctrl+KeyS': first ? backToFirst : skip, 'Ctrl+Slash': hint, 'Ctrl+Period': () => toggleHint(shownSteps.at(-1)), 'Ctrl+KeyM': listen, 'Ctrl+KeyG': !first && giveUp },
     listen: { Enter: () => (speech.transcript.sure || speech.transcript.rest) && speech.stop(), Escape: stopListening },
     silence: { Enter: listen, Escape: () => setPhase({ at: 'ask' }) },
     checking: { Escape: change },
     slow: { Escape: change, KeyC: compare },
-    failed: { 'Ctrl+KeyS': skip, Enter: check, KeyR: check, KeyC: compare },
-    result: repeat ? { Enter: goOn } : grading,
+    failed: { 'Ctrl+KeyS': first ? backToFirst : skip, Enter: check, KeyR: check, KeyC: compare },
+    result: repeat ? { Enter: goOn, KeyA: again } : grading,
     compare: repeat ? { Enter: goOn } : grading,
     answer: { Enter: () => grade('again') },
   };
   const locked = phase.at === 'checking' || phase.at === 'slow' || phase.at === 'failed';
   // In a sentence that was begun, Ctrl Z belongs to the text.
-  useKeys(ended || saying ? {} : { Escape: asking ? closeAsk : end, 'Ctrl+KeyK': canAsk && toggleAsk, 'Ctrl+KeyZ': !(phase.at === 'ask' && text) && !locked && (() => takeBack.current?.()), ...keys[phase.at] });
+  useKeys(ended ? {} : { Escape: asking ? closeAsk : end, 'Ctrl+KeyK': canAsk && toggleAsk, 'Ctrl+KeyZ': !(phase.at === 'ask' && text) && !locked && (() => takeBack.current?.()), ...keys[phase.at] });
 
   if (ended) {
     const last = queue.slice(0, done.length).findLast((q) => q.data.image && !broken.has(q.data.image.url));
@@ -319,16 +354,17 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
         </div>
       </header>
       <main ref={page}>
-        {data.image && !broken.has(data.image.url) ? (
-          <Scene image={data.image} alt={altOf(data.image, data.term)} small={small} onBroken={() => setBroken(new Set([...broken, data.image?.url ?? '']))}>
+        {image && !broken.has(image.url) ? (
+          <Scene image={image} alt={altOf(image, data.term)} small={small} onBroken={() => setBroken(new Set([...broken, image.url]))}>
             <div className="cap own" {...asked} style={long ? { fontSize: 'var(--text-lg)' } : undefined}>{caption}</div>
           </Scene>
         ) : (
           <div className={small ? 'alone own small' : 'alone own'} {...asked} style={long ? { fontSize: 'var(--text-xl)' } : undefined}><p>{caption}</p></div>
         )}
         <div className="col">
-          {!isOver && repeat && <p className="fresh">{only ? 'Just practice. Its next review stays as it is.' : 'Once more'}</p>}
-          {!isOver && <AskLine data={data} fresh={item.fresh} hidden={hidden} letters={!shownSteps.includes('letters') ? null : covered.has('letters') ? 'covered' : 'shown'} last={shownSteps.at(-1) === 'letters'} onToggle={() => toggleHint('letters')} />}
+          {!isOver && first && <p className="fresh">From the start. The grade is for your first try.</p>}
+          {!isOver && repeat && !first && <p className="fresh">{only ? 'Just practice. Its next review stays as it is.' : 'Once more'}</p>}
+          {!isOver && <AskLine data={data} fresh={item.fresh && !first} hidden={hidden} letters={!shownSteps.includes('letters') ? null : covered.has('letters') ? 'covered' : 'shown'} last={shownSteps.at(-1) === 'letters'} onToggle={() => toggleHint('letters')} />}
           <label className="sr" htmlFor="answer" hidden={!fieldShown}>Your sentence</label>
           <textarea id="answer" ref={field} className="write" hidden={!fieldShown} rows={1} lang={learning} dir="ltr" spellCheck={false} autoComplete="off" maxLength={MAX_ANSWER}
             placeholder={`Type your sentence in ${language}`} readOnly={locked} value={text} onKeyDown={onKeyDown}
@@ -340,9 +376,10 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
               {heard && <p className="live">Fix any word that was heard wrong, then check.</p>}
               {trouble && <Trouble {...SPEECH[trouble]} />}
               <div className="acts">
-                <Button type="button" variant={hints < steps.length ? 'ghost' : 'secondary'} size="lg" onClick={giveUp}>Give up<Key>Ctrl G</Key></Button>
+                {first ? <Button type="button" variant="ghost" size="lg" onClick={backToFirst}>Back to the correction<Key>Ctrl S</Key></Button>
+                  : <Button type="button" variant={hints < steps.length ? 'ghost' : 'secondary'} size="lg" onClick={giveUp}>Give up<Key>Ctrl G</Key></Button>}
                 {hints < steps.length && <Button type="button" variant="secondary" size="lg" onClick={hint}><Icon name="hint" />{hints === 0 ? 'Hint' : 'Next hint'}<Key>Ctrl /</Key></Button>}
-                {!only && <Button type="button" variant="secondary" size="lg" onClick={skip}><Icon name="skip" />Skip<Key>Ctrl S</Key></Button>}
+                {!only && !first && <Button type="button" variant="secondary" size="lg" onClick={skip}><Icon name="skip" />Skip<Key>Ctrl S</Key></Button>}
                 {text || trouble === 'unsupported' ? <Button type="button" size="lg" disabled={!usable} onClick={check}>Check<Key>Enter</Key></Button>
                   : <Button type="button" size="lg" onClick={listen}><Icon name="mic" />Speak<Key>Ctrl M</Key></Button>}
               </div>
@@ -382,17 +419,15 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
             <>
               <Trouble title="Your sentence wasn’t checked." fix={`${phase.reason === 'timeout' ? problem.title.replace('in time', 'within 30 seconds') : `${problem.title} ${problem.fix}`} Your sentence is safe.`} />
               <div className="acts">
-                <Button type="button" variant="ghost" size="lg" onClick={skip}>Skip<Key>Ctrl S</Key></Button>
+                <Button type="button" variant="ghost" size="lg" onClick={first ? backToFirst : skip}>{first ? 'Back to the correction' : 'Skip'}<Key>Ctrl S</Key></Button>
                 <Button type="button" variant="secondary" size="lg" onClick={compare}>Compare myself<Key>C</Key></Button>
                 <Button type="button" size="lg" autoFocus onClick={check}><Icon name="retry" />Try again<Key>Enter</Key></Button>
               </div>
             </>
           )}
           {result && <Result result={result} data={data} sample={situation.answer} />}
-          {result && (result.verdict === 'fix' || result.otherWord) && (
-            <SayAgain key={`say-${at}`} learning={learning} onListening={setSaying}
-              isRight={(said) => (result.otherWord ? (isFrame(data.term) ? markFrame(said, data.term, learning) !== null : metIn(said, [data], learning).length > 0) : letters(said) === letters(plain(result.better)))} />
-          )}
+          {result && <MisheardWords words={result.heard} learning={learning} />}
+          {result && <div className="once"><Button type="button" variant="secondary" onClick={again}><Icon name="retry" />Answer again<Key>A</Key></Button></div>}
           {phase.at === 'compare' && (
             <>
               <h1 className="verdict" style={{ color: 'var(--ink)' }}>Compare the two sentences</h1>
@@ -403,8 +438,8 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
               </div>
             </>
           )}
-          {(result || phase.at === 'compare') && repeat && !saying && <div className="acts"><Button type="button" size="lg" autoFocus onClick={goOn}>{at + 1 === queue.length ? 'Finish' : 'Next card'}<Key>Enter</Key></Button></div>}
-          {(result || phase.at === 'compare') && !repeat && !saying && <Grades key={`grade-${at}`} canForget={canForget} saw={shownSteps.includes('letters')} next={item.next} suggested={suggested} onGrade={grade} busy={saving} />}
+          {(result || phase.at === 'compare') && repeat && <div className="acts"><Button type="button" size="lg" autoFocus onClick={goOn}>{at + 1 === queue.length ? 'Finish' : 'Next card'}<Key>Enter</Key></Button></div>}
+          {(result || phase.at === 'compare') && !repeat && <Grades key={`grade-${at}`} canForget={canForget} second={Boolean(first)} saw={opened.includes('letters')} next={item.next} suggested={suggested} onGrade={grade} busy={saving} />}
           {phase.at === 'answer' && (
             <>
               <GivenUp data={data} answer={situation.answer} />

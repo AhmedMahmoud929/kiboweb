@@ -93,3 +93,21 @@ test('tokens add up by day, purpose and model, and a silent provider is not zero
   assert.equal(spansOf(rows, today - 400, today).reduce((n, s) => n + s.tokens, 0), 380);
   assert.deepEqual([950, 1000, 12_440, 999_600, 1_250_000].map(tokens), ['950', '1K', '12.4K', '1M', '1.25M']);
 });
+
+test('formal and casual words from before get situations that suit them, once', async () => {
+  const { store, answer } = world();
+  store.setData('c', { ...card, facts: { ...card.facts!, register: 'formal' } });
+  assert.equal(store.toneCards().length, 0, 'a card that is due may be on the screen');
+  answer('good');
+  store.restore('new', { ...card, term: 'later', facts: { ...card.facts!, register: 'formal' } });
+  const { deps, calls } = fake({ new_situations: [{ situations: fresh }] });
+  const refresher = createRefresher(store, () => deps);
+  refresher.start();
+  await settled(refresher);
+  assert.deepEqual([store.get('c').data?.situations, calls.length], [fresh, 1]);
+  assert.match(JSON.stringify(calls[0]?.content), /<register>formal</);
+  refresher.start();
+  await settled(refresher);
+  assert.equal(calls.length, 1);
+  assert.equal(store.toneCards().length, 0);
+});

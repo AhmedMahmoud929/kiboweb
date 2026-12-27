@@ -18,6 +18,7 @@ import { problemOf } from '@/lib/providers';
 import { Frame } from '../frame';
 import { fullMeaning, homeMeaning, Key, Mixed, Modal, own, Own, Trouble } from '../common';
 import { Icon } from '../icon';
+import { MisheardWords } from '../review/heard';
 import { Listening } from '../review/listening';
 import { Result, Term } from '../review/parts';
 import { SPEECH, useSpeech, type SpeechTrouble } from '../review/use-speech';
@@ -121,8 +122,10 @@ export function Practice({ item, from, next, back, provider }: { item: PracticeI
     close();
   };
 
+  /** The scene whose sentence was spoken. */
+  const spoken = useRef(-1);
   const speech = useSpeech(learning, {
-    onText: (words) => { setText(words.slice(0, MAX_ANSWER)); setHeard(true); setPhase({ at: 'ask' }); },
+    onText: (words) => { spoken.current = at; setText(words.slice(0, MAX_ANSWER)); setHeard(true); setPhase({ at: 'ask' }); },
     onNothing: () => setPhase({ at: 'silence' }),
     onTrouble: (t) => { setTrouble(t); setPhase({ at: 'ask' }); },
   });
@@ -148,7 +151,7 @@ export function Practice({ item, from, next, back, provider }: { item: PracticeI
     let late = false;
     const giveUp = setTimeout(() => { late = true; stop.abort(); }, GIVE_UP);
     try {
-      const reply = await api<{ result: CheckResult; right: number; joined: boolean }>('POST', `structures/${id}/check`, { step: own_ ? 'say' : 'finish', index, answer: whole.slice(0, MAX_ANSWER), helped: open.includes('sample') }, stop.signal);
+      const reply = await api<{ result: CheckResult; right: number; joined: boolean }>('POST', `structures/${id}/check`, { step: own_ ? 'say' : 'finish', index, answer: whole.slice(0, MAX_ANSWER), helped: open.includes('sample'), aloud: spoken.current === at }, stop.signal);
       if (stop.signal.aborted) return;
       const { result } = reply;
       setRight(reply.right);
@@ -279,6 +282,7 @@ export function Practice({ item, from, next, back, provider }: { item: PracticeI
               {result && (
                 <>
                   <Result result={good ? { ...result, better: marked(result.better) } : result} data={card} />
+                  <MisheardWords words={result.heard} learning={learning} />
                   {!good && over && !result.points.length && <div className="better"><h2>You could also say</h2><p><Sentence text={sample} learning={learning} /></p></div>}
                   <div className="acts">
                     {over ? <Button key="n" type="button" size="lg" autoFocus onClick={goOn}>Next<Key>Enter</Key></Button> : (
