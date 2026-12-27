@@ -11,6 +11,7 @@ import { count } from '@/lib/client/format';
 import { useKeys } from '@/lib/client/use-keys';
 import type { CardData, Said, Strength } from '@/lib/contract';
 import { frameText, isFrame } from '@/lib/core/frame';
+import { headword } from '@/lib/core/term';
 import { plain } from '@/lib/core/answers';
 import { tongueOf } from '@/lib/languages';
 import { Frame } from '../frame';
@@ -27,7 +28,7 @@ export function WordPage({ id, data, reps, paused, strength, facts, about, said 
   const router = useRouter();
   const { toast } = useShell();
   const [open, setOpen] = useState<'edit' | 'photo' | 'delete' | null>(null);
-  const name = frameText(data.term);
+  const name = headword(frameText(data.term), data.facts?.type ?? data.pos, data.learning);
   const [broken, setBroken] = useState('');
   const close = () => setOpen(null);
   const saved = () => { close(); router.refresh(); };
@@ -48,7 +49,7 @@ export function WordPage({ id, data, reps, paused, strength, facts, about, said 
           ? <Scene image={data.image} alt={data.image.alt || `Photo for ${data.term}`} onBroken={() => setBroken(data.image?.url ?? '')}>{photo}{caption}</Scene>
           : !isFrame(data.term) && <div className="scene"><span className="ph none" />{photo}{caption}</div>}
         <div className="ttl">
-          <h1 lang={data.learning} className={isFrame(data.term) ? 'frame' : undefined}><Frame term={data.term} /></h1><Hear learning={data.learning} text={name} label={`Hear ${name}`} />{data.ipa && <span className="muted" lang={data.learning}>{data.ipa}</span>}
+          <h1 lang={data.learning} className={isFrame(data.term) ? 'frame' : undefined}><Frame term={isFrame(data.term) ? data.term : name} /></h1><Hear learning={data.learning} text={name} label={`Hear ${name}`} />{data.ipa && <span className="muted" lang={data.learning}>{data.ipa}</span>}
           <div className="r"><Button type="button" variant="ghost" onClick={() => pause(!paused)}><Icon name={paused ? 'play' : 'pause'} />{paused ? 'Start reviews' : 'Pause reviews'}</Button><Button type="button" variant="ghost" onClick={() => setOpen('edit')}><Icon name="edit" />Edit</Button><Button type="button" variant="ghost" onClick={() => setOpen('delete')}><Icon name="trash" />Delete</Button></div>
         </div>
         {!isFrame(data.term) && <div className="tags large mt-3">{data.facts ? <><FactLink by="type" value={data.facts.type} /><FactLink by="cefr" value={data.facts.cefr} /><FactLink by="topic" value={data.facts.topic} /></> : data.pos && <TypeBadge pos={data.pos} />}</div>}

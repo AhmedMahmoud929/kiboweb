@@ -8,6 +8,7 @@ import { count } from '@/lib/client/format';
 import { useKeys } from '@/lib/client/use-keys';
 import type { Batch, CardData } from '@/lib/contract';
 import type { Cards } from '@/lib/core/limits';
+import { headword } from '@/lib/core/term';
 import { tongueOf } from '@/lib/languages';
 import { Icon } from '../icon';
 import { PhotoDialog } from '../photo-dialog';
@@ -92,7 +93,10 @@ export function CheckCards() {
         <RemoveAll cards={failed} alone={onlyFailed} />
         <ul className="rows cards mt-3">
           {failed.map((c) => <li key={c.id} className="bad"><Failed card={c} /></li>)}
-          {ready.map((c) => c.data && (
+          {ready.map((c) => {
+            if (!c.data) return null;
+            const shown = headword(c.data.term, c.data.facts?.type ?? c.data.pos, c.data.learning);
+            return (
             <li key={c.id}>
               <div className="im">
                 {c.data.image && <img src={c.data.image.url} alt={c.data.image.alt || `Photo for ${c.data.term}`} />}
@@ -103,7 +107,7 @@ export function CheckCards() {
               ) : (
                 <>
                   <div>
-                    <div className="t"><h2 lang={c.data.learning}>{c.data.term}</h2><Hear learning={c.data.learning} text={c.data.term} label={`Hear ${c.data.term}`} /><Own native={c.data.native} known={c.data.home?.short}>{c.data.short.native}</Own></div>
+                    <div className="t"><h2 lang={c.data.learning}>{shown}</h2><Hear learning={c.data.learning} text={shown} label={`Hear ${shown}`} /><Own native={c.data.native} known={c.data.home?.short}>{c.data.short.native}</Own></div>
                     <p className="tags">{c.data.facts ? <><FactBadge by="type" value={c.data.facts.type} /><FactBadge by="cefr" value={c.data.facts.cefr} /><FactBadge by="topic" value={c.data.facts.topic} /></> : c.data.pos && <TypeBadge pos={c.data.pos} />}</p>
                     <p className="ex"><Sentence text={c.data.example} learning={c.data.learning} /></p>
                     <Situations data={c.data} />
@@ -115,7 +119,8 @@ export function CheckCards() {
                 </>
               )}
             </li>
-          ))}
+            );
+          })}
         </ul>
         {onlyFailed ? <div className="foot"><span /><Link className={buttonVariants({ variant: 'secondary' })} href="/add"><Icon name="plus" />Add other words</Link></div> : <div className="stick">
           <p className="sm muted">{[failed.length && `${wordsCount(failed.length)} still ${failed.length === 1 ? 'needs' : 'need'} a look.`, making && `${making === 1 ? '1 card is' : `${making} cards are`} still being made.`].filter(Boolean).join(' ')}</p>

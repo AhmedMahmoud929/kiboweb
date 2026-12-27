@@ -5,11 +5,14 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { api } from '@/lib/client/api';
-import type { CardData, Situation } from '@/lib/contract';
+import type { CardData, Situation, WordFacts } from '@/lib/contract';
+import { isFrame } from '@/lib/core/frame';
+import { headword } from '@/lib/core/term';
 import { explainsItself, NATIVE_INFO, tongueOf, type Learning, type Native, type Tongues } from '@/lib/languages';
 import { Icon } from './icon';
 import { useShell } from './shell';
 import { Mixed, Own, useMedia } from './common';
+import { FactBadge, TypeBadge } from './words/fact-badge';
 
 const WORD = /([\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*)/u;
 
@@ -132,7 +135,22 @@ export const HelpWords = ({ situation, data }: { situation: Situation; data: Ton
   </div>
 );
 
-interface Found { term: string; meaning: string; native: Native; state: 'new' | 'saved' | 'waiting'; id: string | null }
+interface Found { term: string; meaning: string; native: Native; state: 'new' | 'saved' | 'waiting'; id: string | null; pos?: string | null; cefr?: string | null; topic?: string | null; facts?: WordFacts | null }
+
+/** The same type, level and topic labels as on a saved word. A lookup can carry them too. */
+function WordTags({ term, pos, cefr, topic, facts }: { term: string; pos?: string | null; cefr?: string | null; topic?: string | null; facts?: WordFacts | null }) {
+  const type = facts?.type ?? pos;
+  const level = facts?.cefr ?? cefr;
+  const about = facts?.topic ?? topic;
+  if (isFrame(term) || (!type && !level && !about)) return null;
+  return (
+    <p className="tags mt-2">
+      {type && <TypeBadge pos={type} />}
+      {level && <FactBadge by="cefr" value={level} />}
+      {about && <FactBadge by="topic" value={about} />}
+    </p>
+  );
+}
 
 function WordPopover({ word, sentence, element, onClose }: { word: string; sentence: string; element: HTMLElement; onClose: () => void }) {
   const phone = useMedia('(max-width: 760px)');
@@ -171,7 +189,7 @@ function WordBody({ word, sentence }: { word: string; sentence: string }) {
     setFound(ok ? { ...data, state: 'waiting' } : 'failed');
     refreshBatch();
   };
-  const shown = data?.term ?? word;
+  const shown = data ? headword(data.term, data.facts?.type ?? data.pos, learning) : word;
   return (
     <>
       <div className="flex items-center justify-between">
@@ -187,7 +205,8 @@ function WordBody({ word, sentence }: { word: string; sentence: string }) {
       )}
       {data && (
         <>
-          <Own still native={data.native} className="text-xl">{data.meaning}</Own>
+          <WordTags term={data.term} pos={data.pos} cefr={data.cefr} topic={data.topic} facts={data.facts} />
+          <Own still native={data.native} className={!isFrame(data.term) && (data.facts || data.pos || data.cefr || data.topic) ? 'text-xl mt-2' : 'text-xl'}>{data.meaning}</Own>
           {itself && <InOwn ask={(signal) => api<Meaning>('POST', 'lookup', { word, sentence, own: true }, signal)} />}
           {data.state === 'new' && <Button type="button" className="mt-4 flex" onClick={add}><Icon name="plus" />Add to my words</Button>}
           {data.state === 'saved' && <Link className={buttonVariants({ variant: 'secondary', className: 'mt-4' })} href={`/words/${data.id}`}>Open the word page</Link>}

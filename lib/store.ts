@@ -148,6 +148,12 @@ const MIGRATIONS = [`
   ALTER TABLE episodes ADD COLUMN audio TEXT;
   ALTER TABLE episodes ADD COLUMN image TEXT;
   ALTER TABLE episodes ADD COLUMN script TEXT;
+`,
+// 15: a tapped word keeps its type, the level of that meaning, and its topic.
+`
+  ALTER TABLE lookups ADD COLUMN pos TEXT;
+  ALTER TABLE lookups ADD COLUMN cefr TEXT;
+  ALTER TABLE lookups ADD COLUMN topic TEXT;
 `];
 
 const claudeCode = PROVIDER_INFO['claude-code'].defaults;
@@ -453,8 +459,9 @@ export function openStore(file: string, now: () => number = Date.now) {
       return row ? toCard(row) : null;
     },
     getLookup: (native: Native, word: string, sentence: string) =>
-      one('SELECT term, meaning FROM lookups WHERE learning = ? AND native = ? AND word = ? AND sentence = ?', learning(), native, word, sentence) as { term: string; meaning: string } | undefined,
-    putLookup: (native: Native, word: string, sentence: string, term: string, meaning: string) => void run('INSERT OR REPLACE INTO lookups VALUES (?, ?, ?, ?, ?, ?)', learning(), native, word, sentence, term, meaning),
+      one('SELECT term, meaning, pos, cefr, topic FROM lookups WHERE learning = ? AND native = ? AND word = ? AND sentence = ?', learning(), native, word, sentence) as { term: string; meaning: string; pos: string | null; cefr: string | null; topic: string | null } | undefined,
+    putLookup: (native: Native, word: string, sentence: string, term: string, meaning: string, about: { pos?: string | null; cefr?: string | null; topic?: string | null } = {}) =>
+      void run('INSERT OR REPLACE INTO lookups (learning, native, word, sentence, term, meaning, pos, cefr, topic) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', learning(), native, word, sentence, term, meaning, about.pos ?? null, about.cefr ?? null, about.topic ?? null),
 
     /** What today brings: overdue first, then due today, then new words, each within its limit. */
     queue(): QueueItem[] {

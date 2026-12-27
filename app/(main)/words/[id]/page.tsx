@@ -6,6 +6,7 @@ import { WordPage } from '@/components/words/word';
 import { app } from '@/lib/app';
 import { dayLabel } from '@/lib/client/format';
 import { frameText } from '@/lib/core/frame';
+import { headword } from '@/lib/core/term';
 import type { CardRow } from '@/lib/contract';
 import { RATING_NAMES } from '@/lib/contract';
 
@@ -19,7 +20,8 @@ function load(id: string): CardRow | null {
   }
 }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: frameText(load((await params).id)?.data?.term ?? 'Word') };
+  const data = load((await params).id)?.data;
+  return { title: data ? headword(frameText(data.term), data.facts?.type ?? data.pos, data.learning) : 'Word' };
 }
 
 export default async function Page({ params }: Props) {
