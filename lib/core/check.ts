@@ -1,4 +1,4 @@
-import { MAX_ANSWER, type CardData, type Cefr, type CheckResult, type Lesson, type PracticeStep } from '../contract';
+import { MAX_ANSWER, MAX_POINTS, type CardData, type Cefr, type CheckResult, type Lesson, type PracticeStep } from '../contract';
 import { NATIVE_INFO, type Tongues } from '../languages';
 import { ask, parseWith, type Parsed } from './ask';
 import type { Ai } from './deps';
@@ -51,7 +51,7 @@ async function judge(ai: Ai, card: Judged, answer: string, task: string[], sourc
   const talk = !card.term;
   const content = [...(talk ? [] : [tag('word', card.term), tag('meaning', card.meaning?.target ?? '')]), ...task, tag('learner_sentence', answer)].join('\n');
   const parse = (data: unknown): Parsed<CheckResult> => {
-    // A third point is no reason to throw away a verdict.
+    // A point too many is no reason to throw away a verdict.
     const parsed = parseWith(Checked, tidy(data, talk));
     if (!parsed.ok) return parsed;
     const problems = [...pointProblems(parsed.value, answer), ...latinProblems(parsed.value, card, [answer, parsed.value.better, card.term, ...sources])];
@@ -106,7 +106,7 @@ function latinProblems(c: Checked, tongues: Tongues, sources: string[]): string[
 function tidy(data: unknown, talk: boolean): unknown {
   if (typeof data !== 'object' || data === null) return data;
   const { points } = data as { points?: unknown };
-  return { ...data, ...(Array.isArray(points) ? { points: points.slice(0, 2) } : {}), ...(talk ? { usedWord: true, otherWord: null } : {}) };
+  return { ...data, ...(Array.isArray(points) ? { points: points.slice(0, MAX_POINTS) } : {}), ...(talk ? { usedWord: true, otherWord: null } : {}) };
 }
 
 /** Makes the reply fit the page whatever it said. */

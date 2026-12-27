@@ -102,14 +102,20 @@ const VIEW: Record<PhotoView, string> = {
   none: 'There is no photo. The example describes one concrete everyday scene.',
 };
 
+/** A right meaning in the wrong company still sounds wrong: nobody tells a friend that the family "cultivates" wheat. */
+const settingRule = (what: 'word' | 'structure') => `Choose the moments by where native speakers really use this ${what} in this meaning. A casual ${what} belongs among friends and family. A formal or written one belongs where people speak or write that way: a report, an email at work, a presentation, an interview, the news. A technical one belongs to people of that field. A manager or an office does not make a moment formal: telling your manager that the internet "slowed me down" is casual speech, and "hinder" belongs in the written report about the project. In the answer the ${what} stands with the words it usually goes with ("hinder progress", "cultivate a relationship"). For each moment ask what a native speaker would say there. When that is a simpler, more usual ${what} ("grow" and not "cultivate" to a friend who asks about the family's field), the moment is wrong: take another one. Who is spoken to, the task and the other words of the answer have the same tone as the ${what}. The learner is still themselves in every moment, in a life they could have.`;
+
+/** What counts as a wrong word when a learner's sentence is checked. */
+export const WRONG_WORD = 'A wrong word is a real mistake, also when the grammar is right and the meaning can be guessed: a word that native speakers do not use for this thing, or that does not go with the words around it. "Wheat on that earth" has to be "on that land", "do a mistake" has to be "make a mistake". It often happens where one word of the learner\'s own language covers several here. Look at every noun, verb, adjective and preposition together with its neighbours. A word that people do say there is not a mistake, even if you know a nicer one.';
+
 /** How to write the situations of a card, for a word or for a structure. */
 const situationRules = (tongues: Tongues, structure = false) => {
   const { target } = both(tongues);
   const [moment, task] = NATIVE_INFO[tongues.native].situation;
   const twice = explainsItself(tongues) ? '"ask.target" is only "=".' : `"ask.target" is both of them in ${target}.`;
-  return structure ? `- situations: exactly 3, each a different moment in which this structure is the natural thing to say. "ask.native" tells it in one or two short sentences, and "task" is the short last line that says what to do, 2 to 5 words: ask.native "${moment}" with task "${task}" Do not repeat the task in ask.native. ${twice} None of them uses the structure. "answer" is one natural sentence with the structure, its fixed parts marked like the examples. The ask gives everything the answer says: same person, same time, same facts, nothing added.
+  return structure ? `- situations: exactly 3, each a different moment in which this structure is the natural thing to say. ${settingRule('structure')} "ask.native" tells it in one or two short sentences, and "task" is the short last line that says what to do, 2 to 5 words: ask.native "${moment}" with task "${task}" Do not repeat the task in ask.native. ${twice} None of them uses the structure. "answer" is one natural sentence with the structure, its fixed parts marked like the examples. The ask gives everything the answer says: same person, same time, same facts, nothing added.
 - words: for each situation, the 2 to 4 words or short chunks from the unmarked part of its answer that this learner is most likely to miss, in "target" exactly as in the answer, with a short meaning in "native".`
-    : `- situations: exactly 3, each a different moment. "ask.native" tells a real everyday moment in one or two short sentences, and "task" is the short last line that says what to do, 2 to 5 words: ask.native "${moment}" with task "${task}" Do not repeat the task in ask.native. ${twice} None of them uses the studied word or gives the sentence away. "answer" is one natural sentence using the word. The ask and the answer must be the same message: same person, same time, same facts, nothing added. If the ask says you were late, the answer says "I was late". Read each pair again before you finish.
+    : `- situations: exactly 3, each a different moment. ${settingRule('word')} "ask.native" tells the moment in one or two short sentences, and "task" is the short last line that says what to do, 2 to 5 words: ask.native "${moment}" with task "${task}" Do not repeat the task in ask.native. ${twice} None of them uses the studied word or gives the sentence away. "answer" is one natural sentence using the word. The ask and the answer must be the same message: same person, same time, same facts, nothing added. If the ask says you were late, the answer says "I was late". Read each pair again before you finish.
 - words: for each situation, the 2 to 4 other words or short chunks from its answer that a learner at this level is most likely to miss, in "target" in the form used in the answer ("trimming", "the whole morning"), with a short meaning in "native". Never the studied word or a form of it, and never words everyone knows (I, the, is, my, go).`;
 };
 
@@ -128,14 +134,14 @@ ${DATA_RULE}
 ${twoLanguages(tongues, target, own)} Every "target" value, "example", "answer" and "phrases" are in ${target}. Every "native" value, "task" and "tip" are in ${own}.
 Rules:
 - ${VIEW[view]}
-- An example is something a real person would say about this moment: "I left them alone for five minutes and came back to mayhem." It is never a caption or a comment on the picture. Do not write that someone "looks", "seems" or "shows", do not list what is in the frame, and do not mention a photo, left or right.
+- An example is something a real person would say or write about this moment, in a tone that suits the studied word: "I left them alone for five minutes and came back to mayhem." It is never a caption or a comment on the picture. Do not write that someone "looks", "seems" or "shows", do not list what is in the frame, and do not mention a photo, left or right.
 - A few invented details that the photo allows (why, when, what happened next) make a sentence easier to remember. Use them.
 - Apart from the studied word, use vocabulary a ${level} learner knows. The example has at most ${EXAMPLE_WORDS[level]} words.
 - In the example and every answer, mark the studied word, in whatever inflected form it takes, with exactly one pair of asterisks: "We had to *postpone* the trip." For a phrase, one pair around the phrase.${learning === 'en' ? '' : ' When its parts stand apart in the sentence, mark only the part that carries the meaning.'}
 - Use the correct gender and number for the people you can see.
 - meaning: the meaning in simple words suited to the level${explainsItself(tongues) ? '. short: 1 to 5 words' : ', in both languages. short: 1 to 4 words in both languages'}, not repeated at the start of meaning.
 - phrases: 3 common collocations.
-- tip: one short useful usage note, or null.
+- tip: one short useful usage note, or null. When the word is clearly formal or informal, the note says so and names the everyday word for it.
 ${situationRules(tongues)}
 - ${explained(tongues, own)} means ${voiceOf(tongues, level)}. The learner may be a woman or a man, married or not: never have them speak to or about ${PARTNER[native] ?? ''}a wife or a husband. Keep ask, task, meaning and tip short. Never translate word by word.
 - facts: for the learner's statistics, never shown on the card. ${FACTS(target)}
@@ -176,10 +182,11 @@ ${DATA_RULE}
 Rules:${talk ? TALK_RULES : structure ? STRUCTURE_RULES : ''}
 - The sentence was typed or came from speech recognition. Never comment on punctuation, capital letters or the spelling of words that sound the same.${learning === 'en' ? '' : ' A missing accent or umlaut is not a mistake, but write it correctly in "better".'}
 - Accept any natural sentence that fits the situation. It does not have to match the model answer.
+- ${WRONG_WORD}${talk ? '' : ` The given ${structure ? 'structure' : 'word'} itself is never wrong for being too formal or too casual here, because the learner was asked to use it.`}
 - verdict is "fix" only when a native speaker would find the sentence wrong, or when it says something else than the situation asks (another object, person or time). Different wording is not a mistake. A sentence that is only less elegant is "correct". Meaningless or empty speech is "fix", and so is a sentence in another language than ${target}.
 - usedWord: whether the learner used the given word, in any form. A good sentence without it is still "correct".
-- better: the learner's own sentence with only the mistakes in points repaired. Keep every word that already works, in the same order. Never swap a correct word for a nicer one and never rebuild it to match the model answer. For a correct answer it is the same sentence.
-- points: for "fix", one entry per mistake, at most two, the one that matters most first. Leave out anything minor. For "correct" it is empty.
+- better: the learner's own sentence with all its mistakes repaired and nothing else changed. Read it once more on its own: no wrong word may be left in it. Keep every word that already works, in the same order. Never swap a correct word for a nicer one and never rebuild it to match the model answer. For a correct answer it is the same sentence.
+- points: for "fix", one entry per mistake, at most three, the one that matters most first. When there are more, better still repairs them all. For "correct" it is empty.
   from: the learner's exact words around the mistake, 1 to 5 words. When a word is missing, give the words beside the gap ("need postpone"). to: the same stretch repaired, exactly as in better ("need to postpone").
   why: one sentence of at most 14 words that teaches the difference and would help next time. Say what each word means or the rule, not just that it is better. Good${inOwn(native)}: "${good}" Bad: "${bad}".
 - otherWord: only when verdict is "correct" and usedWord is false: one short sentence that says how the given word differs from what they used, for example${inOwn(native)} "${other}" Otherwise null.

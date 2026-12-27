@@ -61,8 +61,8 @@ test('bad points and Arabic in Latin letters are retried once', async () => {
     assert.deepEqual((await check(w, said)).points, points, JSON.stringify(extra));
     assert.equal(w.calls.length, 2);
   }
-  const three = world([reply({ points: [first, second, first] })]);
-  assert.deepEqual((await check(three, said)).points, points, 'a third one is dropped without asking again');
+  const four = world([reply({ points: [first, second, first, second] })]);
+  assert.deepEqual((await check(four, said)).points, [first, second, first], 'a fourth one is dropped without asking again');
 });
 
 test('after a failed retry the points are cleaned, not lost', async () => {
@@ -70,4 +70,16 @@ test('after a failed retry the points are cleaned, not lost', async () => {
   const w = world([reply({ points: [{ ...first, from: 'we must' }, first] })]);
   assert.deepEqual((await check(w, said)).points, [first]);
   await assert.rejects(check(world([{ nonsense: 1 }]), said), { code: 'unavailable', reason: 'bad_reply' });
+});
+
+test('a wrong word is explained beside two grammar mistakes', async () => {
+  const wrong = [
+    { from: 'Since years', to: 'For years', why: 'for بتيجي مع المدة.' },
+    { from: 'my family postpone', to: 'my family has postponed', why: 'حاجة بدأت زمان ولسه مستمرة.' },
+    { from: 'that earth', to: 'that land', why: 'earth هي الكوكب أو التراب، إنما أرض الزراعة land.' },
+  ];
+  const w = world([reply({ points: wrong, better: 'For years my family has postponed work on that land.' })]);
+  const r = await check(w, 'Since years my family postpone work on that earth');
+  assert.deepEqual([r.points, w.calls.length], [wrong, 1]);
+  assert.deepEqual(r.said.slice(-2), [{ t: 'earth', k: 'cut' }, { t: 'land.', k: 'added' }]);
 });

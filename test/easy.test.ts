@@ -42,6 +42,7 @@ test('new situations replace the old ones and leave the schedule and the reviews
   refresher.start();
   await settled(refresher);
   assert.equal(calls.length, 2, 'the old situations were refused');
+  assert.match(JSON.stringify(calls[0]?.content), /<register>neutral</, 'the moments have to suit the tone of the word');
   const after = store.get('c');
   assert.deepEqual(after.data?.situations, fresh);
   assert.deepEqual({ ...after, data: null }, { ...before, data: null });

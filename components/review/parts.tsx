@@ -103,7 +103,7 @@ export function Result({ result, data, sample }: { result: CheckResult; data: Pi
     );
   return (
     <>
-      <h1 className="verdict" role="status">{points.length === 2 ? 'Two small fixes' : 'One small fix'}</h1>
+      <h1 className="verdict" role="status">{['One small fix', 'Two small fixes', 'Three small fixes'][points.length - 1] ?? 'A small fix'}</h1>
       <p className="said" lang={data.learning} dir="ltr">
         {said.map((p, i) => <span key={i}>{i > 0 && ' '}{p.k === 'cut' ? <del>{p.t}</del> : p.k === 'added' ? <ins className="mark">{p.t}</ins> : p.t}</span>)}
       </p>

@@ -1,6 +1,6 @@
 import { SLIP_KINDS, type Cefr, type TalkKind } from '../contract';
 import { explainsItself, LEARNING_INFO, NATIVE_INFO, type Tongues } from '../languages';
-import { DATA_RULE, voiceOf } from './prompts';
+import { DATA_RULE, voiceOf, WRONG_WORD } from './prompts';
 import { linesOf, secondsOf, wordsOf } from './talk-sizes';
 
 const names = ({ learning, native }: Tongues) => ({ target: LEARNING_INFO[learning].name, own: NATIVE_INFO[native].name });
@@ -74,7 +74,7 @@ ${DATA_RULE}
 ${kind === 'chat' ? 'Only the lines in <learner> are theirs. The lines in <partner> are there to understand them.' : `Theirs is in <learner>.${kind === 'write' ? ' <message> is what they answer.' : ''}`}
 Answer with:
 - praise: one sentence that names one concrete thing they did well in this ${it}, such as a good phrase they used or how they solved something. Quote it. No general praise.
-- fixes: the mistakes that matter most, at most ${kind === 'chat' ? 4 : 5}, most important first. What makes people misunderstand comes first, then what is repeated, then what a ${level} learner should know by now. Only real mistakes: leave out matters of style, and take an empty list when there are none.
+- fixes: the mistakes that matter most, at most ${kind === 'chat' ? 4 : 5}, most important first. What makes people misunderstand comes first, then what is repeated, then what a ${level} learner should know by now. Only real mistakes: leave out matters of style, and take an empty list when there are none. ${WRONG_WORD}
   said: their sentence, or the part of a long one, copied word for word, at most 25 words.
   better: the same sentence with only its mistakes repaired. Keep every word that already works.
   from: their exact words around the mistake, 1 to 5 words. When a word is missing, give the words beside the gap. to: the same stretch repaired, exactly as in better.

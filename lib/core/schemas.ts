@@ -1,7 +1,7 @@
 // Shapes asked from the model.
 import { z } from 'zod';
 import { OFFERED } from './photos';
-import { CardData, CEFR, CheckPoint, Lesson, MAX_TERM, WordFacts } from '../contract';
+import { CardData, CEFR, CheckPoint, Lesson, MAX_POINTS, MAX_TERM, WordFacts } from '../contract';
 
 const Query = z.string().min(1).max(60);
 
@@ -31,7 +31,7 @@ export const Situations = CardData.pick({ situations: true });
 export const Checked = z.object({
   verdict: z.enum(['correct', 'fix']),
   usedWord: z.boolean(),
-  points: z.array(CheckPoint).max(2),
+  points: z.array(CheckPoint).max(MAX_POINTS),
   better: z.string().min(1),
   otherWord: z.string().nullable(),
 });

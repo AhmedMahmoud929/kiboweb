@@ -75,12 +75,14 @@ export type Part = z.infer<typeof Part>;
 /** One correction: what they said, what to say, and why in one line. */
 export const CheckPoint = z.object({ from: z.string(), to: z.string(), why: z.string() });
 export type CheckPoint = z.infer<typeof CheckPoint>;
+/** More corrections than this at once are too much to learn from. */
+export const MAX_POINTS = 3;
 export const CheckResult = z.object({
   verdict: z.enum(['correct', 'fix']),
   said: z.array(Part),
   /** Their own sentence repaired. */
   better: z.string(),
-  points: z.array(CheckPoint).max(2),
+  points: z.array(CheckPoint).max(MAX_POINTS),
   /** A right sentence without the card's word: how that word differs from what they said. */
   otherWord: z.string().nullable(),
 });
