@@ -22,7 +22,7 @@ sealed class StartWindow : Form
     readonly Label title = new() { AutoSize = false, TextAlign = ContentAlignment.MiddleCenter, UseMnemonic = false };
     readonly Label text = new() { AutoSize = false, TextAlign = ContentAlignment.TopCenter, UseMnemonic = false };
     readonly Button again, showLog;
-    readonly PictureBox logo = new() { SizeMode = PictureBoxSizeMode.Zoom };
+    readonly Cat cat = new();
     bool closing;
 
     public StartWindow()
@@ -35,10 +35,9 @@ sealed class StartWindow : Form
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         BackColor = Ground;
         ForeColor = Ink;
-        logo.Image = Image.FromStream(typeof(StartWindow).Assembly.GetManifestResourceStream("logo.png")!);
         again = Action("Try again", Strong, OnStrong, () => _ = Open());
         showLog = Action("Show the log", Soft, Ink, () => Process.Start("notepad.exe", $"\"{Server.Log}\""));
-        Controls.AddRange([logo, title, text, again, showLog]);
+        Controls.AddRange([cat, title, text, again, showLog]);
         look.Tick += (_, _) => { if (browser.IsOpen) browser.Claim(); else Close(); };
     }
 
@@ -57,7 +56,7 @@ sealed class StartWindow : Form
     {
         int S(int size) => (int)Math.Round(size * DeviceDpi / 96.0);
         ClientSize = new Size(S(400), S(300));
-        logo.SetBounds(S(152), S(28), S(96), S(96));
+        cat.SetBounds(S(100), S(4), S(200), S(130));
         title.Font = new Font("Segoe UI Semibold", S(20), GraphicsUnit.Pixel);
         title.SetBounds(S(16), S(136), S(368), S(32));
         text.Font = new Font("Segoe UI", S(14), GraphicsUnit.Pixel);
@@ -71,6 +70,7 @@ sealed class StartWindow : Form
     {
         title.Text = heading;
         text.Text = more;
+        cat.Sad = failed;
         again.Visible = failed;
         showLog.Visible = failed && File.Exists(Server.Log);
     }
