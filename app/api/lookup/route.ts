@@ -19,7 +19,8 @@ export const POST = route(async (request) => {
     const { data } = card;
     // A card made without the learner's own language doesn't have it to show.
     const told = !data || data.native === native ? { meaning: data?.short.native ?? '', native } : data.home?.native === native ? { meaning: data.home.short, native } : input.own ? null : { meaning: data.short.native, native: data.native };
-    return told && { term: data?.term ?? text, ...told, state: card.status === 'active' ? 'saved' as const : 'waiting' as const, id: card.id };
+    // Facts and part of speech live on the card. A lookup of a new word has neither.
+    return told && { term: data?.term ?? text, ...told, state: card.status === 'active' ? 'saved' as const : 'waiting' as const, id: card.id, pos: data?.pos ?? null, facts: data?.facts ?? null };
   };
   const saved = mine(word);
   if (saved) return saved;
