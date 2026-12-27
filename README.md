@@ -104,6 +104,10 @@ You see a moment, not a word to translate: *the meeting is tomorrow, the client 
 </tr>
 </table>
 
+**Ask about the card** in a chat beside it (Ctrl K): whether the word is natural in this situation, how it differs from a similar one, why your sentence was corrected, or more examples. Ask in any language. Before you answer, it can explain the situation or give a small clue, but it keeps the word and the answer to itself. The chats are not saved after the session.
+
+![A chat about the word postpone, beside its card](docs/images/review-ask.webp)
+
 **Give up** when you really don't know it. You see the answer, it counts as forgotten, and the card comes once more at the end of the session. **Skip** leaves a card for later without saving anything, and the last grade can be undone.
 
 <table>

@@ -6,14 +6,14 @@ const PURPOSES: Record<string, string> = {
   photo_searches: 'Choosing photos', pick_photo: 'Choosing photos',
   translate: 'Translating sentences',
   describe_words: 'Word facts',
-  check_sentence: 'Checking sentences', look_up: 'Explaining tapped words',
+  check_sentence: 'Checking sentences', look_up: 'Explaining tapped words', answer_question: 'Questions about cards',
   find_structures: 'Structures', teach_structure: 'Structures',
   write_story: 'Stories', write_quiz: 'Library questions',
   write_scenes: 'Scenes to talk in', answer_line: 'Speaking and writing', review_talk: 'Speaking and writing', how_to_say: 'Speaking and writing',
   new_situations: 'New situations', reply: 'Tests in Settings',
 };
 /** The three jobs of Settings, and what belongs to each. */
-const JOB_OF: Record<string, string> = { 'Choosing photos': 'Choose photo', 'Tests in Settings': 'Choose photo', 'Checking sentences': 'Check answers', 'Speaking and writing': 'Check answers', 'Explaining tapped words': 'Check answers', 'Translating sentences': 'Check answers' };
+const JOB_OF: Record<string, string> = { 'Choosing photos': 'Choose photo', 'Tests in Settings': 'Choose photo', 'Checking sentences': 'Check answers', 'Speaking and writing': 'Check answers', 'Explaining tapped words': 'Check answers', 'Questions about cards': 'Check answers', 'Translating sentences': 'Check answers' };
 export const jobOf = (row: UsageRow) => JOB_OF[purposeOf(row)] ?? 'Write cards';
 export const purposeOf = (row: UsageRow) => PURPOSES[row.tool] ?? 'Other';
 

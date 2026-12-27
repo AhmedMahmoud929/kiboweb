@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { RATING_NAMES, type CardData, type CheckResult, type Next, type Rating, type Situation } from '@/lib/contract';
+import { RATING_NAMES, type CardData, type CheckPoint, type CheckResult, type Next, type Rating, type Situation } from '@/lib/contract';
 import { plain } from '@/lib/core/answers';
 import { frameText, isFrame } from '@/lib/core/frame';
 import { firstLetters, letterCount, sentenceStart, type HintStep } from '@/lib/core/hints';
@@ -10,6 +10,7 @@ import { dayLabel } from '@/lib/client/format';
 import { Icon } from '../icon';
 import { HelpWords, Sentence } from '../sentence';
 import { Frame } from '../frame';
+import { Change, Repair } from '../repair';
 import { TypeBadge } from '../words/fact-badge';
 import { fullMeaning, Hear, homeMeaning, Key, Mixed, Own } from '../common';
 
@@ -74,6 +75,13 @@ export function Hints({ steps, covered, onToggle, data, situation }: { steps: Hi
   );
 }
 
+/** The reasons in the order of the sentence, as it is read. One that can't be found in it comes last. */
+function inOrder(points: CheckPoint[], said: CheckResult['said']) {
+  const own = letters(said.filter((p) => p.k !== 'added').map((p) => p.t).join(' '));
+  const place = ({ from }: CheckPoint) => { const at = own.indexOf(letters(from)); return at < 0 ? own.length : at; };
+  return points.toSorted((a, b) => place(a) - place(b));
+}
+
 /** `sample` is another good way to say it, shown when it is not what was said. */
 export function Result({ result, data, sample }: { result: CheckResult; data: Pick<CardData, 'term' | 'learning' | 'native'>; sample?: string }) {
   const { verdict, said, better, points, otherWord } = result;
@@ -105,13 +113,13 @@ export function Result({ result, data, sample }: { result: CheckResult; data: Pi
     <>
       <h1 className="verdict" role="status">{['One small fix', 'Two small fixes', 'Three small fixes'][points.length - 1] ?? 'A small fix'}</h1>
       <p className="said" lang={data.learning} dir="ltr">
-        {said.map((p, i) => <span key={i}>{i > 0 && ' '}{p.k === 'cut' ? <del>{p.t}</del> : p.k === 'added' ? <ins className="mark">{p.t}</ins> : p.t}</span>)}
+        <Repair parts={said} />
       </p>
       {points.length > 0 && (
-        <ul className={points.length === 1 ? 'fixes one' : 'fixes'}>
-          {points.map((p) => (
+        <ul className={points.length === 1 ? 'fixes one' : 'fixes'} aria-label="Why">
+          {inOrder(points, said).map((p) => (
             <li key={p.from}>
-              <p lang={data.learning} dir="ltr"><span>{p.from}</span><Icon name="right" /><span className="sr">becomes</span>{p.to}</p>
+              <p lang={data.learning} dir="ltr"><Change from={p.from} to={p.to} /></p>
               <Own native={data.native}><Mixed text={p.why} card={data} /></Own>
             </li>
           ))}
@@ -139,7 +147,8 @@ const GRADES = ['hard', 'good', 'easy'] as const;
 /** `saw`: the first letters were shown, so it was not remembered. */
 export function Grades({ next, suggested, onGrade, busy, canForget, saw }: { canForget: boolean; saw: boolean; next: Next; suggested: Rating; onGrade: (rating: Rating) => void; busy: boolean }) {
   const first = useRef<HTMLButtonElement>(null);
-  useEffect(() => first.current?.focus(), []);
+  // Not out of a question that is being typed beside the card.
+  useEffect(() => { if (!document.activeElement?.closest('.asker')) first.current?.focus(); }, []);
   const four = canForget || saw;
   const back = dayLabel(next.again);
   const title = saw ? `You saw the first letters, so it comes back ${back === 'Tomorrow' ? 'tomorrow' : `on ${back}`}.` : 'How hard was it to say?';

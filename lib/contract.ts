@@ -88,6 +88,18 @@ export const CheckResult = z.object({
 });
 export type CheckResult = z.infer<typeof CheckResult>;
 
+export const MAX_QUESTION = 500;
+/** How much of a chat about a card is sent along with a new question. */
+export const ASK_MEMORY = 12;
+/** An answer to a question about a card, with sentences that show it. */
+export const Tutored = z.object({
+  reply: z.string().trim().min(1).max(1500),
+  examples: z.array(z.object({ text: z.string().trim().min(1).max(200), meaning: z.string().trim().max(240) })).max(3),
+});
+export type Tutored = z.infer<typeof Tutored>;
+export const AskTurn = z.object({ by: z.enum(['me', 'tutor']), text: z.string().max(2000) });
+export type AskTurn = z.infer<typeof AskTurn>;
+
 export const RATINGS = ['again', 'hard', 'good', 'easy'] as const;
 export type Rating = (typeof RATINGS)[number];
 

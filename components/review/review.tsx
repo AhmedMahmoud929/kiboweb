@@ -22,6 +22,7 @@ import { Scene } from '../scene';
 import { Moment, Sentence } from '../sentence';
 import { useShell } from '../shell';
 import { altOf, Key, own, Trouble } from '../common';
+import { Ask, useQuestions } from './ask';
 import { Finish, type Done } from './finish';
 import { Listening } from './listening';
 import { AskLine, GivenUp, Grades, Hints, Result } from './parts';
@@ -67,6 +68,7 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
   const [saving, setSaving] = useState(false);
   /** The repaired sentence is being said again, which has its own keys. */
   const [saying, setSaying] = useState(false);
+  const [asking, setAsking] = useState(false);
   /** Takes the last grade back. */
   const takeBack = useRef<(() => void) | null>(null);
   const [started] = useState(studiedSeconds);
@@ -104,16 +106,20 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
     onTrouble: (t) => { setTrouble(t); setPhase({ at: 'ask' }); },
   });
 
+  const isOver = phase.at === 'result' || phase.at === 'compare' || phase.at === 'answer';
+  const result = phase.at === 'result' ? phase.result : null;
+  const questions = useQuestions(item, { over: isOver, answer: phase.at === 'answer' ? '' : text, result });
+
   // A card starts with the cursor in the answer field, and so does coming back to it.
-  const asking = phase.at === 'ask' && !ended;
-  useEffect(() => { if (asking) field.current?.focus(); }, [asking, at]);
+  const writing = phase.at === 'ask' && !ended;
+  useEffect(() => { if (writing) field.current?.focus(); }, [writing, at]);
   // For browsers without field-sizing.
   useLayoutEffect(() => {
     const el = field.current;
     if (!el || CSS.supports('field-sizing', 'content')) return;
     el.style.height = 'auto';
     el.style.height = `${el.scrollHeight}px`;
-  }, [text, asking]);
+  }, [text, writing]);
   // The next photo is there before the next card.
   const nextPhoto = queue[at + 1]?.data.image?.url;
   useEffect(() => {
@@ -164,7 +170,6 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
     setEnded(true);
   };
 
-  const result = phase.at === 'result' ? phase.result : null;
   const suggested = suggestRating(result, shownSteps);
   const canForget = shownSteps.includes('letters') || !result || result.verdict === 'fix' || Boolean(result.otherWord);
 
@@ -262,6 +267,10 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
     setSaving(false);
   };
 
+  const closeAsk = () => { setAsking(false); if (writing) field.current?.focus(); };
+  const toggleAsk = () => (asking ? closeAsk() : setAsking(true));
+  const canAsk = phase.at !== 'listen' && !saying;
+
   const grading: Keys = { Digit0: canForget && (() => grade('again')), Digit1: () => grade('hard'), Digit2: () => grade('good'), Digit3: () => grade('easy'), Enter: () => grade(suggested) };
   const keys: Record<Phase['at'], Keys> = {
     ask: { 'Ctrl+KeyS': skip, 'Ctrl+Slash': hint, 'Ctrl+Period': () => toggleHint(shownSteps.at(-1)), 'Ctrl+KeyM': listen, 'Ctrl+KeyG': giveUp },
@@ -276,7 +285,7 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
   };
   const locked = phase.at === 'checking' || phase.at === 'slow' || phase.at === 'failed';
   // In a sentence that was begun, Ctrl Z belongs to the text.
-  useKeys(ended || saying ? {} : { Escape: end, 'Ctrl+KeyZ': !(phase.at === 'ask' && text) && !locked && (() => takeBack.current?.()), ...keys[phase.at] });
+  useKeys(ended || saying ? {} : { Escape: asking ? closeAsk : end, 'Ctrl+KeyK': canAsk && toggleAsk, 'Ctrl+KeyZ': !(phase.at === 'ask' && text) && !locked && (() => takeBack.current?.()), ...keys[phase.at] });
 
   if (ended) {
     const last = queue.slice(0, done.length).findLast((q) => q.data.image && !broken.has(q.data.image.url));
@@ -286,7 +295,6 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
     );
   }
 
-  const isOver = phase.at === 'result' || phase.at === 'compare' || phase.at === 'answer';
   const small = isOver ? !(result && result.verdict === 'correct') : phase.at === 'failed' || trouble !== null;
   const caption = <Moment situation={situation} data={data} />;
   const asked = own(tongueOf(situation.ask.native, data));
@@ -301,11 +309,14 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
   const problem = phase.at === 'failed' ? problemOf(phase.reason, provider) : null;
 
   return (
-    <div className="rv nofoot">
+    <div className={asking ? 'rv nofoot asks' : 'rv nofoot'}>
       <header className="top">
-        <Button type="button" variant="ghost" aria-label={only ? 'Back to the word' : 'End session'} onClick={end}><Icon name="x" /><span className="t">{only ? 'Back to the word' : 'End session'}</span>{!keys[phase.at].Escape && <Key>Esc</Key>}</Button>
+        <Button type="button" variant="ghost" aria-label={only ? 'Back to the word' : 'End session'} onClick={end}><Icon name="x" /><span className="t">{only ? 'Back to the word' : 'End session'}</span>{!keys[phase.at].Escape && !asking && <Key>Esc</Key>}</Button>
         <div className="bar" role="progressbar" aria-label="Session progress" aria-valuenow={at} aria-valuemin={0} aria-valuemax={queue.length}><i style={{ width: `${(at / queue.length) * 100}%` }} /></div>
-        <span className="sm muted num">{only ? 'Practice' : <>{at + 1} of {queue.length}{waiting > 0 && `, ${waiting} skipped`}</>}</span>
+        <div className="asked">
+          <span className="sm muted num">{only ? 'Practice' : <>{at + 1} of {queue.length}{waiting > 0 && `, ${waiting} skipped`}</>}</span>
+          <Button type="button" variant="ghost" aria-label="Ask about this card" aria-expanded={asking} disabled={!canAsk} onClick={toggleAsk}><Icon name="speaking" /><span className="t">Ask</span><Key>Ctrl K</Key></Button>
+        </div>
       </header>
       <main ref={page}>
         {data.image && !broken.has(data.image.url) ? (
@@ -403,6 +414,7 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
           )}
         </div>
       </main>
+      {asking && <Ask questions={questions} card={data} over={isOver} hidden={hidden} fixed={result?.verdict === 'fix'} provider={provider} onClose={closeAsk} />}
     </div>
   );
 }

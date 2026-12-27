@@ -13,6 +13,7 @@ import { TELL_ROUNDS } from '@/lib/core/talk-sizes';
 import { problemOf } from '@/lib/providers';
 import { Key, own, Own, Segmented, Trouble } from '../common';
 import { Icon } from '../icon';
+import { Change } from '../repair';
 import { useShell } from '../shell';
 import { Place } from '../structures/place';
 import { picturesOf } from './parts';
@@ -74,7 +75,7 @@ export function TalkHomePage({ initial, provider }: { initial: TalkHome; provide
       {habits.length > 0 && (
         <section>
           <h2>What comes back</h2>
-          <ul className="rows habits">{habits.map((h) => <li key={h.kind}><b>{HABIT[h.kind]}</b><p lang={learning} dir="ltr"><span className="muted">{h.from}</span><Icon name="right" /><span className="sr">becomes</span>{h.to}</p><span className="sm muted num">{h.times} times</span></li>)}</ul>
+          <ul className="rows habits">{habits.map((h) => <li key={h.kind}><b>{HABIT[h.kind]}</b><p lang={learning} dir="ltr"><Change from={h.from} to={h.to} /></p><span className="sm muted num">{h.times} times</span></li>)}</ul>
           <p className="sm muted mt-3">New scenes are chosen so that you need these.</p>
         </section>
       )}

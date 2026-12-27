@@ -21,7 +21,7 @@ html[data-theme=dark] { color-scheme: dark; }
   --green-hover: light-dark(#0D3B2E, #A3E2C5);
   --on-green: light-dark(#FFFFFF, #0A2219);
   --on-green-muted: light-dark(#CBE3D8, #1F4D3B);
-  /* Color: the highlighter. Only for the card's word and for a corrected part. */
+  /* Color: the highlighter. Only for the card's word. */
   --marker: light-dark(#FFDF6B, #F3CF57);
   --on-marker: #10211B;
   /* Color: the caption box over a photo. Dark in both. */
@@ -33,6 +33,9 @@ html[data-theme=dark] { color-scheme: dark; }
   --danger-hover: light-dark(#821E16, #F7B9B1);
   --on-danger: light-dark(#FFFFFF, #2E0D09);
   --danger-soft: light-dark(#FBE9E6, #3B201C);
+  /* Color: a correction in a sentence, what was wrong and what is right. Calm: it teaches, it is not an alarm. */
+  --wrong: light-dark(#F9DAD4, #4C2925); --on-wrong: light-dark(#8A231A, #F9C2BA);
+  --right: light-dark(#C9EAD8, #1F4C3B); --on-right: light-dark(#0F4232, #C2EED8);
   /* Color: a frozen day */
   --ice: light-dark(#D9EDF9, #1D3747);
   /* Color: the types of words. Each is used for its type only. */

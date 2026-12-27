@@ -27,11 +27,23 @@ p.write{border-color:var(--line)}
 .line{width:100%;height:3px;margin-top:-3px;overflow:hidden;border-radius:2px}.line i{display:block;width:28%;height:100%;background:var(--green);animation:line 1.3s ease-in-out infinite alternate}
 @keyframes line{from{transform:translateX(0)}to{transform:translateX(257%)}}
 .verdict{margin-top:var(--s5);font-size:var(--text-md);font-weight:var(--medium);line-height:1.4;color:var(--green);display:flex;align-items:center;gap:8px}
-.said{margin-top:var(--s2);font-size:1.875rem;font-weight:var(--light);line-height:1.6;text-wrap:balance}.said del{color:var(--muted);text-decoration-thickness:2px}
+.said{margin-top:var(--s2);font-size:1.875rem;font-weight:var(--light);line-height:1.6;text-wrap:balance}
 .fixes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s4);width:100%;margin-top:var(--s4)}.fixes.one{grid-template-columns:minmax(0,440px);justify-content:center}
 .fixes li{padding:16px 22px;border-radius:var(--r-panel);background:var(--panel)}
-.fixes p:first-child{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;font-weight:var(--medium)}.fixes p:first-child span{font-weight:var(--light);color:var(--muted)}
+.fixes p:first-child{display:flex;align-items:center;justify-content:center;gap:4px 10px;flex-wrap:wrap}.fixes .ic{width:18px;height:18px;color:var(--muted)}
 .fixes .own{text-align:center;margin-top:4px}
+/* Where there is room, the reasons stand beside the sentence: the way from it to the grade stays short, and the photo gets the height. The page asks its own width and not the window's, which it may share with a panel. The last row takes what the reasons are taller. */
+.rv:not(.tk) main{container:review/inline-size}
+@media (min-width:761px){.rv:has(.col>.fixes){padding-bottom:var(--s3)}}
+@container review (min-width:1000px){
+ .col:has(>.fixes){display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:repeat(9,auto) 1fr;column-gap:var(--s7);place-items:start center;max-width:var(--page)}
+ .col:has(>.fixes)>*{grid-column:1}
+ .rv .col>.fixes{grid-column:2;grid-row:1/-1;grid-template-columns:minmax(0,1fr);align-content:start;gap:var(--s3);margin-top:var(--s4)}
+ .col>.fixes li{padding:12px 18px}.col>.fixes p:first-child{justify-content:flex-start;text-align:left}.col>.fixes .own{text-align:start}
+ .col:has(>.fixes)>:is(.verdict,.better,.once,.grade){margin-top:var(--s4)}.col:has(>.fixes) .better p{font-size:var(--text-lg)}
+ .col:has(>.fixes) .grade{width:100%}.col:has(>.fixes) .grade .btn{flex:0 1 196px;width:auto;min-width:0;padding:0 8px}
+ .rv main:has(.col>.fixes,.gave) .scene.small{--h:clamp(130px,calc(100vh - 540px),468px)}
+}
 .fresh{margin:var(--s4) 0 calc(-1*var(--s3));color:var(--green);font-size:var(--text-sm);font-weight:var(--medium);text-align:center}
 .gave{display:flex;align-items:center;justify-content:center;gap:var(--s3);margin-top:var(--s6);font-size:var(--text-xl);line-height:1.4}
 .once{display:flex;align-items:center;justify-content:center;gap:var(--s4);min-height:44px;margin-top:var(--s5);flex-wrap:wrap}.once p:empty{display:none}.once b{display:inline-flex;gap:6px;font-weight:var(--medium);color:var(--green)}
@@ -60,5 +72,5 @@ p.write{border-color:var(--line)}
 .fin .scene{max-width:var(--page);--h:clamp(160px,calc(100vh - 600px),300px)}.fin .scene>img{object-position:50% 14%}.fin .cap{direction:ltr;margin-top:-44px}
 .stats{display:flex;justify-content:center;gap:var(--s7);margin-top:var(--s5)}.stats div{display:flex;flex-direction:column}.stats dt{order:2;font-size:var(--text-sm);color:var(--muted)}.stats dd{white-space:nowrap;font-size:var(--text-xl);font-weight:var(--medium)}
 .again{width:100%;max-width:var(--column);margin-top:var(--s6);text-align:left}.again h2{margin-bottom:var(--s3)}
-.again li{display:grid;grid-template-columns:150px 1fr 44px;gap:var(--s4);align-items:center;min-height:56px;padding:10px 0}.again p b{display:inline-flex;gap:12px;align-items:center;font-weight:400}.again .own{display:block;text-align:left}.again li>p:has(.ic){display:flex;gap:2px 12px;align-items:center;flex-wrap:wrap}.again li>p:has(.ic) span{color:var(--muted);font-weight:300}
+.again li{display:grid;grid-template-columns:150px 1fr 44px;gap:var(--s4);align-items:center;min-height:56px;padding:10px 0}.again p b{display:inline-flex;gap:12px;align-items:center;font-weight:400}.again .own{display:block;text-align:left}.again li>p:has(.ic){display:flex;gap:2px 12px;align-items:center;flex-wrap:wrap}.again li>p .ic{color:var(--muted)}
 @media (max-width:760px){.fin{padding:var(--s4) var(--s4) 0}.fin .cap{margin-top:-28px}.stats{gap:var(--s4)}.again li{grid-template-columns:1fr 44px;gap:2px var(--s3)}.again li>p{grid-row:2}.again li>.btn{grid-row:1/3;grid-column:2}.fin .acts{width:auto}.fin .acts:has(>:nth-child(3)){flex-wrap:wrap}.fin .acts>.ghost:first-child:nth-last-child(3){order:1;flex:1 0 100%}}

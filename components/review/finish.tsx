@@ -18,6 +18,7 @@ import { isDone, leftToday } from '../goals/words';
 import { Icon } from '../icon';
 import { Scene } from '../scene';
 import { Sentence } from '../sentence';
+import { Change } from '../repair';
 import { Hear, Key, Own } from '../common';
 import { heldText, MoreToday } from '../more-today';
 import { GO_ON, NextUp } from '../next-up';
@@ -77,7 +78,7 @@ export function Finish({ done, total, minutes, photo, onContinue }: { done: Done
           <h2>Say these once more</h2>
           <ul className="rows">
             {fixes.map(({ id, term, learning, fix }) => fix && (
-              <li key={id}><Link href={`/words/${id}`} lang={learning}>{frameText(term)}</Link><p lang={learning} dir="ltr"><span>{fix.from}</span><b><Icon name="right" /><span className="sr">becomes</span>{fix.to}</b></p><Hear text={fix.to} learning={learning} /></li>
+              <li key={id}><Link href={`/words/${id}`} lang={learning}>{frameText(term)}</Link><p lang={learning} dir="ltr"><Change from={fix.from} to={fix.to} /></p><Hear text={fix.to} learning={learning} /></li>
             ))}
           </ul>
         </section>

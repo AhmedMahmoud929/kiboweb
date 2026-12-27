@@ -12,6 +12,7 @@ import { frameText } from '@/lib/core/frame';
 import { Hear, Key, Mixed, Own } from '../common';
 import { Icon } from '../icon';
 import { SayAgain } from '../review/say-again';
+import { Repair } from '../repair';
 import { Sentence } from '../sentence';
 import { useShell } from '../shell';
 import { bySentence, Goals, lessonsOf, mineOf, Missing, Top } from './parts';
@@ -19,7 +20,7 @@ import { clockOf, KIND } from './words';
 
 /** The learner's sentence with its repair laid over it. */
 export const Repaired = ({ said, better }: Pick<TalkFix, 'said' | 'better'>) => (
-  <>{diffWords(said, better).map((p, i) => <span key={i}>{i > 0 && ' '}{p.k === 'cut' ? <del>{p.t}</del> : p.k === 'added' ? <ins className="mark in">{p.t}</ins> : p.t}</span>)}</>
+  <Repair parts={diffWords(said, better)} />
 );
 
 /** After a press by mistake, or one that came late, nothing starts by itself. */
@@ -167,7 +168,7 @@ export function Feedback({ talk, round, onAgain, onDone, onCheck, onDropped }: {
 /** The better sentence with the repaired part marked. */
 function Better({ better, to }: Pick<TalkFix, 'better' | 'to'>) {
   const at = better.toLowerCase().indexOf(to.toLowerCase());
-  return at < 0 ? better : <>{better.slice(0, at)}<span className="mark in">{better.slice(at, at + to.length)}</span>{better.slice(at + to.length)}</>;
+  return at < 0 ? better : <>{better.slice(0, at)}<span className="right">{better.slice(at, at + to.length)}</span>{better.slice(at + to.length)}</>;
 }
 
 function Version({ title, text, learning, hear = false }: { title: string; text: string; learning: TalkRow['learning']; hear?: boolean }) {
