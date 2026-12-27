@@ -189,6 +189,33 @@ test('cards made before there were other languages stay as they are', () => {
   store.close();
 });
 
+test('data from the branch that added the shows first gets the columns it misses', () => {
+  const columns = (file: string, table: string) => { const db = new DatabaseSync(file); const names = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => String(c.name)); db.close(); return names; };
+  const fresh = join(mkdtempSync(join(tmpdir(), 'kiboweb-')), 'kiboweb.db');
+  openStore(fresh).close();
+  for (const [version, sql] of [
+    // There version 15 was the series of an episode, and tapped words had no type yet.
+    [15, 'ALTER TABLE lookups DROP COLUMN pos; ALTER TABLE lookups DROP COLUMN cefr; ALTER TABLE lookups DROP COLUMN topic'],
+    // Here it was the other way round.
+    [15, 'ALTER TABLE episodes DROP COLUMN series'],
+    [16, ''],
+  ] as const) {
+    const file = join(mkdtempSync(join(tmpdir(), 'kiboweb-')), 'kiboweb.db');
+    const first = openStore(file);
+    first.enqueue([{ text: 'postpone' }]);
+    first.close();
+    const old = new DatabaseSync(file);
+    old.exec(`${sql}; PRAGMA user_version = ${version}`);
+    old.close();
+    const store = openStore(file);
+    assert.deepEqual(store.batch().map((c) => c.input), ['postpone']);
+    store.putLookup('ar', 'put', 'Put it off.', 'put off', 'to delay', { pos: 'verb' });
+    assert.equal(store.getLookup('ar', 'put', 'Put it off.')?.pos, 'verb');
+    store.close();
+    for (const table of ['lookups', 'episodes']) assert.deepEqual(new Set(columns(file, table)), new Set(columns(fresh, table)));
+  }
+});
+
 test('every card gets a picture: a photo, or a drawing when none fits', async () => {
   const { store, learn } = world();
   const image = { url: '/api/photos/a.jpg', alt: '', credit: '', page: '' };

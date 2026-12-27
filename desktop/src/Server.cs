@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Management;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
@@ -25,6 +26,8 @@ sealed class Server : IDisposable
 
     Native.Family? family;
     StreamWriter? log;
+    /** The server refuses to open words saved by a newer version. Its words are in lib/store.ts. */
+    volatile bool behind;
 
     static async Task<bool> Answers()
     {
@@ -35,15 +38,11 @@ sealed class Server : IDisposable
     /** `building` is called when the code changed and has to be built first. */
     public async Task Start(Action building)
     {
-        // Already running, from a terminal for example: that one is used.
-        if (Native.ListenerOn(Port) != 0)
-        {
-            if (await Answers()) return;
-            throw new Trouble($"Another program is using port {Port}. Close it, then try again.");
-        }
+        if (await IsRunning()) return;
         if (!File.Exists(Path.Combine(Program.Folder, "package.json"))) throw new Trouble("KiboWeb’s files are not here. Keep this program in KiboWeb’s folder, in desktop\\app.");
         if (!Directory.Exists(Path.Combine(Program.Folder, "node_modules", "next"))) throw new Trouble("One step is left: run “npm install” in KiboWeb’s folder, then try again.");
 
+        behind = false;
         family = new Native.Family();
         log = new StreamWriter(new FileStream(Log, FileMode.Create, FileAccess.Write, FileShare.ReadWrite)) { AutoFlush = true };
         var ready = await Task.Run(Fingerprint) == Kept();
@@ -62,8 +61,47 @@ sealed class Server : IDisposable
         {
             if (server.HasExited) throw new Trouble("KiboWeb’s server stopped while it was starting. The log says why.");
             if (await Answers()) return;
+            if (behind) throw new Trouble($"Your words are safe, but a newer KiboWeb saved them. Update the copy in {Program.Folder.TrimEnd('\\')} (git pull), then try again.");
         }
         throw new Trouble("KiboWeb’s server is taking too long to start. The log may say why.");
+    }
+
+    /** Whether KiboWeb already runs, from a terminal for example: that one is used. One that hangs is ended, so that a new one can start. */
+    static async Task<bool> IsRunning()
+    {
+        // It may be on its way up or down.
+        for (var since = Stopwatch.StartNew(); ; await Task.Delay(500))
+        {
+            if (Native.ListenerOn(Port) == 0) return false;
+            if (await Answers()) return true;
+            if (since.Elapsed > TimeSpan.FromSeconds(6)) break;
+        }
+        var owner = Native.ListenerOn(Port);
+        if (owner == 0) return false;
+        var (name, command) = await Task.Run(() => About(owner));
+        if (!IsOurs(name, command)) throw new Trouble($"{(name == "" ? "Another program" : name)} is using port {Port}, which KiboWeb needs. Close it, then try again.");
+        await Task.Run(() => End(owner));
+        for (var since = Stopwatch.StartNew(); since.Elapsed < TimeSpan.FromSeconds(5); await Task.Delay(200)) if (Native.ListenerOn(Port) == 0) return false;
+        throw new Trouble($"KiboWeb is already running but does not answer, and it could not be stopped. End “{name}” (number {owner}) in the Task Manager, then try again.");
+    }
+
+    /** Next.js on our port, or from our folder: no other site is meant to be there. */
+    static bool IsOurs(string name, string command) =>
+        name.Equals("node.exe", StringComparison.OrdinalIgnoreCase) && command.IndexOf("next", StringComparison.OrdinalIgnoreCase) >= 0
+        && (command.Contains($"-p {Port}") || command.Replace('/', '\\').IndexOf(Program.Folder.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase) >= 0);
+
+    static (string Name, string Command) About(int process)
+    {
+        using var search = new ManagementObjectSearcher($"SELECT Name, CommandLine FROM Win32_Process WHERE ProcessId = {process}");
+        using var found = search.Get();
+        foreach (ManagementObject one in found) using (one) return (one["Name"] as string ?? "", one["CommandLine"] as string ?? "");
+        return ("", "");
+    }
+
+    static void End(int process)
+    {
+        using var kill = Process.Start(new ProcessStartInfo("taskkill.exe", $"/PID {process} /T /F") { UseShellExecute = false, CreateNoWindow = true });
+        kill?.WaitForExit(5000);
     }
 
     static string Kept() => File.Exists(Built) ? File.ReadAllText(Built) : "";
@@ -92,7 +130,11 @@ sealed class Server : IDisposable
                 RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8,
             },
         };
-        DataReceivedEventHandler write = (_, line) => { if (line.Data != null && log is { } to) lock (to) try { to.WriteLine(line.Data); } catch (ObjectDisposedException) { /* Stopped. */ } };
+        DataReceivedEventHandler write = (_, line) =>
+        {
+            if (line.Data?.Contains("written by a newer KiboWeb") == true) behind = true;
+            if (line.Data != null && log is { } to) lock (to) try { to.WriteLine(line.Data); } catch (ObjectDisposedException) { /* Stopped. */ }
+        };
         process.OutputDataReceived += write;
         process.ErrorDataReceived += write;
         try { process.Start(); }
@@ -107,10 +149,7 @@ sealed class Server : IDisposable
     public async Task Stop()
     {
         if (family == null && await Answers() && Native.ListenerOn(Port) is var other and not 0)
-        {
-            using var kill = Process.Start(new ProcessStartInfo("taskkill.exe", $"/PID {other} /T /F") { UseShellExecute = false, CreateNoWindow = true });
-            kill?.WaitForExit(5000);
-        }
+            await Task.Run(() => End(other));
         Dispose();
     }
 

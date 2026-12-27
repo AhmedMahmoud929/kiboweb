@@ -22,8 +22,11 @@ import { structureStore } from './structure-store';
 import { talkStore } from './talk-store';
 import { PROVIDER_INFO, type KeyName } from './providers';
 
+/** Columns to add to each table where they are not there yet. */
+type Missing = Record<string, Record<string, string>>;
+
 /** One entry per version of the tables. Never change an entry that was released; add another. */
-const MIGRATIONS = [`
+const MIGRATIONS: (string | Missing)[] = [`
   CREATE TABLE cards (
     id TEXT PRIMARY KEY, input TEXT NOT NULL, context TEXT,
     status TEXT NOT NULL, error TEXT, detail TEXT, corrected TEXT,
@@ -156,7 +159,10 @@ const MIGRATIONS = [`
   ALTER TABLE lookups ADD COLUMN topic TEXT;
 `,
 // 16: YouTube videos of TV shows and cartoons, tagged by the show they come from.
-'ALTER TABLE episodes ADD COLUMN series TEXT'];
+// Before the two were put in order this one was 15 for a while, and such data has no columns of the other 15: 17 adds them.
+{ episodes: { series: 'TEXT' } },
+{ lookups: { pos: 'TEXT', cefr: 'TEXT', topic: 'TEXT' } },
+];
 
 const claudeCode = PROVIDER_INFO['claude-code'].defaults;
 export const DEFAULTS: Settings = {
@@ -219,7 +225,11 @@ export function openStore(file: string, now: () => number = Date.now) {
     db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
     const version = Number(one('PRAGMA user_version')?.user_version ?? 0);
     if (version > MIGRATIONS.length) throw new Error('The data was written by a newer KiboWeb. Update this copy first.');
-    MIGRATIONS.slice(version).forEach((sql, i) => together(() => db.exec(`${sql}; PRAGMA user_version = ${version + i + 1};`)));
+    const add = (missing: Missing) => Object.entries(missing).flatMap(([table, columns]) => {
+      const there = new Set(all(`PRAGMA table_info(${table})`).map((c) => c.name));
+      return Object.entries(columns).filter(([name]) => !there.has(name)).map(([name, type]) => `ALTER TABLE ${table} ADD COLUMN ${name} ${type}`);
+    }).join('; ');
+    MIGRATIONS.slice(version).forEach((step, i) => together(() => db.exec(`${typeof step === 'string' ? step : add(step)}; PRAGMA user_version = ${version + i + 1};`)));
   } catch (error) {
     // Windows deletes no file that is still open.
     db.close();
