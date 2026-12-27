@@ -7,6 +7,7 @@ import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/compon
 import { api } from '@/lib/client/api';
 import type { CardData, Situation, WordFacts } from '@/lib/contract';
 import { isFrame } from '@/lib/core/frame';
+import { headword } from '@/lib/core/term';
 import { explainsItself, NATIVE_INFO, tongueOf, type Learning, type Native, type Tongues } from '@/lib/languages';
 import { Icon } from './icon';
 import { useShell } from './shell';
@@ -188,7 +189,7 @@ function WordBody({ word, sentence }: { word: string; sentence: string }) {
     setFound(ok ? { ...data, state: 'waiting' } : 'failed');
     refreshBatch();
   };
-  const shown = data?.term ?? word;
+  const shown = data ? headword(data.term, data.facts?.type ?? data.pos, learning) : word;
   return (
     <>
       <div className="flex items-center justify-between">

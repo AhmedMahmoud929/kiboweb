@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseWords } from '../lib/core/answers';
+import { headword } from '../lib/core/term';
 import { firstLetters, hintSteps, sentenceStart } from '../lib/core/hints';
 import { markTerm, splitTask } from '../lib/core/mark';
 import { suggestRating } from '../lib/core/suggest';
@@ -27,6 +28,14 @@ test('hints show half of the letters and never the word', () => {
   assert.equal(sentenceStart('*Postpone* it until next week.'), '… it until next week …');
   assert.deepEqual(hintSteps(false, ''), ['meaning', 'words']);
   assert.deepEqual(hintSteps(true, 'We …'), ['meaning', 'words', 'letters', 'start']);
+});
+
+test('a verb is shown with to, and a term that already has it is not doubled', () => {
+  assert.equal(headword('overturn', 'verb', 'en'), 'to overturn');
+  assert.equal(headword('to overturn', 'verb', 'en'), 'to overturn');
+  assert.equal(headword('run out of', 'phrasal verb', 'en'), 'to run out of');
+  assert.equal(headword('refund', 'noun', 'en'), 'refund');
+  assert.equal(headword('postpone', 'verb', 'de'), 'postpone');
 });
 
 test('reads pasted lists', () => {
