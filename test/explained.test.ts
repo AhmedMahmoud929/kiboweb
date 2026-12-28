@@ -7,7 +7,7 @@ import { lookUp } from '../lib/core/lookup';
 import { newSituations } from '../lib/core/situations';
 import { dictionaryForm } from '../lib/core/term';
 import { cardProblems } from '../lib/core/validate';
-import { usesTerm } from '../lib/core/words';
+import { findTerms, usesTerm } from '../lib/core/words';
 import { tongueOf } from '../lib/languages';
 import { openStore } from '../lib/store';
 import { card, fake, plan, written } from './helpers';
@@ -140,4 +140,30 @@ test('a phrase keeps its own words', () => {
   assert.equal(dictionaryForm('to make up your mind', 'en'), 'make up your mind');
   assert.ok(usesTerm("She's finally over her cold", 'be over a cold', 'en'));
   assert.ok(usesTerm("I am over it now", "I'm over it", 'en'));
+});
+
+test('added words and phrases are found in a text in the form they have there', () => {
+  const found = (text: string, ...terms: string[]) => findTerms(text, terms, 'en').map(([from, to]) => text.slice(from, to));
+  assert.deepEqual(found('He picked up a tin spoon, not tiny tins.', 'tin'), ['tin', 'tins']);
+  assert.deepEqual(found("I'm over my cold, but it is cold.", 'be over a cold'), ['over my cold']);
+  assert.deepEqual(found('She made up her mind and put it off.', 'make up your mind', 'put off'), ['made up her mind', 'put it off']);
+  assert.deepEqual(found("It is over. I'm over it.", "I'm over it"), ["I'm over it"]);
+  assert.deepEqual(found('We went out for a walk.', 'go out', 'walk', 'out for a walk'), ['went out', 'walk']);
+  const text = 'Der Termin ist morgen.';
+  assert.deepEqual(findTerms(text, ['Termin'], 'de').map(([from, to]) => text.slice(from, to)), ['Termin']);
+});
+
+test('a word is new from the moment it is added until its first review', () => {
+  let time = NOON;
+  const store = openStore(':memory:', () => time);
+  store.enqueue([{ text: 'postpone' }]);
+  assert.deepEqual(store.fresh(), ['postpone']);
+  const { id } = store.takeQueued()!;
+  store.setMade(id, card);
+  assert.deepEqual(store.fresh(), [card.term]);
+  store.accept([id]);
+  assert.deepEqual(store.fresh(), [card.term]);
+  time += 1000;
+  store.review({ cardId: id, rating: 'good', answer: 'a', result: null });
+  assert.deepEqual(store.fresh(), []);
 });

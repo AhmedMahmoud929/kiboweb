@@ -85,6 +85,39 @@ export function keyWord(term: string, learning: Learning): string {
   return parts.find((p) => !FUNCTION_WORDS.has(p)) ?? parts.find((p) => !PERSON_WORDS.has(p)) ?? parts[0] ?? '';
 }
 
+/** Every irregular form that begins with another letter than its word. "be" is a person word and never looked for. */
+const mayBeFormOf = (form: string, base: string, learning: Learning) => (learning !== 'en' || form[0] === base[0] || base === 'go') && isFormOf(form, base, learning);
+const WORDS = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu;
+
+/** Where these words and phrases stand in a text, in any form and in order, without overlaps. "be over a cold" is found in "I'm over my cold": the words that change with the person may be others or missing. */
+export function findTerms(text: string, terms: readonly string[], learning: Learning): [number, number][] {
+  if (!terms.length) return [];
+  const words = [...text.matchAll(WORDS)].map((m) => ({ at: m.index, end: m.index + m[0].length, word: m[0].toLowerCase().replaceAll('’', "'") }));
+  const places: [number, number][] = [];
+  for (const term of terms) {
+    const all = tokens(term);
+    const own = learning === 'en' ? all.filter((w) => !PERSON_WORDS.has(w)) : all;
+    // "I'm over it" is only small words: "over" alone would be everywhere, so all of it has to be there.
+    const loose = learning === 'en' && own.some((w) => !FUNCTION_WORDS.has(w));
+    const wanted = loose ? own : all;
+    const [first, ...rest] = wanted;
+    if (!first) continue;
+    words.forEach((start, i) => {
+      if (!mayBeFormOf(start.word, first, learning)) return;
+      let at = i;
+      for (const part of rest) {
+        at++;
+        while (loose && words[at] && PERSON_WORDS.has(words[at]!.word)) at++;
+        if (!words[at] || !mayBeFormOf(words[at]!.word, part, learning)) return;
+      }
+      places.push([start.at, words[at]!.end]);
+    });
+  }
+  places.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  let free = 0;
+  return places.filter(([from, to]) => from >= free && ((free = to), true));
+}
+
 export function usesTerm(text: string, term: string, learning: Learning): boolean {
   const key = keyWord(term, learning);
   return tokens(text).some((t) => isFormOf(t, key, learning));

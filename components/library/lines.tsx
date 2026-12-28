@@ -5,6 +5,7 @@ import { marked } from '@/lib/core/episodes';
 import type { Portion } from '@/lib/core/shows';
 import type { Learning } from '@/lib/languages';
 import { asksMeaning, Sentence } from '../sentence';
+import { useKnownTerms } from '../shell';
 import { clockTime } from './words';
 
 type Line = Video['cues'][number];
@@ -22,7 +23,8 @@ const Said = memo(function Said({ line, on, terms, learning, part, onPlay }: { l
 });
 
 /** What is said, a sentence a line. The one being said is followed, unless the learner is reading somewhere else. */
-export function Lines({ lines, terms, learning, parts = [], now, onPlay, onWord }: { lines: Line[]; learning: Learning; parts?: Portion[]; terms: string[]; now: number; onPlay: ((at: number) => void) | null; /** A word was tapped. */ onWord?: () => void }) {
+export function Lines({ lines, terms: mine, learning, parts = [], now, onPlay, onWord }: { lines: Line[]; learning: Learning; parts?: Portion[]; terms: string[]; now: number; onPlay: ((at: number) => void) | null; /** A word was tapped. */ onWord?: () => void }) {
+  const terms = useKnownTerms(mine);
   const box = useRef<HTMLOListElement>(null);
   const moved = useRef(0);
   useEffect(() => {

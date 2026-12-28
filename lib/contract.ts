@@ -425,6 +425,8 @@ export interface Batch {
   stopped: { reason: Reason; provider: ProviderId } | null;
   secondsLeft: number | null;
   photos: PhotoSearch;
+  /** Words added and not reviewed yet: they are purple in every text. */
+  fresh: string[];
 }
 /** The search for the photos of finished cards that have none. It starts by itself. */
 export interface PhotoSearch {

@@ -24,6 +24,8 @@ html[data-theme=dark] { color-scheme: dark; }
   /* Color: the highlighter. Only for the card's word. */
   --marker: light-dark(#FFDF6B, #F3CF57);
   --on-marker: #10211B;
+  /* Color: words added and not reviewed yet, in every text. */
+  --added: light-dark(#DDCBFF, #4B3580); --on-added: light-dark(#3A1C70, #EADFFF); --added-touch: light-dark(#CBB2FA, #604799);
   /* Color: the caption box over a photo. Dark in both. */
   --caption: light-dark(#10211B, #22332B);
   --on-caption: #FFFFFF;

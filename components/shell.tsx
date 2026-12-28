@@ -18,6 +18,8 @@ interface Shell {
   setBatch: (batch: Batch) => void;
   /** Asks again after words were added somewhere. */
   refreshBatch: () => void;
+  /** Words added and not reviewed yet. The same list until one comes or goes. */
+  fresh: readonly string[];
   toast: (text: string, ...actions: ToastAction[]) => void;
   /** The language being learned now, and the one that explains. */
   learning: Learning;
@@ -39,6 +41,12 @@ export function useShell(): Shell {
   return shell;
 }
 
+/** Of these words, the ones to highlight in yellow: a word that was just added is purple until its first review. */
+export function useKnownTerms(terms: string[]): string[] {
+  const { fresh } = useShell();
+  return useMemo(() => terms.filter((term) => !fresh.includes(term)), [terms, fresh]);
+}
+
 const TOAST_MS = 6000;
 const POLL_MS = 1500;
 
@@ -56,10 +64,18 @@ export function Shell({ initial, theme: first, voice, sounds, learning, native, 
   }, []);
 
   useEffect(startClock, []);
-  // The minutes shown on the next page should include this one.
-  useEffect(() => void flush(), [path]);
 
   const refreshBatch = useCallback(() => void api<Batch>('GET', 'batch').then(setBatch, () => {}), []);
+  // The minutes shown on the next page should include this one.
+  useEffect(() => void flush(), [path]);
+  // A review makes new words old ones, and a word can have been deleted.
+  const seen = useRef(path);
+  useEffect(() => {
+    if (seen.current !== path) refreshBatch();
+    seen.current = path;
+  }, [path, refreshBatch]);
+  const freshKey = batch.fresh.join('\n');
+  const fresh = useMemo(() => (freshKey ? freshKey.split('\n') : []), [freshKey]);
   const working = isWorking(batch);
   useEffect(() => {
     if (!working) return;
@@ -69,7 +85,7 @@ export function Shell({ initial, theme: first, voice, sounds, learning, native, 
 
   const showToast = useCallback((text: string, ...actions: ToastAction[]) => setToast({ id: Date.now(), text, actions }), []);
   const say = useCallback((text: string, language = learning) => speak(text, voice, language), [voice, learning]);
-  const value = useMemo(() => ({ batch, setBatch, refreshBatch, toast: showToast, say, learning, native, home, voice, sounds, theme, setTheme }), [batch, refreshBatch, showToast, say, learning, native, home, voice, sounds, theme, setTheme]);
+  const value = useMemo(() => ({ batch, setBatch, refreshBatch, fresh, toast: showToast, say, learning, native, home, voice, sounds, theme, setTheme }), [batch, refreshBatch, fresh, showToast, say, learning, native, home, voice, sounds, theme, setTheme]);
 
   return (
     <Context value={value}>

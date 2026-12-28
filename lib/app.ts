@@ -118,7 +118,7 @@ function create() {
       const { write, photo } = store.settings().jobs;
       const batch = maker.batch(write.provider);
       const cards = batch.cards.map((c) => (finder.isLooking(c.id) ? { ...c, stage: 'photo' as const } : c));
-      return { ...batch, cards, photos: finder.state(photo.provider) };
+      return { ...batch, cards, photos: finder.state(photo.provider), fresh: store.fresh() };
     },
     /** Gets the AI ready to explain a word, when it is one that takes long to start. Asks nothing. */
     readyForWords() {

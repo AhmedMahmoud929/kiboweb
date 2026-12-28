@@ -1,13 +1,14 @@
 'use client';
 import Link from 'next/link';
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { api, apiInPieces, readyForWords } from '@/lib/client/api';
 import { MAX_TERM, type CardData, type Phrase, type Situation, type WordFacts, type Worth } from '@/lib/contract';
 import { isFrame } from '@/lib/core/frame';
-import { headword } from '@/lib/core/term';
+import { headword, normaliseInput } from '@/lib/core/term';
+import { findTerms } from '@/lib/core/words';
 import { explainsItself, NATIVE_INFO, tongueOf, type Learning, type Native, type Tongues } from '@/lib/languages';
 import { Icon } from './icon';
 import { useShell } from './shell';
@@ -35,10 +36,34 @@ function spanOf(words: Element[]): Range {
 /** Whether a click in a sentence asked for a meaning: on a word, on the translation, or at the end of selecting several words. */
 export const asksMeaning = (target: EventTarget): boolean => !!((target as Element).closest('.tap, .translate') ?? (target as Element).closest('.sentence')?.querySelector('.picked'));
 
-/** What was asked about: the words from `from` to `to`, and the first and last of them on the page. */
-interface Asked { word: string; from: number; to: number; elements: HTMLElement[] }
+/** What was asked about: the words from `from` to `to`. Their elements are looked up when needed, because a word that turns purple gets a new one. */
+interface Asked { word: string; from: number; to: number }
 
-/** Text in the learned language whose words can be tapped for their meaning, or several selected to get them as one, with a button that translates all of it. `*word*` is highlighted. The words are one Tab stop. `bare` leaves the button out: for single words. `explains`: it is an explanation in the learned language, so the button gives the learner's own; `known` is that text when a card has it, and `whole` what to translate when this is only its end. */
+type Run = { text: string; kind: 'plain' | 'mark' | 'new' };
+/** The text in runs that look the same: the marked word, the learner's new words, and the rest. The last is always plain. */
+function runsOf(text: string, fresh: readonly string[], learning: Learning): Run[] {
+  const places = findTerms(text.replaceAll('*', ''), fresh, learning);
+  const runs: Run[] = [];
+  let at = 0;
+  text.split('*').forEach((part, i) => {
+    const end = at + part.length;
+    if (i % 2) runs.push({ text: part, kind: 'mark' });
+    else {
+      let from = at;
+      for (const [start, stop] of places) {
+        const [a, b] = [Math.max(start, from), Math.min(stop, end)];
+        if (a >= b) continue;
+        runs.push({ text: part.slice(from - at, a - at), kind: 'plain' }, { text: part.slice(a - at, b - at), kind: 'new' });
+        from = b;
+      }
+      runs.push({ text: part.slice(from - at), kind: 'plain' });
+    }
+    at = end;
+  });
+  return runs;
+}
+
+/** Text in the learned language whose words can be tapped for their meaning, or several selected to get them as one, with a button that translates all of it. `*word*` is highlighted, and words the learner has just added are purple. The words are one Tab stop. `bare` leaves the button out: for single words. `explains`: it is an explanation in the learned language, so the button gives the learner's own; `known` is that text when a card has it, and `whole` what to translate when this is only its end. */
 export function Sentence({ text, learning: given, bare, explains, known, whole }: { text: string; learning?: Learning; bare?: boolean; explains?: boolean; known?: string | undefined; whole?: string }) {
   const shell = useShell();
   const learning = given ?? shell.learning;
@@ -56,7 +81,7 @@ export function Sentence({ text, learning: given, bare, explains, known, whole }
     const [first, last] = [elements[0], elements.at(-1)];
     if (!first || !last) return;
     setCurrent(Number(first.dataset.at));
-    setOpen({ word: spanOf(elements).toString().replace(/\s+/g, ' '), from: Number(first.dataset.at), to: Number(last.dataset.at), elements });
+    setOpen({ word: spanOf(elements).toString().replace(/\s+/g, ' '), from: Number(first.dataset.at), to: Number(last.dataset.at) });
     setHeld(null);
   };
   /** The mouse can let go outside the sentence, so the page is listened to. */
@@ -113,7 +138,7 @@ export function Sentence({ text, learning: given, bare, explains, known, whole }
         onKeyDown={(event) => { if (event.key !== 'Enter' && event.key !== ' ') return; event.preventDefault(); ask(event.currentTarget); }}>{t}</span>
     );
   });
-  const parts = text.split('*');
+  const runs = useMemo(() => runsOf(text, learning === shell.learning ? shell.fresh : [], learning), [text, learning, shell.learning, shell.fresh]);
   const translated = !bare;
   /** The last word keeps its full stop and the button on its own line. */
   const ending = (part: string) => {
@@ -123,8 +148,8 @@ export function Sentence({ text, learning: given, bare, explains, known, whole }
   };
   return (
     <span lang={learning} dir="ltr" className="sentence" ref={root} onKeyDown={move} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setHeld(null); }} onPointerDown={(event) => event.pointerType === 'mouse' && event.button === 0 && select()} onPointerEnter={readyForWords}>
-      {parts.map((part, i) => (i % 2 ? <span key={i} className="mark in">{words(part)}</span> : <Fragment key={i}>{translated && i === parts.length - 1 ? ending(part) : words(part)}</Fragment>))}
-      {open && <WordPopover word={open.word} sentence={plain} elements={open.elements} onClose={() => setOpen(null)} />}
+      {runs.map((run, i) => (run.kind !== 'plain' ? <span key={i} className={run.kind === 'mark' ? 'mark in' : 'just-added'}>{words(run.text)}</span> : <Fragment key={i}>{translated && i === runs.length - 1 ? ending(run.text) : words(run.text)}</Fragment>))}
+      {open && <WordPopover word={open.word} sentence={plain} find={() => allWords().slice(open.from, open.to + 1)} onClose={() => setOpen(null)} />}
     </span>
   );
 }
@@ -219,10 +244,12 @@ function WordTags({ term, pos, cefr, topic, facts }: { term: string; pos?: strin
   );
 }
 
-function WordPopover({ word, sentence, elements, onClose }: { word: string; sentence: string; elements: HTMLElement[]; onClose: () => void }) {
+function WordPopover({ word, sentence, find, onClose }: { word: string; sentence: string; find: () => HTMLElement[]; onClose: () => void }) {
   const phone = useMedia('(max-width: 760px)');
-  const anchor = useRef({ getBoundingClientRect: () => spanOf(elements).getBoundingClientRect() });
-  const focusBack = (event: Event) => { event.preventDefault(); elements[0]?.focus(); };
+  const latest = useRef(find);
+  useEffect(() => { latest.current = find; });
+  const anchor = useRef({ getBoundingClientRect: () => spanOf(latest.current()).getBoundingClientRect() });
+  const focusBack = (event: Event) => { event.preventDefault(); latest.current()[0]?.focus(); };
   const body = word.length > MAX_TERM ? <p>That is too long for one card. Select a shorter part.</p> : <WordBody word={word} sentence={sentence} />;
   if (phone)
     return (
@@ -239,9 +266,9 @@ function WordPopover({ word, sentence, elements, onClose }: { word: string; sent
 }
 
 function WordBody({ word, sentence }: { word: string; sentence: string }) {
-  const { say, refreshBatch, learning, native } = useShell();
+  const { say, refreshBatch, fresh, learning, native } = useShell();
   const itself = explainsItself({ learning, native });
-  const [found, setFound] = useState<Found | 'loading' | 'failed'>('loading');
+  const [answer, setFound] = useState<Found | 'loading' | 'failed'>('loading');
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const stop = new AbortController();
@@ -250,6 +277,9 @@ function WordBody({ word, sentence }: { word: string; sentence: string }) {
     return () => stop.abort();
   }, [word, sentence, attempt]);
 
+  const isAdded = (term: string) => fresh.some((one) => normaliseInput(one) === normaliseInput(term));
+  // A word whose card is still being made has been added too.
+  const found: typeof answer = typeof answer === 'object' && answer.state === 'new' && isAdded(answer.term) ? { ...answer, state: 'waiting' } : answer;
   const data = typeof found === 'object' ? found : null;
   const worth = data?.state === 'new' ? data.worth : null;
   const instead = worth && !worth.have ? worth.instead : null;

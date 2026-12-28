@@ -418,6 +418,8 @@ export function openStore(file: string, now: () => number = Date.now) {
     },
     /** Everything between "typed" and "learning", oldest first. */
     batch: () => all("SELECT * FROM cards WHERE status <> 'active' AND learning = ? ORDER BY created_at", learning()).map(toCard),
+    /** Words that were added and not reviewed yet, from the moment they are asked for. Structures have no word to find in a text. */
+    fresh: (): string[] => all("SELECT coalesce(term, input) AS term FROM cards WHERE learning = ? AND ((status = 'active' AND reps = 0) OR status NOT IN ('active', 'failed')) ORDER BY created_at", learning()).map((r) => String(r.term)).filter((term) => !isFrame(term)),
     takeQueued(): CardRow | null {
       const row = one("UPDATE cards SET status = 'making', error = NULL, detail = NULL WHERE id = (SELECT id FROM cards WHERE status = 'queued' ORDER BY created_at LIMIT 1) RETURNING *");
       return row ? toCard(row) : null;

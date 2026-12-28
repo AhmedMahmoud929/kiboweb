@@ -16,6 +16,7 @@ import { Key, Segmented, Trouble } from '../common';
 import { Icon } from '../icon';
 import { Bars } from '../review/listening';
 import { asksMeaning, Sentence } from '../sentence';
+import { useKnownTerms } from '../shell';
 import { SpeedSlider, useSpeedKey } from './speed';
 import { useShadow, type Stage } from './use-shadow';
 import type { VideoPlayer } from './use-player';
@@ -45,7 +46,8 @@ const readNudges = (key: string): Record<string, Nudge> => {
 };
 
 /** The video with one sentence under it, to go through slowly or to shadow. */
-export function One({ id, path, learning, lines, terms, player, ways, onWays, hidden, stars, onStar, onQuestions, onHold, onLeave, song }: { /** For a song: its lines stand around the one being sung, over one bar with these in it. */ song?: { where: ReactNode; hear: ReactNode }; learning: Learning; /** The lines to come back to. */ stars: ReadonlySet<number>; onStar: (line: number) => void; /** Without it, the last sentence is just the last. */ onQuestions?: () => void; /** Stops the video until a word is closed. */ onHold: () => void; id: string; /** The route that is told what was done. */ path: string; lines: Cue[]; terms: string[]; player: VideoPlayer; ways: Watching; onWays: (some: Partial<Watching>) => void; hidden: boolean; onLeave: () => void }) {
+export function One({ id, path, learning, lines, terms: marks, player, ways, onWays, hidden, stars, onStar, onQuestions, onHold, onLeave, song }: { /** For a song: its lines stand around the one being sung, over one bar with these in it. */ song?: { where: ReactNode; hear: ReactNode }; learning: Learning; /** The lines to come back to. */ stars: ReadonlySet<number>; onStar: (line: number) => void; /** Without it, the last sentence is just the last. */ onQuestions?: () => void; /** Stops the video until a word is closed. */ onHold: () => void; id: string; /** The route that is told what was done. */ path: string; lines: Cue[]; terms: string[]; player: VideoPlayer; ways: Watching; onWays: (some: Partial<Watching>) => void; hidden: boolean; onLeave: () => void }) {
+  const terms = useKnownTerms(marks);
   const { state, playing, time, play, pause, seek, playSpan, free } = player;
   const { size, after, pace } = ways;
   const phrases = useMemo(() => phrasesOf(lines, size), [lines, size]);

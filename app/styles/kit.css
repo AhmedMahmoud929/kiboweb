@@ -52,6 +52,8 @@ textarea.field{resize:vertical;line-height:1.8}
 /* The highlighter */
 .mark{--touch:#FFF6D2;background:var(--marker);color:var(--on-marker);border-radius:var(--r-mark);padding:2px 10px;text-decoration:none;font-weight:var(--medium);box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .mark.in{padding:1px 6px}
+/* A word the learner has just added. It takes no room, so that the line stays where it is when it turns purple. */
+.just-added{--touch:var(--added-touch);margin:0 -4px;padding:1px 4px;border-radius:var(--r-mark);background:var(--added);color:var(--on-added);box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .wrong,.right{padding:1px 7px;border-radius:var(--r-mark);box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .becomes{display:inline-flex;align-items:center;gap:8px}
 .wrong{background:var(--wrong);color:var(--on-wrong);text-decoration:line-through 1.5px color-mix(in srgb,currentColor 55%,transparent)}
