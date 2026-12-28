@@ -73,11 +73,26 @@ test('new situations for a card from before are in the learned language too', as
 });
 
 test('a tapped word is explained with other words', async () => {
-  const about = { type: 'noun' as const, cefr: 'B1' as const, topic: 'work' as const };
+  const about = { type: 'noun' as const, cefr: 'B1' as const, topic: 'work' as const, worth: { verdict: 'learn' as const, why: 'People use it at work.', instead: 'seller' } };
   const w = fake({ look_up: [{ term: 'supplier', meaning: 'a supplier of things', ...about }, { term: 'supplier', meaning: 'a company that sells you things', ...about }] });
   const looked = await lookUp(w.ai, { learning: 'en', native: 'en' }, 'B1', 'suppliers', 'We changed suppliers.');
   assert.equal(looked.meaning, 'a company that sells you things');
   assert.deepEqual([looked.type, looked.cefr, looked.topic], ['noun', 'B1', 'work']);
+  assert.equal(looked.worth.instead, null, 'a word worth learning needs no other word');
+});
+
+test('a tapped word comes with whether it is worth learning', async () => {
+  const groovy = { term: 'groovy', meaning: 'حلو أوي', type: 'adjective' as const, cefr: 'C1' as const, topic: 'culture' as const };
+  const look = async (...worth: object[]) => {
+    const w = fake({ look_up: worth.map((one) => ({ ...groovy, worth: one })) });
+    return { calls: w.calls, worth: (await lookUp(w.ai, { learning: 'en', native: 'arz' }, 'B1', 'groovy', 'What a groovy party!')).worth };
+  };
+  const why = 'كلمة من الستينات، ومحدش بيقولها بجد دلوقتي.';
+  assert.deepEqual((await look({ verdict: 'skip', why, instead: 'Cool.' })).worth, { verdict: 'skip', why, instead: 'cool' });
+  assert.equal((await look({ verdict: 'skip', why, instead: 'Groovy' })).worth.instead, null, 'the same word is no other word');
+  const twice = await look({ verdict: 'skip', why: 'Nobody says it.', instead: null }, { verdict: 'skip', why, instead: null });
+  assert.equal(twice.calls.length, 2, 'the reason has to be in the language that explains');
+  assert.equal(twice.worth.why, why);
 });
 
 test('a text says itself which language it is in', () => {

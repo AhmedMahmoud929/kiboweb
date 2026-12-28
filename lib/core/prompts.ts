@@ -204,6 +204,16 @@ Rules:${talk ? TALK_RULES : structure ? STRUCTURE_RULES : ''}
 - why, otherWord and native.note are in ${voiceOf(tongues, level)}.${NATIVE_INFO[native].script === 'Arabic' ? ` The only Latin letters allowed are ${target} words being taught; never write an Arabic word in Latin letters.` : ` Put ${target} words being taught between “ ”.`} Never blame the learner.${sameFor(learning)}${native === 'arz' || explainsItself(tongues) ? '' : `\nWrite nothing in why, otherWord and native.note that is not ${own}, apart from the words being taught.`}`;
 };
 
+/** An honest verdict: most words are fine, and the few that would sound odd have to be named. */
+const worthRule = (tongues: Tongues, level: Cefr) => {
+  const { target, own } = both(tongues);
+  return `The learner wants to sound like people do today and has no feeling yet for a word that hardly anyone says, that is old, or that is embarrassing. Judge by how adult native speakers of ${target} really speak and write now, not by the text the word stands in: an old story or a comedy is full of words nobody uses any more.
+  verdict: "learn" when people today really say or write it, also when it is formal, informal, specific or hard: "hinder" is normal in a report, and "leash" is simply the name of a thing. "understand" when the learner will meet it but would sound odd saying it: literary, very formal, of one region or one profession, slang of one group or age, rude or vulgar, or a name. "skip" when it is not worth the time: old-fashioned or dead, very rare, slang that is over, or a word that makes people cringe when someone says it seriously.
+  Most words are "learn". Never lower a word only for being informal, new or above the learner's level, and never call one cringe because of your own taste. When you are not sure, choose the kinder verdict and let why say what you are sure of.
+  why: one sentence of at most 16 words that gives the real reason: who says it, where, or since when nobody does. For "learn", say where it is used. Never only that it is common or useful. It is in ${explainsItself(tongues) ? voiceOf(tongues, level) : VOICE[tongues.native]}.${explainsItself(tongues) ? '' : ` Write nothing in it that is not ${own}, apart from words of ${target} being talked about.`}
+  instead: for "understand" and "skip", the one word or phrase in ${target} that people say today for this meaning, in its dictionary form and nothing else. Null for "learn", and when there is no such word.`;
+};
+
 export const lookupSystem = (tongues: Tongues, level: Cefr) => {
   const { learning, native } = tongues;
   const { target, own } = both(tongues);
@@ -215,7 +225,8 @@ Answer with:
 - meaning: its meaning in this sentence, ${explainsItself(tongues) ? `in 2 to 8 words of ${voiceOf(tongues, level)}. Say what it means, never with the word itself or a form of it` : `very short, in ${VOICE[native]}. One or two words; add a colon and a few plain words only when that alone could be misunderstood${sample}`}.
 - type: one of ${WORD_TYPES.join(', ')}.
 - cefr: the CEFR level at which learners of ${target} usually meet this word in this meaning, one of ${CEFR.join(', ')}. It is not the level of this learner.
-- topic: the closest one of ${WORD_TOPICS.join(', ')}. Use "ideas" for an abstract word that fits nowhere else.${sameFor(learning)}`;
+- topic: the closest one of ${WORD_TOPICS.join(', ')}. Use "ideas" for an abstract word that fits nowhere else.
+- worth: whether this word, in this meaning, deserves the learner's time. ${worthRule(tongues, level)}${sameFor(learning)}`;
 };
 
 export const translateSystem = (tongues: Tongues, level: Cefr) => {
@@ -325,6 +336,6 @@ Answer with:
 - choices: 3 questions with 3 options each, in the order of the programme. One is about its main point, one about a reason or a cause, one about a detail that matters. Nobody can answer them from general knowledge; the wrong options are tempting and about as long as the right one. ask and options are in simple ${target}. right is the number of the right option, from 0; vary it. why is one short sentence in ${own} that says what was said about it.
 - events: 4 things the programme talks about, in the order in which it does, each one short sentence in simple ${target}, clearly in one order only and without words such as "then" or "finally" that give the order away. Do not use the greeting or the goodbye.
 - talk: one question in simple ${target} that people would really discuss after watching, about their own life or opinion. It has no right answer.
-- words: 6 words or phrases from the transcript that are worth learning at level ${level} or a little above, most useful in everyday life first. If the programme teaches its own vocabulary, prefer that. None from <known>. term is the dictionary form, with no leading "to" and no article. gloss is its meaning here in simple ${target}, native is the same in ${own} in 1 to 5 words, and line is the sentence it is in, copied word for word from the transcript.
+- words: 6 words or phrases from the transcript that are worth learning at level ${level} or a little above, most useful in everyday life first. If the programme teaches its own vocabulary, prefer that. None from <known>, and none that native speakers today hardly use or find old-fashioned or embarrassing. term is the dictionary form, with no leading "to" and no article. gloss is its meaning here in simple ${target}, native is the same in ${own} in 1 to 5 words, and line is the sentence it is in, copied word for word from the transcript.
 - ${explained(tongues, own)} means ${voiceOf(tongues, level)}.${sameFor(learning)}`;
 };

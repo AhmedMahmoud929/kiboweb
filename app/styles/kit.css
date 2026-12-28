@@ -136,3 +136,7 @@ body:has(.rv,.fin) .toast{left:var(--s5);transform:none}.toast .btn{background:t
 .cap{--touch:rgb(255 255 255/.18)}.cap .translate{color:inherit}.cap .translate:hover,.cap .translate[aria-expanded=true]{color:#fff}
 .in-own{margin-top:var(--s3);padding-top:var(--s3);border-top:1px solid var(--line)}
 .translation{max-width:min(420px,calc(100vw - 24px));font-size:var(--text-md);line-height:1.7}
+/* Whether a tapped word is worth learning. The color is only in the icon and its label. */
+.worth{margin-top:var(--s3);padding:var(--s3) var(--s4);border-radius:var(--r-field);background:var(--soft);font-size:var(--text-sm)}.worth>*+*{margin-top:var(--s1)}
+.worth>b{display:flex;align-items:center;gap:6px;font-weight:var(--medium)}.worth>b .ic{width:18px;height:18px}.worth p b{font-weight:var(--medium)}
+.worth.is-learn>b{color:var(--green)}.worth.is-skip>b{color:var(--danger)}

@@ -209,8 +209,9 @@ test('data from the branch that added the shows first gets the columns it misses
     old.close();
     const store = openStore(file);
     assert.deepEqual(store.batch().map((c) => c.input), ['postpone']);
-    store.putLookup('ar', 'put', 'Put it off.', 'put off', 'to delay', { pos: 'verb' });
+    store.putLookup('ar', 'put', 'Put it off.', 'put off', 'to delay', { pos: 'verb', worth: { verdict: 'learn', why: 'ok', instead: null } });
     assert.equal(store.getLookup('ar', 'put', 'Put it off.')?.pos, 'verb');
+    assert.match(store.getLookup('ar', 'put', 'Put it off.')?.worth ?? '', /"learn"/);
     store.close();
     for (const table of ['lookups', 'episodes']) assert.deepEqual(new Set(columns(file, table)), new Set(columns(fresh, table)));
   }

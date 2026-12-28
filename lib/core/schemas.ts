@@ -1,7 +1,7 @@
 // Shapes asked from the model.
 import { z } from 'zod';
 import { OFFERED } from './photos';
-import { CardData, CEFR, CheckPoint, Heard, Lesson, MAX_POINTS, MAX_TERM, NativeWay, Situation, WORD_TOPICS, WORD_TYPES, WordFacts } from '../contract';
+import { CardData, CEFR, CheckPoint, Heard, Lesson, MAX_POINTS, MAX_TERM, NativeWay, Situation, WORD_TOPICS, WORD_TYPES, WordFacts, Worth } from '../contract';
 
 const Query = z.string().min(1).max(60);
 
@@ -51,6 +51,7 @@ export const Looked = z.object({
   /** The level at which learners usually meet this meaning, not the learner's own level. */
   cefr: z.enum(CEFR),
   topic: z.enum(WORD_TOPICS),
+  worth: Worth,
 });
 export type Looked = z.infer<typeof Looked>;
 

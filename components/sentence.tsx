@@ -5,11 +5,11 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { api } from '@/lib/client/api';
-import type { CardData, Situation, WordFacts } from '@/lib/contract';
+import type { CardData, Situation, WordFacts, Worth } from '@/lib/contract';
 import { isFrame } from '@/lib/core/frame';
 import { headword } from '@/lib/core/term';
 import { explainsItself, NATIVE_INFO, tongueOf, type Learning, type Native, type Tongues } from '@/lib/languages';
-import { Icon } from './icon';
+import { Icon, type IconName } from './icon';
 import { useShell } from './shell';
 import { Mixed, Own, useMedia } from './common';
 import { FactBadge, TypeBadge } from './words/fact-badge';
@@ -135,7 +135,7 @@ export const HelpWords = ({ situation, data }: { situation: Situation; data: Ton
   </div>
 );
 
-interface Found { term: string; meaning: string; native: Native; state: 'new' | 'saved' | 'waiting'; id: string | null; pos?: string | null; cefr?: string | null; topic?: string | null; facts?: WordFacts | null }
+interface Found { term: string; meaning: string; native: Native; state: 'new' | 'saved' | 'waiting'; id: string | null; pos?: string | null; cefr?: string | null; topic?: string | null; facts?: WordFacts | null; worth?: (Worth & { have: boolean }) | null }
 
 /** The same type, level and topic labels as on a saved word. A lookup can carry them too. */
 function WordTags({ term, pos, cefr, topic, facts }: { term: string; pos?: string | null; cefr?: string | null; topic?: string | null; facts?: WordFacts | null }) {
@@ -149,6 +149,20 @@ function WordTags({ term, pos, cefr, topic, facts }: { term: string; pos?: strin
       {level && <FactBadge by="cefr" value={level} />}
       {about && <FactBadge by="topic" value={about} />}
     </p>
+  );
+}
+
+const VERDICTS: Record<Worth['verdict'], [IconName, string]> = { learn: ['check', 'Worth learning'], understand: ['show', 'Just understand it'], skip: ['x', 'Not worth learning'] };
+
+/** Whether to learn a new word at all, why, and what people say instead. */
+function WorthIt({ worth: { verdict, why, instead, have }, native, learning }: { worth: Worth & { have: boolean }; native: Native; learning: Learning }) {
+  const [icon, label] = VERDICTS[verdict];
+  return (
+    <div className={`worth is-${verdict}`}>
+      <b><Icon name={icon} />{label}</b>
+      <Own still native={native}>{why}</Own>
+      {instead && <p>People say <b lang={learning}>{instead}</b>{have && ', which you already have'}</p>}
+    </div>
   );
 }
 
@@ -183,9 +197,14 @@ function WordBody({ word, sentence }: { word: string; sentence: string }) {
   }, [word, sentence, attempt]);
 
   const data = typeof found === 'object' ? found : null;
-  const add = async () => {
+  const worth = data?.state === 'new' ? data.worth : null;
+  const instead = worth && !worth.have ? worth.instead : null;
+  const [other, setOther] = useState(false);
+  const add = async (replaced?: string) => {
     if (!data) return;
-    const ok = await api('POST', 'words', { word: data.term, context: sentence.slice(0, 200) }).then(() => true, () => false);
+    // The other word takes the place of the tapped one, so that the sentence still tells which meaning is wanted.
+    const ok = await api('POST', 'words', replaced ? { word: replaced, context: sentence.replace(word, replaced).slice(0, 200) } : { word: data.term, context: sentence.slice(0, 200) }).then(() => true, () => false);
+    setOther(!!replaced);
     setFound(ok ? { ...data, state: 'waiting' } : 'failed');
     refreshBatch();
   };
@@ -208,9 +227,15 @@ function WordBody({ word, sentence }: { word: string; sentence: string }) {
           <WordTags term={data.term} pos={data.pos} cefr={data.cefr} topic={data.topic} facts={data.facts} />
           <Own still native={data.native} className={!isFrame(data.term) && (data.facts || data.pos || data.cefr || data.topic) ? 'text-xl mt-2' : 'text-xl'}>{data.meaning}</Own>
           {itself && <InOwn ask={(signal) => api<Meaning>('POST', 'lookup', { word, sentence, own: true }, signal)} />}
-          {data.state === 'new' && <Button type="button" className="mt-4 flex" onClick={add}><Icon name="plus" />Add to my words</Button>}
+          {worth && <WorthIt worth={worth} native={data.native} learning={learning} />}
+          {data.state === 'new' && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {instead && <Button type="button" onClick={() => add(instead)}><Icon name="plus" />Add “{instead}”</Button>}
+              <Button type="button" variant={worth && worth.verdict !== 'learn' ? 'secondary' : 'default'} onClick={() => add()}>{worth && worth.verdict !== 'learn' ? 'Add it anyway' : <><Icon name="plus" />Add to my words</>}</Button>
+            </div>
+          )}
           {data.state === 'saved' && <Link className={buttonVariants({ variant: 'secondary', className: 'mt-4' })} href={`/words/${data.id}`}>Open the word page</Link>}
-          {data.state === 'waiting' && <p className="sm muted mt-1.5" role="status">Making the card. It will wait on Today for your check.</p>}
+          {data.state === 'waiting' && <p className="sm muted mt-1.5" role="status">Making the card{other && data.worth?.instead ? ` for “${data.worth.instead}”` : ''}. It will wait on Today for your check.</p>}
         </>
       )}
     </>

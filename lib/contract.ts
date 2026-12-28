@@ -44,6 +44,16 @@ export const WordFacts = z.object({
 });
 export type WordFacts = z.infer<typeof WordFacts>;
 
+/** Whether a new word is worth a card: people say it, it is enough to understand it, or it is better left alone. */
+export const Worth = z.object({
+  verdict: z.enum(['learn', 'understand', 'skip']),
+  /** The reason, in the language that explains. */
+  why: z.string().min(1).max(200),
+  /** What people say instead, in the learned language. */
+  instead: z.string().min(1).max(60).nullable(),
+});
+export type Worth = z.infer<typeof Worth>;
+
 export const CardData = z.object({
   /** Fixed when the card is made, so it stays readable after the settings change. */
   learning: z.enum(LEARNING),

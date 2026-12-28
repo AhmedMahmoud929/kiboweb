@@ -80,7 +80,7 @@ Tap any word in a sentence to see what it means there and add it to your cards. 
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/word-popover.webp" alt="The meaning of a tapped word"><br>Tap a word</td>
+<td width="50%" valign="top"><img src="docs/images/word-popover.webp" alt="The meaning of a tapped word, and that it is not worth learning"><br>Tap a word: what it means, whether people really say it, and what they say instead when they don’t.</td>
 <td width="50%" valign="top"><img src="docs/images/translation.webp" alt="The translation of a sentence"><br>Translate the sentence</td>
 </tr>
 </table>
