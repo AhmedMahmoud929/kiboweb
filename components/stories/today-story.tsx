@@ -11,11 +11,14 @@ import { LEARNING_INFO } from '@/lib/languages';
 import { problemOf } from '@/lib/providers';
 import { Modal } from '../common';
 import { Icon } from '../icon';
+import { Door } from '../today/door';
 import { useShell } from '../shell';
 import { Confetti } from './confetti';
-import { Book } from './genres';
+import { Book, Scenery } from './genres';
 
 const LOOK_MS = 2500;
+const AT = { tone: 'story', icon: 'reading', label: 'Story' } as const;
+const Books = () => <div className="books-row" aria-hidden="true"><Book genre="mystery" /><Book genre="funny" /><Book genre="scifi" /></div>;
 
 /** The story of the day, on Today and above the shelf. It is written when someone first looks at it. */
 export function TodayStory({ initial, choose, quiet }: { initial: StoryToday; /** Something else is being celebrated now. */ quiet?: boolean; /** Offers another story instead of this one. */ choose?: boolean }) {
@@ -43,19 +46,26 @@ export function TodayStory({ initial, choose, quiet }: { initial: StoryToday; /*
   if (state === 'found')
     return (
       <>
-        <div className="ready led"><span className="spot"><Icon name="reading" /></span><p><strong className="font-medium">Stories are open.</strong> A short one every day, with your own words in it.</p><Link className={buttonVariants({ variant: 'secondary' })} href="/stories/setup">Set up</Link></div>
+        <Door {...AT} art={<Books />} title="Your own stories are open" action={<Link className={buttonVariants({ variant: 'secondary' })} href="/stories/setup">Choose what you like</Link>}>A short one every day, with your own words in it.</Door>
         {!now.seen && !quiet && <Unlocked onClose={() => void ask({ do: 'seen' })} onStart={() => { void ask({ do: 'seen' }); router.push('/stories/setup'); }} />}
       </>
     );
   if (state === 'few') return choose ? <div className="ready"><p>Review at least {FEWEST_WORDS} {LEARNING_INFO[learning].name} words, and stories are written with them.</p></div> : null;
   if (stopped) {
     const { title, fix } = problemOf(stopped.reason, stopped.provider);
+    if (!choose) return <Door {...AT} tone="trouble" art={<Books />} title="Today’s story wasn’t written" action={<Button type="button" variant="secondary" onClick={() => ask({ do: 'write' })}><Icon name="retry" />Try again</Button>}>{title} {fix.replaceAll('`', '')}</Door>;
     return <div className="ready" role="status"><p><strong className="font-medium">Today’s story wasn’t written.</strong> {title} {fix.replaceAll('`', '')}</p><Button type="button" variant="secondary" onClick={() => ask({ do: 'write' })}><Icon name="retry" />Try again</Button></div>;
   }
+  if (!story && !choose) return <Door {...AT} art={<span className="spin" />} title="Writing your story" action={null}>It takes a minute or two. You can go on with your reviews.</Door>;
   if (!story)
     return <div className="ready storyrow" role="status"><span className="book mini blank-book"><span className="spin" /></span><p><strong className="font-medium">Writing your story</strong><br /><span className="muted">It takes a minute or two. You can go on with your reviews.</span></p></div>;
   const { chapter, more } = story;
   const place = story.total > 1 ? `Chapter ${chapter.number} of ${story.total}` : '';
+  if (!choose) {
+    const all = <Link className={buttonVariants({ variant: 'ghost' })} href="/stories">All stories</Link>;
+    if (state === 'read') return <Door {...AT} art={<Scenery genre={story.genre} />} title="Today’s story is read" action={<><Button type="button" variant="secondary" onClick={() => ask({ do: 'write', sooner: true })}>{more ? `Read chapter ${chapter.number + 1} now` : 'One more now'}</Button>{all}</>}>{more ? <>Chapter {chapter.number + 1} of “<span lang={learning}>{story.title}</span>” comes tomorrow.</> : 'A new one comes tomorrow.'}</Door>;
+    return <Door {...AT} label={place || 'Story'} art={<Scenery genre={story.genre} />} title={story.title} lang={learning} action={<><Link className={buttonVariants({ variant: 'secondary' })} href={`/story/${chapter.id}`}>{chapter.number > 1 ? 'Read on' : 'Read'}</Link>{all}</>}><span lang={learning}>{chapter.teaser}</span></Door>;
+  }
   if (state === 'read')
     return (
       <div className="ready storyrow">
@@ -63,7 +73,6 @@ export function TodayStory({ initial, choose, quiet }: { initial: StoryToday; /*
         <p><strong className="font-medium">Today’s story is read</strong><br /><span className="muted">{more ? <>Chapter {chapter.number + 1} of “<span lang={learning}>{story.title}</span>” comes tomorrow.</> : 'A new one comes tomorrow.'}</span></p>
         <div className="acts-of">
           <Button type="button" variant="secondary" onClick={() => ask({ do: 'write', sooner: true })}>{more ? `Read chapter ${chapter.number + 1} now` : 'One more now'}</Button>
-          {!choose && <Link className={buttonVariants({ variant: 'ghost' })} href="/stories">All stories</Link>}
         </div>
       </div>
     );
@@ -77,8 +86,7 @@ export function TodayStory({ initial, choose, quiet }: { initial: StoryToday; /*
       </div>
       <div className="acts-of">
         <Link className={buttonVariants()} href={`/story/${chapter.id}`}>{chapter.number > 1 ? 'Read on' : 'Read'}</Link>
-        {choose && <Button type="button" variant="ghost" onClick={() => (chapter.number > 1 ? setDropping(true) : void ask({ do: 'another' }))}>{chapter.number > 1 ? 'Drop this story' : 'Another story'}</Button>}
-        {!choose && <Link className={buttonVariants({ variant: 'ghost' })} href="/stories">All stories</Link>}
+        <Button type="button" variant="ghost" onClick={() => (chapter.number > 1 ? setDropping(true) : void ask({ do: 'another' }))}>{chapter.number > 1 ? 'Drop this story' : 'Another story'}</Button>
       </div>
       {dropping && (
         <Modal alert title={<>Drop “<span lang={learning}>{story.title}</span>”?</>} onClose={() => setDropping(false)}>
@@ -95,7 +103,7 @@ function Unlocked({ onClose, onStart }: { onClose: () => void; onStart: () => vo
     <>
       <Confetti />
       <Modal title="You unlocked stories" onClose={onClose}>
-        <div className="books-row" aria-hidden="true"><Book genre="mystery" /><Book genre="funny" /><Book genre="scifi" /></div>
+        <Books />
         <p>You know enough words now for a story of your own. Every day you get a short one, written with the words you are learning and the ones you got wrong.</p>
         <p className="mt-3">First, say what you like to read.</p>
         <div className="acts"><Button type="button" variant="ghost" onClick={onClose}>Later</Button><Button type="button" data-first="" onClick={onStart}>Choose</Button></div>

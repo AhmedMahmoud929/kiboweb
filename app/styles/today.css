@@ -16,11 +16,11 @@
 .week{display:flex;justify-content:space-between}.week li{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:var(--text-xs);color:var(--muted)}
 .week i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:2px solid var(--field-line)}.week .d1 i{background:var(--green);border-color:var(--green);color:var(--on-green)}.week .d2 i{border-style:dashed}.week .now{color:var(--ink);font-weight:500}
 .quick{display:flex;gap:var(--s2)}.quick .btn{min-height:48px}
-.ready{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);margin-top:var(--s6);padding:12px 12px 12px 24px;border-radius:var(--r-panel);background:var(--panel)}.ready.led{padding-left:14px}.ready.led>p{flex:1;min-width:0}
+.ready{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);margin-top:var(--s6);padding:12px 12px 12px 24px;border-radius:var(--r-panel);background:var(--panel)}
 @media (max-width:900px){.duo{grid-template-columns:1fr;gap:var(--s6)}}
 @media (max-width:760px){.hero{margin:-40px var(--s3) 0;padding:18px 20px;flex-direction:column;align-items:stretch;gap:var(--s4);width:calc(100% - 24px)}.hero .counts{justify-content:space-around}.today .scene{--h:210px}.duo{margin-top:var(--s6)}.pyramid{grid-template:'said' auto 'squares' auto 'more' auto/minmax(0,1fr);gap:var(--s4);margin-top:var(--s6)}.pyramid .more .acts .btn:first-child{flex:1}.week{max-width:340px}}
 .hero:has(.bar)>div{flex:1}.hero .bar{max-width:420px;margin-top:12px;background:rgb(255 255 255/.22)}.hero .bar i{background:#fff}
 /* Something to go on with. */
-.nextup{justify-content:flex-start;width:100%;padding:12px 20px 12px 12px;text-align:left}.nextup .thumb{position:relative;width:96px}.nextup .thumb img{position:absolute;inset:0}.nextup>p{flex:1;min-width:0}.nextup .btn{flex:none}
+.nextup{justify-content:flex-start;width:100%;padding:12px 20px 12px 12px;text-align:left}.nextup .thumb{position:relative;width:96px}.nextup .thumb img{position:absolute;inset:0}.nextup>p{flex:1;min-width:0}
 .fin .nextup{max-width:var(--column)}
-@media (max-width:760px){.nextup{flex-wrap:wrap;padding:12px}.nextup>p{flex-basis:calc(100% - 120px)}.nextup .btn{width:100%}}
+@media (max-width:760px){.nextup{flex-wrap:wrap;padding:12px}.nextup>p{flex-basis:calc(100% - 120px)}}

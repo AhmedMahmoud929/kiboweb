@@ -6,6 +6,7 @@
 @import "./styles/kit.css" layer(components);
 @import "./styles/badges.css" layer(components);
 @import "./styles/today.css" layer(components);
+@import "./styles/doors.css" layer(components);
 @import "./styles/review.css" layer(components);
 @import "./styles/ask.css" layer(components);
 @import "./styles/add.css" layer(components);
