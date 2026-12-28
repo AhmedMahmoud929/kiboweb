@@ -10,7 +10,7 @@ import { LanguageMenu } from './languages/menu';
 import { useShell } from './shell';
 
 /** The settings have their own button, and lead to the AI usage. */
-const PAGES = [['/', 'Today'], ['/words', 'My words'], ['/talk', 'Speak'], ['/library', 'Library'], ['/structures', 'Structures'], ['/stories', 'Stories'], ['/progress', 'Progress']] as const;
+const PAGES = [['/', 'Today'], ['/words', 'My words'], ['/talk', 'Speak'], ['/library', 'Library'], ['/studio', 'Studio'], ['/structures', 'Structures'], ['/stories', 'Stories'], ['/progress', 'Progress']] as const;
 /** Adding words is in the header, and Today leads to the stories. */
 const TABS: [string, string, IconName][] = [['/', 'Today', 'home'], ['/words', 'My words', 'list'], ['/talk', 'Speak', 'speaking'], ['/library', 'Library', 'play'], ['/structures', 'Structures', 'blocks'], ['/progress', 'Progress', 'chart']];
 

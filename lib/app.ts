@@ -25,6 +25,7 @@ import { createRefresher } from './refresher';
 import { openStore } from './store';
 import { createStories } from './stories';
 import { createStructures } from './structures';
+import { createStudio } from './studio';
 import { createTalks } from './talks';
 
 export type TestResult = { ok: true; seconds: number; reply: string } | ({ ok: false; seconds: number } & Problem);
@@ -97,6 +98,7 @@ function create() {
   const stories = createStories(store, deps);
   const talks = createTalks(store, deps);
   const library = createLibrary(store, deps);
+  const studio = createStudio(store, dataDir);
   const refresher = createRefresher(store, deps, scenes.start);
   createFacts(store, deps).start();
   refresher.start();
@@ -104,7 +106,7 @@ function create() {
   return {
     backup,
     languages: createLanguages(store, backup, dataDir),
-    store, files, deps, maker, finder, structures, stories, talks, library, refresher,
+    store, files, deps, maker, finder, structures, stories, talks, library, studio, refresher,
     batch(): Batch {
       const { write, photo } = store.settings().jobs;
       const batch = maker.batch(write.provider);

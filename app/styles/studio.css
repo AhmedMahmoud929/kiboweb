@@ -1,0 +1,20 @@
+/* The Studio: the songs, adding one, taking its music out, and singing along. */
+.cover{position:relative;display:grid;place-items:center;overflow:hidden;aspect-ratio:1;border-radius:var(--r-field);background:var(--soft);color:var(--green)}.cover .ic{width:34%;height:34%;stroke-width:1.25}.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cover.tone-1{background:light-dark(#E6ECF7,#1E2636);color:light-dark(#3D5C99,#9DB6E8)}.cover.tone-2{background:light-dark(#F6EBDC,#322718);color:light-dark(#8A5A12,#E3B876)}.cover.tone-3{background:light-dark(#F1E6F2,#2D2130);color:light-dark(#7E4487,#D6A3DE)}.cover.tone-4{background:light-dark(#DFF0F1,#182B2D);color:light-dark(#1F6A70,#8CCBD1)}
+.songs{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:var(--s6) var(--s5)}.songs .cover{margin-bottom:var(--s2)}.songs .tags{margin-top:4px}
+.badge.voice-only{--tone-soft:var(--right);--tone:var(--on-right)}
+/* Adding a song */
+.drop{display:flex;flex-direction:column;align-items:center;gap:var(--s2);margin-top:var(--s5);padding:var(--s7) var(--s5);border:1.5px dashed var(--field-line);border-radius:var(--r-scene);background:var(--panel);text-align:center;transition:border-color var(--fast) ease-out}.drop.over-it{border-color:var(--green);background:var(--soft)}.drop>.ic{width:44px;height:44px;color:var(--green)}.drop b{font-size:var(--text-lg);font-weight:var(--medium)}.drop .btn{margin-top:var(--s4)}
+.or-link{margin-top:var(--s6)}
+.song-card{display:grid;grid-template-columns:200px minmax(0,1fr);align-items:start;gap:var(--s5);margin-top:var(--s5)}
+.new-song section{margin-top:var(--s6)}.new-song section h2{margin-bottom:var(--s3)}.new-song>.acts{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s6)}
+.find-lyrics{display:grid;gap:var(--s3)}.choice.lyric{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);width:100%;min-height:64px;padding:12px 16px;text-align:left}.lyric>span:first-child{display:grid;gap:2px;min-width:0}.lyric b{font-weight:var(--medium)}.lyric .standing{display:flex;flex:none;align-items:center;gap:6px;color:var(--green);font-size:var(--text-sm)}
+/* Taking the music out */
+.taking .cover{width:160px;margin:0 auto var(--s5)}.taking .bar{width:min(100%,440px);margin:var(--s5) auto var(--s3)}.taking h1{text-wrap:balance}.taking p+p{margin-top:var(--s2)}
+/* The bar at the bottom of a phone has no room for the Studio, so the library leads to it. */
+.to-studio{display:none}
+/* The song */
+.song .poster .cover{width:100%;height:100%;aspect-ratio:auto;border-radius:0}.song .poster>.cover{position:static;inset:auto;margin:0;background-color:var(--soft)}.song .over+h1{margin-top:var(--s5)}.song .where .hear{margin-top:var(--s3)}
+.shift{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1);margin-top:var(--s3)}.one .shift{justify-content:center}.shift .btn{min-height:36px}
+.bring .acts{display:flex;justify-content:flex-end;gap:var(--s2)}
+@media (max-width:760px){.to-studio{display:inline-flex}.songs{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s5) var(--s3)}.song-card{grid-template-columns:minmax(0,1fr)}.song-card .cover{width:120px}.new-song>.acts .btn{flex:1 1 auto}.lyric .standing{display:none}}

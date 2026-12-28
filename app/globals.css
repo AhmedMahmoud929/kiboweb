@@ -13,6 +13,7 @@
 @import "./styles/stories.css" layer(components);
 @import "./styles/talk.css" layer(components);
 @import "./styles/library.css" layer(components);
+@import "./styles/studio.css" layer(components);
 @import "./styles/goals.css" layer(components);
 @import "./styles/progress.css" layer(components);
 @import "./styles/usage.css" layer(components);

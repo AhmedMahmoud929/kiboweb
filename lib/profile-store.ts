@@ -27,10 +27,10 @@ const FIRST: Omit<Own, 'native' | 'home'> = { level: 'A1', goal: 'A2', goalHours
 const keyOf = (learning: Learning) => `goal:${learning}`;
 
 /** What belongs to one language. The rows that hang on these go with them: reviews, structures, chapters, rounds. */
-const MAIN = ['cards', 'texts', 'stories', 'talks', 'slips', 'lookups', 'activity'];
+const MAIN = ['cards', 'songs', 'texts', 'stories', 'talks', 'slips', 'lookups', 'activity'];
 /** In the order they are put back, each with how its rows are found in a copy. */
 const PARTS: [table: string, of: string][] = [
-  ['cards', 'learning = ?'], ['reviews', 'card_id IN (SELECT id FROM copy.cards WHERE learning = ?)'], ['texts', 'learning = ?'], ['structures', 'learning = ?'],
+  ['cards', 'learning = ?'], ['reviews', 'card_id IN (SELECT id FROM copy.cards WHERE learning = ?)'], ['texts', 'learning = ?'], ['structures', 'learning = ?'], ['songs', 'learning = ?'],
   ['stories', 'learning = ?'], ['chapters', 'story_id IN (SELECT id FROM copy.stories WHERE learning = ?)'], ['talks', 'learning = ?'], ['talk_rounds', 'talk_id IN (SELECT id FROM copy.talks WHERE learning = ?)'],
   ['slips', 'learning = ?'], ['lookups', 'learning = ?'], ['activity', 'learning = ?'],
 ];

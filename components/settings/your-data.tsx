@@ -25,7 +25,7 @@ export function YourData() {
           <a className={buttonVariants({ variant: 'secondary' })} href="/api/backup" download><Icon name="file" />Save a copy</a>
           <Button type="button" variant="ghost" onClick={() => file.current?.click()}><Icon name="retry" />Bring back a copy</Button>
         </div>
-        <p className="sm muted mt-3">A copy has your words, photos, reviews, hours and stories. Your keys are never in it.</p>
+        <p className="sm muted mt-3">A copy has your words, photos, reviews, hours and stories. The sound files of the Studio stay out of it, because they are large. Your keys are never in it.</p>
         <input ref={file} type="file" hidden accept=".zip" onChange={(e) => { setChosen(e.target.files?.[0] ?? null); setState('ask'); e.target.value = ''; }} />
       </div>
       {chosen && (done ? (

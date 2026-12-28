@@ -82,6 +82,8 @@ export function usePlayer(video: string, start: number, rate: number, onEnd: () 
     return () => {
       gone = true;
       clearInterval(timer);
+      // Another sound of the same thing goes on where this one was.
+      if (player.current) from.current = player.current.getCurrentTime();
       watch(false);
       // Audio can be left before it was ready.
       (player.current ?? (audio ? made : null))?.destroy();

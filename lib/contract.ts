@@ -162,7 +162,7 @@ export const YouTubeVideo = z.object({
   cues: z.array(z.object({ from: z.number().min(0), to: z.number().min(0), text: z.string().max(2000) })).max(20_000),
 });
 /** The same for an episode of the library, which can also be audio. */
-export const Video = YouTubeVideo.extend({ id: z.string().regex(/^[\w-]{11,40}$/), audio: z.url().optional() });
+export const Video = YouTubeVideo.extend({ id: z.string().regex(/^[\w-]{11,40}$/), audio: z.union([z.url(), z.string().regex(/^\/api\/studio\/[\da-f-]{36}\/sound$/)]).optional() });
 export type Video = z.infer<typeof Video>;
 /** The part of a video, or of audio, where something is said. */
 export interface Moment { video: string; audio?: string; from: number; to: number }
@@ -260,6 +260,21 @@ export interface EpisodeList { total: number; episodes: EpisodeCard[] }
 export interface LibraryState { /** `getting` while the lists arrive for the first time. */ state: 'getting' | 'ready' | 'failed'; /** The ones in the language being learned. */ sources: SourceId[]; total: number; /** Whether the titles are sorted into topics. */ topics: boolean; /** The shows that have videos here. */ series: SeriesId[]; going: EpisodeCard[]; picks: (EpisodeCard & { why: string })[] }
 /** What the page of one episode follows. */
 export interface EpisodeState { episode: Omit<Episode, 'quiz'>; quiz: EpisodeQuiz | null; /** The learner's words in it. */ mine: StoryWord[]; text: 'getting' | 'ready' | 'refused'; writing: boolean; stopped: { reason: Reason; provider: ProviderId } | null }
+
+/** The files of a song: as it was brought, and the voice alone. */
+export type SongFile = 'sound' | 'voice';
+/** A song in the Studio. It is a file the learner brought, or a video on YouTube, which always has its music. */
+export interface SongCard {
+  id: string; learning: Learning; title: string; artist: string; seconds: number; video: string | null;
+  /** The type of each file, null when it isn't there. */
+  sound: string | null; voice: string | null;
+  cover: string | null; at: number; openedAt: number | null;
+}
+export interface Song extends SongCard { /** A line of the lyrics each. */ lines: Video['cues'] | null; /** Seconds the lyrics come later than written. */ shift: number; stars: number[]; textId: string | null }
+/** Lyrics that were found for a song. `text` has the times in it when it is `timed`. */
+export interface Lyrics { id: number; title: string; artist: string; album: string; seconds: number; timed: boolean; text: string }
+/** The network that finds the voice, fetched once. Sizes are in bytes. */
+export interface EngineState { state: 'none' | 'getting' | 'ready' | 'failed'; done: number; all: number }
 
 /** What Today shows. `next` is the chapter to read; without one, today's was read. */
 export interface StoryToday {

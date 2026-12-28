@@ -41,7 +41,7 @@ const readNudges = (key: string): Record<string, Nudge> => {
 };
 
 /** The video with one sentence under it, to go through slowly or to shadow. */
-export function One({ id, learning, lines, terms, player, ways, onWays, hidden, stars, onStar, onQuestions, onHold, onLeave }: { learning: Learning; /** The lines to come back to. */ stars: ReadonlySet<number>; onStar: (line: number) => void; onQuestions: () => void; /** Stops the video until a word is closed. */ onHold: () => void; id: string; lines: Cue[]; terms: string[]; player: VideoPlayer; ways: Watching; onWays: (some: Partial<Watching>) => void; hidden: boolean; onLeave: () => void }) {
+export function One({ id, path, learning, lines, terms, player, ways, onWays, hidden, stars, onStar, onQuestions, onHold, onLeave }: { learning: Learning; /** The lines to come back to. */ stars: ReadonlySet<number>; onStar: (line: number) => void; /** Without it, the last sentence is just the last. */ onQuestions?: () => void; /** Stops the video until a word is closed. */ onHold: () => void; id: string; /** The route that is told what was done. */ path: string; lines: Cue[]; terms: string[]; player: VideoPlayer; ways: Watching; onWays: (some: Partial<Watching>) => void; hidden: boolean; onLeave: () => void }) {
   const { state, playing, time, play, pause, seek, playSpan, free } = player;
   const { size, after, pace } = ways;
   const phrases = useMemo(() => phrasesOf(lines, size), [lines, size]);
@@ -108,7 +108,7 @@ export function One({ id, learning, lines, terms, player, ways, onWays, hidden, 
     const key = `${p.line}:${p.from.toFixed(1)}:${p.text.length}`;
     const { from, to } = nudged(p, nudges[key]);
     const ms = filmed ? ((to - from) / pace) * 1000 : Math.max(1500, (p.text.split(/\s+/).length * WORD_MS) / pace);
-    void start({ phrase: key, rounds: ways.rounds, echo: ways.echo, ms, original: (done) => original(i, done), onSaid: () => void api('POST', `library/${id}`, { do: 'shadowed' }).catch(() => {}), onDone: () => { const to = beside(i, 1); if (ways.onward && to !== i) shadow(to); } });
+    void start({ phrase: key, rounds: ways.rounds, echo: ways.echo, ms, original: (done) => original(i, done), onSaid: () => void api('POST', path, { do: 'shadowed' }).catch(() => {}), onDone: () => { const to = beside(i, 1); if (ways.onward && to !== i) shadow(to); } });
   };
   const go = (i: number) => {
     const to = Math.max(0, Math.min(last, i));
@@ -205,7 +205,7 @@ export function One({ id, learning, lines, terms, player, ways, onWays, hidden, 
         <div className="play">
           <Button type="button" variant="ghost" size="icon" aria-label="Sentence before" disabled={at === 0} onClick={() => go(beside(at, -1))}><Icon name="left" /></Button>
           <Button type="button" variant="secondary" size="lg" disabled={state === 'loading'} onClick={now ? next : toggle}><Icon name={now ? 'skip' : playing || reading ? 'pause' : 'play'} />{now ? (now.stage === 'speak' ? 'Done' : 'Skip') : playing || reading ? 'Pause' : 'Play'}<Key>Space</Key></Button>
-          {beside(at, 1) === at && !now ? <Button type="button" variant="secondary" onClick={onQuestions}>Questions</Button> : <Button type="button" variant="ghost" size="icon" aria-label="Next sentence" disabled={beside(at, 1) === at} onClick={() => go(beside(at, 1))}><Icon name="right" /></Button>}
+          {onQuestions && beside(at, 1) === at && !now ? <Button type="button" variant="secondary" onClick={onQuestions}>Questions</Button> : <Button type="button" variant="ghost" size="icon" aria-label="Next sentence" disabled={beside(at, 1) === at} onClick={() => go(beside(at, 1))}><Icon name="right" /></Button>}
         </div>
         <Button type="button" size="lg" variant={now ? 'secondary' : 'default'} disabled={state === 'loading'} onClick={toggleShadow}><Icon name={now ? 'x' : 'mic'} />{now ? 'Stop' : 'Shadow'}<Key>{now ? 'Esc' : 'D'}</Key></Button>
       </div>

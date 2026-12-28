@@ -177,7 +177,7 @@ test('cards made before there were other languages stay as they are', () => {
   // Back to the tables and the names of version 2.
   const { learning: _l, native: _n, ...rest } = { ...card, tip: 'قول "ar": عادي' };
   const data = JSON.stringify(rest).replaceAll('"native":', '"ar":').replaceAll('"target":', '"en":');
-  old.exec(`DROP TABLE slips; DROP TABLE talk_rounds; DROP TABLE talks; DROP TABLE episodes; DROP TABLE days; DROP TABLE badges; DROP TABLE chapters; DROP TABLE stories; DROP TABLE usage; DELETE FROM kv; ALTER TABLE cards DROP COLUMN fresh_from; ALTER TABLE cards DROP COLUMN past; DROP TABLE structures; DROP TABLE texts; ALTER TABLE cards DROP COLUMN sure; ALTER TABLE cards DROP COLUMN learning; ALTER TABLE activity DROP COLUMN learning; ALTER TABLE cards DROP COLUMN paused; ALTER TABLE activity DROP COLUMN late; DROP TABLE lookups;
+  old.exec(`DROP TABLE songs; DROP TABLE slips; DROP TABLE talk_rounds; DROP TABLE talks; DROP TABLE episodes; DROP TABLE days; DROP TABLE badges; DROP TABLE chapters; DROP TABLE stories; DROP TABLE usage; DELETE FROM kv; ALTER TABLE cards DROP COLUMN fresh_from; ALTER TABLE cards DROP COLUMN past; DROP TABLE structures; DROP TABLE texts; ALTER TABLE cards DROP COLUMN sure; ALTER TABLE cards DROP COLUMN learning; ALTER TABLE activity DROP COLUMN learning; ALTER TABLE cards DROP COLUMN paused; ALTER TABLE activity DROP COLUMN late; DROP TABLE lookups;
     CREATE TABLE lookups (word TEXT NOT NULL, sentence TEXT NOT NULL, term TEXT NOT NULL, ar TEXT NOT NULL, PRIMARY KEY (word, sentence));
     INSERT INTO kv VALUES ('setup', 'goal'); PRAGMA user_version = 2;`);
   old.prepare("INSERT INTO cards (id, input, status, term, data, fsrs, due, created_at) VALUES ('a', 'postpone', 'active', 'postpone', ?, '{}', 0, 0)").run(data);
@@ -205,7 +205,7 @@ test('data from the branch that added the shows first gets the columns it misses
     first.enqueue([{ text: 'postpone' }]);
     first.close();
     const old = new DatabaseSync(file);
-    old.exec(`${sql}; PRAGMA user_version = ${version}`);
+    old.exec(`${sql}; DROP TABLE songs; PRAGMA user_version = ${version}`);
     old.close();
     const store = openStore(file);
     assert.deepEqual(store.batch().map((c) => c.input), ['postpone']);

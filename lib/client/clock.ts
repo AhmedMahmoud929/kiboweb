@@ -2,7 +2,7 @@
 import { api } from './api';
 
 /** Looking at numbers or changing settings is not study. */
-const NOT_STUDY = ['/progress', '/settings', '/usage', '/welcome', '/stories/setup', '/widget'];
+const NOT_STUDY = ['/progress', '/settings', '/usage', '/welcome', '/stories/setup', '/widget', '/studio'];
 /** Whether time on this page counts. A new page counts unless it is listed here. */
 export const isStudy = (path: string) => path !== '/' && !NOT_STUDY.some((page) => path === page || path.startsWith(`${page}/`));
 

@@ -16,6 +16,7 @@ import { isFormOf } from './core/words';
 import { dayNumber, endOfDay, finishDay, paceOf, weekStart } from './days';
 import { gameStore } from './game-store';
 import { episodeStore } from './episode-store';
+import { songStore } from './song-store';
 import { ownIn, ownOf, profileStore, withHome } from './profile-store';
 import { storyStore } from './story-store';
 import { structureStore } from './structure-store';
@@ -162,6 +163,14 @@ const MIGRATIONS: (string | Missing)[] = [`
 // Before the two were put in order this one was 15 for a while, and such data has no columns of the other 15: 17 adds them.
 { episodes: { series: 'TEXT' } },
 { lookups: { pos: 'TEXT', cefr: 'TEXT', topic: 'TEXT' } },
+// 18: the songs of the Studio. `sound` and `voice` are the types of their files, `shift` moves the lyrics in time.
+`
+  CREATE TABLE songs (
+    id TEXT PRIMARY KEY, learning TEXT NOT NULL, title TEXT NOT NULL, artist TEXT NOT NULL, seconds REAL NOT NULL, video TEXT, sound TEXT, voice TEXT, cover TEXT,
+    lines TEXT, shift REAL NOT NULL DEFAULT 0, stars TEXT NOT NULL DEFAULT '[]', at INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL, opened_at INTEGER, text_id TEXT REFERENCES texts(id) ON DELETE SET NULL
+  );
+`,
 ];
 
 const claudeCode = PROVIDER_INFO['claude-code'].defaults;
@@ -336,6 +345,7 @@ export function openStore(file: string, now: () => number = Date.now) {
     profiles: profileStore({ all, one, run, together, now, settings, saveSettings, kv, putKv, keepDays: () => { for (const day of game.studiedDays()) run('INSERT OR IGNORE INTO done_days VALUES (?)', day); } }),
     structures: structureStore({ all, one, run, together, now, learning, addCard, shown }),
     episodes,
+    songs: songStore({ all, one, run, now, learning }),
     talks: talkStore({ all, one, run, together, now, learning }),
     stories: storyStore({ all, one, run, together, now, learning, kv, putKv, shown }),
     close: () => db.close(),

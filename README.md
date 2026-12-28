@@ -12,11 +12,11 @@ KiboWeb is a small website that runs on your own computer. It teaches **English,
 | | |
 |---|---|
 | **Words** | [Setup](#setup) · [Today](#today) · [Adding words](#adding-words) · [My words](#my-words) · [Review](#review) |
-| **Using the language** | [Speak and write](#speak-and-write) · [Library](#library) · [Structures](#structures) · [Stories](#stories) |
+| **Using the language** | [Speak and write](#speak-and-write) · [Library](#library) · [Studio](#studio) · [Structures](#structures) · [Stories](#stories) |
 | **Keeping at it** | [Streak, goals and badges](#streak-goals-and-badges) · [Progress](#progress) |
 | **Making it yours** | [Languages](#languages) · [Settings and AI](#settings-and-ai) · [Back up and restore](#back-up-and-restore) · [Dark mode and phones](#dark-mode-and-phones) |
 
-The pictures show sample words and progress. The episodes opened in the Library pictures are made up, and so is the German list; drawings stand in for the videos and covers.
+The pictures show sample words and progress. The episodes opened in the Library pictures are made up, and so is the German list; drawings stand in for the videos and covers. The songs in the Studio pictures and their lyrics are made up too.
 
 ### Setup
 
@@ -213,6 +213,26 @@ Videos play in YouTube's own player, podcasts from their makers' own files. Show
 
 ![A question about the episode](docs/images/episode-question.webp)
 
+### Studio
+
+Learn from songs you love, with the music taken out. Choose a song file you have, and the Studio finds its lyrics, keeps only the voice, and follows it line by line.
+
+![The Studio with six songs](docs/images/studio.webp)
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/song-new.webp" alt="Adding a song: its name, artist and lyrics"><br>The lyrics are found by the name</td>
+<td width="50%" valign="top"><img src="docs/images/song.webp" alt="A song with its lyrics beside it"><br>The voice with its lyrics</td>
+</tr>
+</table>
+
+- **Voice only** or **With music**: switch at any moment, and it goes on from the same place.
+- *One by one*, shadowing, starred lines and *Find its structures* work as in the Library.
+- When the lyrics run ahead of the voice, *Earlier* and *Later* move them by a quarter of a second.
+- **No file?** Paste a YouTube link. The song plays in YouTube's own player with the lyrics beside it, and the music stays in.
+
+The music is taken out in your browser, on your computer; the song is not sent anywhere. The first time you press *Take the music out*, KiboWeb downloads the tool for that (98 MB). A graphics card makes it much faster. Without one it still works, but takes longer than the song itself.
+
 ### Structures
 
 Some things are not words but shapes: *"The thing about … is that …"*. Give the link of a YouTube video with captions, or paste any text, and KiboWeb finds the sentence structures worth learning in it.
@@ -327,7 +347,7 @@ Everything you do in KiboWeb is on your computer only, so save a copy now and th
 | --- | --- |
 | Words, photos and reviews, in every language you learn | API keys |
 | Hours, streak, goals and badges | Sign-ins of programs such as Claude Code |
-| Structures, stories, talks and settings | |
+| Structures, stories, talks and settings | Sound files of the Studio. Its songs and lyrics are there, and ask for the file again |
 
 The file is not encrypted, so anyone who has it can read what you wrote.
 
@@ -415,6 +435,8 @@ On Windows there is also an optional desktop widget, `widget/app/KiboWeb.exe`. A
 | `lib/game-store.ts`, `lib/core/streak.ts`, `lib/core/goals.ts` | The streak and its freezes, the tasks of the day, the badges |
 | `lib/maker.ts` | Makes waiting cards in the background, four at a time |
 | `lib/talks.ts`, `lib/talk-store.ts`, `lib/core/talk*.ts` | Speaking and writing: scenes, the partner's lines, feedback, and the mistakes to say right |
+| `lib/studio.ts`, `lib/song-store.ts`, `lib/core/songs.ts` | The Studio: songs, their files and lyrics |
+| `lib/core/voice.ts`, `lib/client/voice.worker.ts` | Takes the music out of a song, in the browser |
 | `lib/structures.ts`, `lib/structure-store.ts` | Finds structures in a text and explains them in the background; where they are kept |
 | `app/(main)/`, `app/review`, `app/practice`, `app/welcome` | The pages. They read the store directly |
 | `components/ui/` | shadcn components, wearing the design's CSS |
@@ -440,6 +462,8 @@ No lesson, transcript, photo or key is in this repository. The app fetches what 
 - **Show videos** are public clips and episodes from the official YouTube channels of Friends, Adventure Time, Peppa Pig and Bluey. KiboWeb embeds YouTube's player and does not download or keep the video files. The videos belong to their makers. KiboWeb is not connected to any of them.
 - **BBC 6 Minute English and TED-Ed** texts belong to the BBC and TED. TED's [terms](https://ted.com/about/our-organization/our-policies-terms/ted-com-terms-of-use) limit automated collection and use with AI, and allow personal and educational use under CC BY-NC-ND. Do not republish what the library fetches. KiboWeb is not connected to either.
 - **Podcasts** are read from the public feeds their makers publish for podcast players, and played from there. The texts are the transcripts they put beside them. The pictures are the shows' own covers, and the thumbnails of the same episodes on their YouTube channels. All of it belongs to them: [Listening Time](https://podcasts.apple.com/us/podcast/id1556878879) (Conner Pe), [Slow German](https://slowgerman.com) (Annik Rubens), [Immer wieder Deutsch](https://immerwiederdeutsch.com), [Deutsch sprechen und verstehen](https://richtig-deutsch-sprechen.de/), [Escargot](https://escargot-frenchpodcast.buzzsprout.com), [Español Intermedio and Avanzado](https://www.spanishlanguagecoach.com/), [Podcast Italiano](https://www.podcastitaliano.com/podcast/principiante) and [Italiano ON-Air](https://podcast.scuolaleonardo.com) (Scuola Leonardo da Vinci). It is for your own study: do not republish it. If you like a show, support it. KiboWeb is not connected to any of them.
+- **Songs** are files you bring yourself; KiboWeb doesn't download any. Lyrics are looked up at [LRCLIB](https://lrclib.net), a free community service, by the song's name and artist. They belong to their writers: use them for your own study and do not republish them.
+- **The tool that takes the music out** is [Demucs](https://github.com/facebookresearch/demucs) (htdemucs). Its trained weights are not in this repository: your copy of KiboWeb downloads them from the npm package [demucs](https://www.npmjs.com/package/demucs) when you first ask for it. They are for personal and research use only.
 - **AI programs on your own plan.** Anthropic [asks developers](https://code.claude.com/docs/en/legal-and-compliance) to use API keys, and does not let an app route requests through a plan on behalf of its users; it does let you sign in to the unmodified Claude Code yourself. Whether a tool like this one fits is not something Anthropic has confirmed to us, and we have not confirmed it with OpenAI, xAI or Google either. An API key avoids the question.
 - **Free models of OpenRouter** may be run by services that keep what they get, so KiboWeb allows that for them only. For its paid models it asks for services that do not.
 - **Photos** come from Pixabay, Pexels, Wikimedia Commons and Openverse, each with its own license.

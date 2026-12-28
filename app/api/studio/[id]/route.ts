@@ -1,0 +1,43 @@
+import { z } from 'zod';
+import { app } from '@/lib/app';
+import { MAX_TEXT } from '@/lib/contract';
+import { AppError } from '@/lib/core/errors';
+import { linesOfLyrics } from '@/lib/core/songs';
+import { body, route, type Params } from '@/lib/http';
+
+export const dynamic = 'force-dynamic';
+const Action = z.discriminatedUnion('do', [
+  z.object({ do: z.literal('at'), at: z.number().min(0).max(36_000) }),
+  z.object({ do: z.literal('long'), seconds: z.number().min(1).max(36_000) }),
+  z.object({ do: z.literal('shift'), shift: z.number().min(-120).max(120) }),
+  z.object({ do: z.literal('stars'), stars: z.array(z.number().int().min(0).max(5000)).max(500) }),
+  z.object({ do: z.literal('lyrics'), lyrics: z.string().max(MAX_TEXT) }),
+  z.object({ do: z.enum(['structures', 'shadowed']) }),
+]);
+
+export const GET = route(async (_request, { params }: Params<'id'>) => app().studio.state((await params).id));
+export const POST = route(async (request, { params }: Params<'id'>) => {
+  const { id } = await params;
+  const action = await body(request, Action);
+  const { store: { songs, game }, studio, structures } = app();
+  songs.get(id);
+  switch (action.do) {
+    case 'at': return songs.setAt(id, action.at);
+    case 'long': return songs.setSeconds(id, action.seconds);
+    case 'shift': return songs.setShift(id, action.shift);
+    case 'stars': return songs.setStars(id, action.stars);
+    case 'shadowed': return game.count('shadowed');
+    case 'lyrics': {
+      const lines = linesOfLyrics(action.lyrics);
+      if (!lines.length) throw new AppError('bad_request', 'There are no lyrics in this text.');
+      songs.setLines(id, lines);
+      return studio.state(id);
+    }
+    case 'structures': {
+      const text = studio.toStructures(id);
+      structures.start();
+      return { id: text };
+    }
+  }
+});
+export const DELETE = route(async (_request, { params }: Params<'id'>) => app().studio.remove((await params).id));

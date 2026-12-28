@@ -75,7 +75,7 @@ export function Library({ initial, first }: { initial: LibraryState; first: Epis
     );
   return (
     <main className="wrap library">
-      <div className="head"><div><h1>Library</h1><p className="sm muted mt-1 num" role="status">{getting ? `Getting the episodes, ${total.toLocaleString('en')} so far` : `${total.toLocaleString('en')} episodes to follow with their text`}</p></div></div>
+      <div className="head"><div><h1>Library</h1><p className="sm muted mt-1 num" role="status">{getting ? `Getting the episodes, ${total.toLocaleString('en')} so far` : `${total.toLocaleString('en')} episodes to follow with their text`}</p></div><Link className={buttonVariants({ variant: 'secondary', className: 'to-studio' })} href="/studio"><Icon name="music" />Studio, with songs</Link></div>
       {plain && state.going.length > 0 && (
         <section>
           <h2>Go on with</h2>

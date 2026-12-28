@@ -26,6 +26,7 @@ import { useShell } from '../shell';
 import { MissedList, Questions, type Missed } from '../stories/questions';
 import { Lines } from './lines';
 import { One } from './one';
+import { useHold } from './use-hold';
 import { usePlayer, type VideoPlayer } from './use-player';
 import { clockTime, TOPIC_NAMES } from './words';
 
@@ -90,24 +91,7 @@ export function EpisodePage({ initial, watching, provider }: { initial: EpisodeS
   }, [playing, act]);
 
   useEffect(() => { if (playing) { setEnded(false); setRest(null); } }, [playing]);
-  /** Stops for a word or a translation, and goes on once it is closed. */
-  const held = useRef<ReturnType<typeof setInterval> | null>(null);
-  const hold = () => {
-    if (!playing || held.current) return;
-    pause();
-    let opened = false;
-    let looks = 0;
-    held.current = setInterval(() => {
-      const open = document.querySelector('[data-layer]') !== null;
-      opened ||= open;
-      // Nothing opened: then there is nothing to wait for either.
-      if (open || (!opened && ++looks < 5)) return;
-      if (held.current) clearInterval(held.current);
-      held.current = null;
-      play();
-    }, 200);
-  };
-  useEffect(() => () => { if (held.current) clearInterval(held.current); }, []);
+  const hold = useHold(player);
   const [stars, setStars] = useState<ReadonlySet<number>>(new Set(episode.stars));
   const star = (line: number) => {
     const next = new Set(stars);
@@ -214,7 +198,7 @@ export function EpisodePage({ initial, watching, provider }: { initial: EpisodeS
             )}
             {video === 'failed' && <div className="no-film"><p>This video can’t be played here. YouTube can’t be reached, or its owner doesn’t allow it.</p><a className={buttonVariants({ variant: 'secondary' })} href={watchLink(id, time)} target="_blank" rel="noreferrer"><Icon name="play" />Open it on YouTube</a></div>}
           </div>}
-          {one ? <One id={id} learning={learning} lines={lines} terms={terms} player={player} ways={ways} onWays={change} hidden={hidden} stars={stars} onStar={star} onQuestions={questions} onHold={hold} onLeave={leave} /> : <div className="keys">
+          {one ? <One id={id} path={path} learning={learning} lines={lines} terms={terms} player={player} ways={ways} onWays={change} hidden={hidden} stars={stars} onStar={star} onQuestions={questions} onHold={hold} onLeave={leave} /> : <div className="keys">
             <Button type="button" variant="secondary" disabled={video === 'loading' || video === 'failed'} onClick={toggle}><Icon name={playing ? 'pause' : 'play'} />{playing ? 'Pause' : 'Play'}<Key>Space</Key></Button>
             <Button type="button" variant="ghost" disabled={(!timed && audio === null) || video !== 'ready'} aria-label={back} onClick={() => step(-1)}><Icon name="left" /><span className="t">{back}</span><Key>←</Key></Button>
             <Button type="button" variant="ghost" disabled={video !== 'ready'} aria-pressed={slow} onClick={changePace}>{slow ? 'Normal speed' : 'Slower'}<Key>S</Key></Button>
