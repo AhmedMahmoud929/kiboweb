@@ -16,6 +16,7 @@ import { Icon } from '../icon';
 import { Sentence } from '../sentence';
 import { useShell } from '../shell';
 import { Confetti } from './confetti';
+import { Book, GenreBadge } from './genres';
 import { MissedList, Questions, type Missed } from './questions';
 
 const never = () => () => {};
@@ -120,8 +121,10 @@ export function Reader({ story, chapter: { id, number, data, readAt, score }, pr
         {speaks ? <Button type="button" variant="ghost" aria-label={aloud !== null ? 'Stop' : left ? 'Go on listening' : 'Listen'} onClick={listen}><Icon name="sound" /><span className="t">{aloud !== null ? 'Stop' : left ? 'Go on listening' : 'Listen'}</span></Button> : <span />}
       </header>
       <main lang={learning}>
+        {story.cover && number === 1 && <Book genre={story.genre} cover={story.cover} />}
         <h1>{title}</h1>
         {total > 1 && <h2>{data.heading}</h2>}
+        <p className="tags" lang="en"><GenreBadge genre={story.genre} /></p>
         <Tale chapter={data} learning={learning} at={aloud} {...(speaks ? { onHear: listenFrom } : {})} />
         <div className="acts" lang="en" ref={last}>
           {earlier && <Link className={buttonVariants({ variant: 'ghost', size: 'lg' })} href={`/story/${earlier.id}`}>Chapter {number - 1}</Link>}

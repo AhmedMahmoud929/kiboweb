@@ -81,6 +81,10 @@ export const Told = z.object({
 });
 export type Told = z.infer<typeof Told>;
 
+/** The cover of a story. The scene is put into words first: what is drawn is better for it. */
+export const Drawn = z.object({ scene: z.string().min(1).max(600), svg: z.string().min(1).max(40_000) });
+export type Drawn = z.infer<typeof Drawn>;
+
 /** The questions of an episode, and its words worth learning. */
 export const Quiz = z.object({
   level: z.enum(CEFR),

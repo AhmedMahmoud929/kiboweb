@@ -173,6 +173,8 @@ const MIGRATIONS: (string | Missing)[] = [`
 `,
 // 19: whether a tapped word is worth learning, as JSON.
 { lookups: { worth: 'TEXT' } },
+// 20: the cover of a story: the address of its drawing. Empty when none could be drawn, null while it is still to be drawn.
+{ stories: { cover: 'TEXT' } },
 ];
 
 const claudeCode = PROVIDER_INFO['claude-code'].defaults;

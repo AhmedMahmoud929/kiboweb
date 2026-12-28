@@ -261,7 +261,7 @@ Then you practise it: hear it, finish a sentence, and make your own. The ones yo
 
 ### Stories
 
-Once you have reviewed 15 words, on at least two days, stories open. Every day the AI writes a short story, or the next chapter of one, using the words you are learning and the ones you got wrong. You choose the kinds you enjoy.
+Once you have reviewed 15 words, on at least two days, stories open. Every day the AI writes a short story, or the next chapter of one, using the words you are learning and the ones you got wrong. You choose the kinds you enjoy. Each story gets a cover of its own, drawn by the AI from the story's opening, so it gives nothing away.
 
 <table>
 <tr>
@@ -270,7 +270,7 @@ Once you have reviewed 15 words, on at least two days, stories open. Every day t
 </tr>
 </table>
 
-A few questions follow. They never change your reviews. Old stories stay on your shelf.
+A few questions follow. They never change your reviews. Old stories stay on your shelf, each with its cover and its kind, and you can show one kind at a time.
 
 <table>
 <tr>

@@ -240,7 +240,7 @@ export const Chapter = z.object({
 });
 export type Chapter = z.infer<typeof Chapter>;
 export interface ChapterRow { id: string; storyId: string; number: number; data: Chapter; createdAt: number; readAt: number | null; /** Right answers of the last time, out of how many. */ score: { right: number; of: number } | null }
-export interface StoryRow { id: string; learning: Learning; native: Native; level: Cefr; title: string; genre: Genre; /** How many chapters it will have. */ total: number; chapters: ChapterRow[] }
+export interface StoryRow { id: string; learning: Learning; native: Native; level: Cefr; title: string; genre: Genre; /** How many chapters it will have. */ total: number; /** The address of its own cover. Null when it has none, or not yet. */ cover: string | null; chapters: ChapterRow[] }
 /** Where the library's episodes come from. */
 export const SOURCES = ['bbc', 'teded', 'listening', 'shows', 'slowgerman', 'immer', 'sprechen', 'escargot', 'coach', 'coachplus', 'principiante', 'onair'] as const;
 export type SourceId = (typeof SOURCES)[number];
@@ -305,7 +305,7 @@ export interface StoryToday {
   state: 'off' | 'found' | 'few' | 'idle' | 'writing' | 'ready' | 'read';
   /** Whether the unlocking was celebrated. */
   seen: boolean;
-  story: (Pick<StoryRow, 'id' | 'title' | 'genre' | 'total'> & { chapter: Pick<ChapterRow, 'id' | 'number'> & { teaser: string; minutes: number }; /** Chapters still to come. */ more: number }) | null;
+  story: (Pick<StoryRow, 'id' | 'title' | 'genre' | 'total' | 'cover'> & { chapter: Pick<ChapterRow, 'id' | 'number'> & { teaser: string; minutes: number }; /** Its cover is being drawn now. */ drawing: boolean; /** Chapters still to come. */ more: number }) | null;
   stopped: { reason: Reason; provider: ProviderId } | null;
 }
 

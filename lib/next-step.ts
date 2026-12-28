@@ -11,7 +11,7 @@ import { endOfDay } from "./days";
 export function nextStep(store: Store, stories: ReturnType<typeof createStories>, { story: withStory = true, fresh = false } = {}): NextStep | null {
   const { state, story } = stories.today(store.settings().jobs.write.provider);
   if (withStory && state === 'ready' && story)
-    return { kind: 'story', title: story.title, left: `${story.total > 1 ? `Chapter ${story.chapter.number}, ` : ''}about ${count(story.chapter.minutes, 'minute')}`, href: `/story/${story.chapter.id}`, image: null };
+    return { kind: 'story', title: story.title, left: `${story.total > 1 ? `Chapter ${story.chapter.number}, ` : ''}about ${count(story.chapter.minutes, 'minute')}`, href: `/story/${story.chapter.id}`, image: story.cover };
   const begun = nextUp(store.structures.all().filter((s) => s.lesson && s.right > 0 && s.right < OWNED), [])[0];
   if (begun) return { kind: 'structure', title: frameText(begun.frame), left: 'One more line and it is yours', href: `/practice?one=${begun.id}`, image: begun.lesson?.card.image?.url ?? null };
   const talk = store.talks.ready().find((t) => t.kind === 'chat' && t.open) ?? store.talks.ready().find((t) => t.kind === 'chat');

@@ -3,10 +3,12 @@ import { test } from 'node:test';
 import type { StoryWord } from '../lib/contract';
 import { AppError } from '../lib/core/errors';
 import { checkTalk } from '../lib/core/check';
+import { drawCover, readCover } from '../lib/core/cover';
 import { checkGap, gapsOf, sentencesOf, shuffled, writeChapter, type StoryOrder } from '../lib/core/story';
 import { nextGenre, nextTotal, pickWords } from '../lib/core/taste';
 import { openStore } from '../lib/store';
 import { createStories } from '../lib/stories';
+import { createCovers } from '../lib/story-covers';
 import { card, fake } from './helpers';
 
 const word = (term: string, native = 'معنى'): StoryWord => ({ cardId: term, term, gloss: term, native });
@@ -120,4 +122,52 @@ test('one chapter a day, and the schedule of the cards stays as it was', async (
   await settled();
   const [now, old] = store.stories.list().sort((a, b) => a.total === 1 ? 1 : -1);
   assert.deepEqual([old?.total, old?.chapters.length, now?.chapters.length], [1, 1, 1]);
+});
+
+const shapes = '<rect width="300" height="400" fill="url(#sky)"/>' + '<circle cx="20" cy="30" r="4" fill="#fff"/>'.repeat(12);
+const drawing = (inside = '', box = '0 0 300 400') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}"><defs><linearGradient id="sky"><stop offset="0" stop-color="#123"/></linearGradient></defs>${shapes}${inside}</svg>`;
+
+test('a cover is put together again without anything that could run, load or be read', () => {
+  const read = readCover(drawing('<script>alert(1)</script><g onclick="x()" style="fill:#abc;background:url(https://a.b)"><path d="M0 0L9 9" onload="x"/></g><foreignObject><rect width="5"/></foreignObject><text x="1">Hi</text><image href="https://a.b/c.png"/><a href="javascript:x"><circle r="77"/></a><rect fill="url(https://a.b/#c)" height="3"/><animate attributeName="x"/>'));
+  assert.ok(read.ok);
+  assert.doesNotMatch(read.value.replace('http://www.w3.org/2000/svg', ''), /script|alert|onclick|onload|http|foreign|text|Hi|image|href|java|animate|style|width="5"|r="77"/);
+  assert.match(read.value, /<g fill="#abc"><path d="M0 0L9 9"\/><\/g><rect height="3"\/><\/svg>$/);
+  assert.match(read.value, /fill="url\(#sky\)"/);
+  const problems = (svg: string) => { const r = readCover(svg); return r.ok ? '' : r.problems.join(' '); };
+  assert.match(problems(drawing('', '0 0 100 100')), /viewBox/);
+  assert.match(problems(drawing().replace('</svg>', '<path d="M0')), /cut off/);
+  assert.match(problems(drawing('<path fill="url(#gone)"/>')), /not defined: gone/);
+  assert.match(problems('<svg viewBox="0 0 300 400"><rect/></svg>'), /only 1 shapes/);
+  assert.match(problems('no drawing'), /one <svg>/);
+});
+
+test('the artist does not read how a story ends', async () => {
+  const { ai, calls } = fake({ write_story: [{ ...told, paragraphs: ['Karim *hesitates* and *gives up*.', ...filler, 'THE END'] }], draw_cover: [{ scene: 'x', svg: drawing() }] });
+  const { chapter } = await writeChapter(ai, { ...order, total: 1 });
+  const row = { id: 'c', storyId: 's', number: 1, data: chapter, createdAt: 0, readAt: null, score: null };
+  await drawCover(ai, { title: 'T', genre: 'mystery', total: 1, chapters: [row] });
+  const sent = JSON.stringify(calls.at(-1));
+  assert.match(sent, /Karim hesitates and gives up/);
+  assert.doesNotMatch(sent, /THE END|waiting for Karim himself/);
+});
+
+test('every story gets a cover, one that cannot be drawn is left, and without the AI it is tried again', async () => {
+  const store = openStore(':memory:');
+  const { chapter } = await writeChapter(fake({ write_story: [{ ...told, paragraphs: ['Karim *hesitates* and *gives up*.', ...filler] }] }).ai, order);
+  const add = (title: string) => store.stories.start({ learning: 'en', native: 'arz', level: 'B1', genre: 'mystery', total: 3 }, { title, plan: 'p', chapter });
+  add('One');
+  const { deps, calls } = fake({ draw_cover: [new AppError('unavailable', 'x', 'limit'), { scene: 'x', svg: 'nothing' }, { scene: 'x', svg: 'nothing' }, { scene: 'x', svg: drawing() }] });
+  const covers = createCovers(store, () => deps);
+  const settled = async () => { covers.start(); while (covers.busy) await new Promise((r) => setTimeout(r, 1)); };
+  const coverOf = (title: string) => store.stories.list().find((s) => s.title === title)?.cover;
+  await settled();
+  assert.equal(store.stories.withoutCover()?.title, 'One', 'the limit of the plan is no fault of the drawing');
+  await settled();
+  assert.equal(coverOf('One'), null);
+  add('Two');
+  await settled();
+  assert.equal(coverOf('Two'), '/api/photos/drawn.svg');
+  await settled();
+  assert.equal(calls.length, 4, 'nothing is drawn twice');
+  store.close();
 });

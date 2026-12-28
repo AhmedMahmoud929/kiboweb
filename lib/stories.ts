@@ -5,12 +5,13 @@ import { minutesOf, OFFERED, writeChapter } from './core/story';
 import { FEWEST_WORDS, nextGenre, nextTotal, pickWords } from './core/taste';
 import { dayNumber } from './days';
 import type { Store } from './store';
+import type { createCovers } from './story-covers';
 
 /** Structures in one chapter. More of them make people talk like a textbook. */
 const FRAMES = 2;
 
 /** Writes one chapter a day in the background, once someone opens the site. The next waits until the last was read. */
-export function createStories(store: Store, deps: () => Deps) {
+export function createStories(store: Store, deps: () => Deps, covers?: Pick<ReturnType<typeof createCovers>, 'start' | 'isDrawing'>) {
   const { stories } = store;
   let writing = false;
   let stopped: Reason | null = null;
@@ -39,6 +40,7 @@ export function createStories(store: Store, deps: () => Deps) {
     }
     const story = { learning, native, level: store.levelIn(learning), genre: nextGenre(genres, list.map((s) => s.genre)), total: nextTotal(shape, list[0]?.total ?? null) };
     stories.start(story, await writeChapter(ai, { ...story, number: 1, length, likes, words, before: list.map((s) => `${s.title}: ${s.chapters[0]?.data.teaser ?? ''}`), soFar: null }));
+    covers?.start();
   };
   const start = () => {
     if (writing) return;
@@ -58,7 +60,7 @@ export function createStories(store: Store, deps: () => Deps) {
     const list = stories.list();
     const open = unread(list);
     const about = (story: StoryRow, chapter: StoryRow['chapters'][number]) => ({
-      id: story.id, title: story.title, genre: story.genre, total: story.total, more: story.total - chapter.number,
+      id: story.id, title: story.title, genre: story.genre, total: story.total, cover: story.cover, drawing: covers?.isDrawing(story.id) ?? false, more: story.total - chapter.number,
       chapter: { id: chapter.id, number: chapter.number, teaser: chapter.data.teaser, minutes: minutesOf(chapter.data, story.level) },
     });
     if (open) return { ...nothing, state: 'ready', story: about(open.story, open.chapter) };

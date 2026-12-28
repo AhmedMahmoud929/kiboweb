@@ -26,6 +26,7 @@ import { createScenes } from './scenes';
 import { createRefresher } from './refresher';
 import { openStore } from './store';
 import { createStories } from './stories';
+import { createCovers } from './story-covers';
 import { createStructures } from './structures';
 import { createStudio } from './studio';
 import { createTalks } from './talks';
@@ -97,7 +98,9 @@ function create() {
   maker.start();
   const structures = createStructures(store, deps);
   structures.start();
-  const stories = createStories(store, deps);
+  const covers = createCovers(store, deps);
+  covers.start();
+  const stories = createStories(store, deps, covers);
   const talks = createTalks(store, deps);
   const library = createLibrary(store, deps);
   const studio = createStudio(store, dataDir, { savePhoto: files.saveFrom });

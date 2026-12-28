@@ -30,7 +30,7 @@ export type StoryCandidate = Candidate & Pick<StoryWord, 'cardId' | 'gloss' | 'n
 export function storyStore({ all, one, run, together, now, learning, kv, putKv, shown }: Tables) {
   const toStory = (r: Row): StoryRow => ({
     id: String(r.id), learning: r.learning as Learning, native: r.native as StoryRow['native'], level: r.level as StoryRow['level'],
-    title: String(r.title), genre: r.genre as StoryRow['genre'], total: Number(r.total),
+    title: String(r.title), genre: r.genre as StoryRow['genre'], total: Number(r.total), cover: r.cover ? String(r.cover) : null,
     chapters: all('SELECT * FROM chapters WHERE story_id = ? ORDER BY number', String(r.id)).map(toChapter),
   });
   const chapter = (id: string): ChapterRow => {
@@ -67,6 +67,13 @@ export function storyStore({ all, one, run, together, now, learning, kv, putKv, 
       return toStory(row);
     },
     planOf: (id: string) => String(one('SELECT plan FROM stories WHERE id = ?', id)?.plan ?? ''),
+    /** The newest story of any language that no cover was drawn for yet. */
+    withoutCover(): StoryRow | null {
+      const row = one('SELECT * FROM stories WHERE cover IS NULL ORDER BY created_at DESC LIMIT 1');
+      return row ? toStory(row) : null;
+    },
+    /** `cover` is empty when it could not be drawn: it is not tried again. */
+    setCover: (id: string, cover: string) => void run('UPDATE stories SET cover = ? WHERE id = ?', cover, id),
     /** Newest first. */
     list: (): StoryRow[] => all('SELECT * FROM stories WHERE learning = ? ORDER BY created_at DESC', learning()).map(toStory),
     start(story: Pick<StoryRow, 'learning' | 'native' | 'level' | 'genre' | 'total'>, { title, plan, chapter: first }: Told1) {

@@ -335,6 +335,35 @@ Answer with:
 - ${explained(tongues, own)} means ${voiceOf(tongues, level)}.${sameFor(learning)}`;
 };
 
+/** The mood of each kind on a cover: its light and its colours. */
+const COVER_MOOD: Record<Genre, string> = {
+  mystery: 'night blues and sea greens, with one warm light that something is wrong with',
+  funny: 'warm oranges and yellows, round and a little too big shapes, one thing that is clearly out of place',
+  thriller: 'deep reds and near black, hard light from one side, long shadows',
+  adventure: 'deep greens and gold, a wide landscape with something very far away',
+  drama: 'plum, rose and dusk light, two things or two people with a space between them',
+  scifi: 'indigo and electric blue, an ordinary place with one impossible thing that glows',
+  fantasy: 'violet and teal, soft magic light, a shape that could not exist',
+  everyday: 'ochre, cream and warm brown, a familiar place in low sun with one odd thing in it',
+};
+export const coverSystem = (genre: Genre) => `You are an illustrator of book covers who draws in SVG. You draw the cover of the short story in <title>, <teaser> and <opening>.
+${DATA_RULE}
+First choose the picture, in scene: one or two sentences.
+- One object or place of this very story, the strangest detail of its opening, that makes someone ask what happened. Not a symbol of the genre that would fit any story.
+- One big thing that is clear at the size of a stamp, taking up about half of the width, around x 160 and y 250. The part from y 170 to 330 is also shown on its own as a wide picture, so the thing has to be understood from that part. At most two smaller things that belong to the story.
+- People only from behind, as a small silhouette, or as a hand or a shadow. No faces.
+- Never show what the opening only lets one guess.
+- Nothing sexual, no wounds, no alcohol, no flags, no religious or political signs.
+Then draw it, in svg. The look: a modern flat illustration with depth, like a printed picture book. Smooth gradients, light from the top left, soft shadows, white highlights, no outlines.
+- <svg viewBox="0 0 300 400">, filled to every edge. The left 14 units are under the spine of the book.
+- The title is printed in white over the top third: keep it calm and dark there, sky, wall or shadow, with no important thing. Draw no letters, numbers or signs with writing.
+- Build it in layers from back to front: the background as a gradient; two or three layers of place, each darker or lighter than the one behind, so that there is depth; the ground; the soft shadow under the main thing; the main thing; light on top of it; a few things close to the viewer at an edge, dark and cut off by it.
+- Draw the main thing with care, from 10 to 25 shapes: its body as one <path> with curves and the right proportions, then the side in shadow, the side in light, its parts, a thin white highlight at 60% opacity. Parts touch and overlap as in reality: nothing floats, handles join, legs reach the ground. Work out the coordinates of its parts from the coordinates of its body.
+- Use 4 to 6 colours that belong together and one bright accent on the main thing. This one: ${COVER_MOOD[genre]}.
+- Light: a radial gradient from a light colour to the same colour at stop-opacity 0, for a lamp, a window or the moon. Rays and mist as shapes with a fading gradient.
+- 45 to 90 shapes in all, at most 9000 characters. Whole numbers or one decimal.
+- Only these elements: g, defs, linearGradient, radialGradient, stop, clipPath, mask, filter with feGaussianBlur, path, rect, circle, ellipse, line, polyline, polygon. Colours as #hex in attributes; no style element, no classes, no use, no text, no image, no animation. Every id that is used is defined.`;
+
 /** The questions after an episode of the library. */
 export const quizSystem = (level: Cefr, tongues: Tongues) => {
   const { learning, native } = tongues;

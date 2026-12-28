@@ -14,7 +14,7 @@ import { Icon } from '../icon';
 import { Door } from '../today/door';
 import { useShell } from '../shell';
 import { Confetti } from './confetti';
-import { Book, Scenery } from './genres';
+import { Book, GENRE_NAMES, GenreBadge, Scenery } from './genres';
 
 const LOOK_MS = 2500;
 const AT = { tone: 'story', icon: 'reading', label: 'Story' } as const;
@@ -37,10 +37,10 @@ export function TodayStory({ initial, choose, quiet }: { initial: StoryToday; /*
     void ask({ do: 'write' });
   });
   useEffect(() => {
-    if (state !== 'writing') return;
+    if (state !== 'writing' && !story?.drawing) return;
     const timer = setInterval(() => void api<StoryToday>('GET', 'stories').then(setNow, () => {}), LOOK_MS);
     return () => clearInterval(timer);
-  }, [state]);
+  }, [state, story?.drawing]);
 
   if (state === 'off') return null;
   if (state === 'found')
@@ -63,13 +63,13 @@ export function TodayStory({ initial, choose, quiet }: { initial: StoryToday; /*
   const place = story.total > 1 ? `Chapter ${chapter.number} of ${story.total}` : '';
   if (!choose) {
     const all = <Link className={buttonVariants({ variant: 'ghost' })} href="/stories">All stories</Link>;
-    if (state === 'read') return <Door {...AT} art={<Scenery genre={story.genre} />} title="Today’s story is read" action={<><Button type="button" variant="secondary" onClick={() => ask({ do: 'write', sooner: true })}>{more ? `Read chapter ${chapter.number + 1} now` : 'One more now'}</Button>{all}</>}>{more ? <>Chapter {chapter.number + 1} of “<span lang={learning}>{story.title}</span>” comes tomorrow.</> : 'A new one comes tomorrow.'}</Door>;
-    return <Door {...AT} label={place || 'Story'} art={<Scenery genre={story.genre} />} title={story.title} lang={learning} action={<><Link className={buttonVariants({ variant: 'secondary' })} href={`/story/${chapter.id}`}>{chapter.number > 1 ? 'Read on' : 'Read'}</Link>{all}</>}><span lang={learning}>{chapter.teaser}</span></Door>;
+    if (state === 'read') return <Door {...AT} art={<Scenery genre={story.genre} cover={story.cover} />} title="Today’s story is read" action={<><Button type="button" variant="secondary" onClick={() => ask({ do: 'write', sooner: true })}>{more ? `Read chapter ${chapter.number + 1} now` : 'One more now'}</Button>{all}</>}>{more ? <>Chapter {chapter.number + 1} of “<span lang={learning}>{story.title}</span>” comes tomorrow.</> : 'A new one comes tomorrow.'}</Door>;
+    return <Door {...AT} label={GENRE_NAMES[story.genre]} art={<Scenery genre={story.genre} cover={story.cover} />} title={story.title} lang={learning} action={<><Link className={buttonVariants({ variant: 'secondary' })} href={`/story/${chapter.id}`}>{chapter.number > 1 ? 'Read on' : 'Read'}</Link>{all}</>}>{place && `${place}. `}<span lang={learning}>{chapter.teaser}</span></Door>;
   }
   if (state === 'read')
     return (
       <div className="ready storyrow">
-        <Book genre={story.genre} />
+        <Book genre={story.genre} cover={story.cover} />
         <p><strong className="font-medium">Today’s story is read</strong><br /><span className="muted">{more ? <>Chapter {chapter.number + 1} of “<span lang={learning}>{story.title}</span>” comes tomorrow.</> : 'A new one comes tomorrow.'}</span></p>
         <div className="acts-of">
           <Button type="button" variant="secondary" onClick={() => ask({ do: 'write', sooner: true })}>{more ? `Read chapter ${chapter.number + 1} now` : 'One more now'}</Button>
@@ -78,11 +78,11 @@ export function TodayStory({ initial, choose, quiet }: { initial: StoryToday; /*
     );
   return (
     <section className="ready storyrow big">
-      <Book genre={story.genre} />
+      <Book genre={story.genre} cover={story.cover} />
       <div>
         <h2 lang={learning}>{story.title}</h2>
         <p lang={learning}>{chapter.teaser}</p>
-        <p className="sm muted num">{[place, `about ${count(chapter.minutes, 'minute')}`].filter(Boolean).join(', ')}</p>
+        <p className="sm muted num tags"><GenreBadge genre={story.genre} />{[place, `about ${count(chapter.minutes, 'minute')}`].filter(Boolean).join(', ')}</p>
       </div>
       <div className="acts-of">
         <Link className={buttonVariants()} href={`/story/${chapter.id}`}>{chapter.number > 1 ? 'Read on' : 'Read'}</Link>

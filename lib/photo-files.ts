@@ -31,7 +31,7 @@ export function photoFiles(dir: string, send: typeof fetch = fetch) {
   };
   return {
     save,
-    /** Only for drawings of our own: a drawing from outside could carry a script. */
+    /** Only for drawings put together here, from parts that are known: a drawing from outside could carry a script. */
     saveDrawing: (svg: string) => keep(Buffer.from(svg), 'svg'),
     async saveFrom(url: string): Promise<string> {
       if (!URL.canParse(url) || !/^https?:$/.test(new URL(url).protocol)) throw new AppError('bad_request', 'That isn’t a web address. It should start with https://');
