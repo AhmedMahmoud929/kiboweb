@@ -11,7 +11,8 @@ import type { CardImage, NextStep, StoryToday } from '@/lib/contract';
 import { LEARNING_INFO } from '@/lib/languages';
 import { problemOf } from '@/lib/providers';
 import type { Goals } from '@/lib/game-store';
-import type { Counts, Progress } from '@/lib/store';
+import type { Counts as Numbers, Progress } from '@/lib/store';
+import { Counts } from '../counts';
 import { NextBadges } from '../goals/badges';
 import { Day } from '../goals/day';
 import { Icon, type IconName } from '../icon';
@@ -23,7 +24,7 @@ import { altOf, Bar, Key } from '../common';
 import { TodayStory } from '../stories/today-story';
 import { Pyramid } from './pyramid';
 
-export function Today({ counts, progress, goals, next, story, photo }: { next: NextStep | null; counts: Counts; progress: Progress; goals: Goals; story: StoryToday; photo: { image: CardImage; term: string } | null }) {
+export function Today({ counts, progress, goals, next, story, photo }: { next: NextStep | null; counts: Numbers; progress: Progress; goals: Goals; story: StoryToday; photo: { image: CardImage; term: string } | null }) {
   const router = useRouter();
   /** Badges are shown first; an unlocked feature waits for them. */
   const [cheering, setCheering] = useState(goals.news.badges.length > 0);
@@ -32,7 +33,7 @@ export function Today({ counts, progress, goals, next, story, photo }: { next: N
   const tomorrowText = tomorrow ? `Tomorrow: ${count(tomorrow, 'review')}.` : 'Nothing tomorrow either.';
   const chapter = story.state === 'ready' ? story.story?.chapter : null;
   useKeys({ Enter: due > 0 && (() => router.push('/review')) });
-  const hero = (title: string, text: string, action: ReactNode, bar?: ReactNode) => <section className={photo ? 'hero' : 'hero solo'}><div><h1>{title}</h1><p>{text}</p>{bar}</div>{due > 0 && <Kinds fresh={fresh} relearn={relearn} rest={due - fresh - relearn} />}{action}</section>;
+  const hero = (title: string, text: string, action: ReactNode, bar?: ReactNode) => <section className={photo ? 'hero' : 'hero solo'}><div><h1>{title}</h1><p>{text}</p>{bar}</div>{due > 0 && <Counts of={{ new: fresh, learn: relearn, due: due - fresh - relearn }} />}{action}</section>;
   const review = (label: string) => <Link className={buttonVariants({ variant: 'secondary', size: 'lg' })} href="/review" autoFocus>{label}<Key>Enter</Key></Link>;
   const add = <Link className={buttonVariants({ variant: 'secondary' })} href="/add">Add words</Link>;
   // Once begun, the day is something to go on with, and not to start again.
@@ -61,12 +62,6 @@ export function Today({ counts, progress, goals, next, story, photo }: { next: N
       </div>
     </main>
   );
-}
-
-/** The cards of today by kind, with the names, the order and the colors of Anki. */
-function Kinds({ fresh, relearn, rest }: { fresh: number; relearn: number; rest: number }) {
-  const kind = (name: string, n: number, about: string) => <div className={n ? `k-${name.toLowerCase()}` : undefined} title={about}><dt>{name}</dt><dd className="num">{n}</dd></div>;
-  return <dl className="counts">{kind('New', fresh, 'Words you never reviewed')}{kind('Learn', relearn, 'Words you forgot the last time')}{kind('Due', rest, 'Words to review again')}</dl>;
 }
 
 function Ready() {

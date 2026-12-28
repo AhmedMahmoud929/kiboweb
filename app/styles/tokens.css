@@ -28,8 +28,9 @@ html[data-theme=dark] { color-scheme: dark; }
   --caption: light-dark(#10211B, #22332B);
   --on-caption: #FFFFFF;
   --on-caption-muted: #CBE3D8;
-  /* Color: the cards of today by kind, as in Anki. Only on the caption box, so they are the same in both. */
-  --count-new: #93C5FD; --count-learn: #FB8F87; --count-due: #5FD98B; --count-none: #8FA399;
+  /* Color: cards by kind, as in Anki. The second line is for the caption box, dark in both. */
+  --count-new: light-dark(#1D5FA8, #93C5FD); --count-learn: light-dark(#B3362B, #FB8F87); --count-due: light-dark(#1C7440, #5FD98B);
+  --on-caption-new: #93C5FD; --on-caption-learn: #FB8F87; --on-caption-due: #5FD98B; --on-caption-none: #8FA399;
   /* Color: errors */
   --danger: light-dark(#A3291F, #F29B90);
   --danger-hover: light-dark(#821E16, #F7B9B1);

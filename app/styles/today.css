@@ -3,8 +3,7 @@
 .hero{position:relative;margin:-76px var(--s5) 0;padding:24px 28px 24px 36px;display:flex;align-items:center;gap:var(--s7);border-radius:var(--r-panel);background:var(--caption);color:#fff;text-align:left}
 .hero h1{font-size:var(--text-2xl)}.hero p{color:var(--on-caption-muted);font-size:var(--text-sm);margin-top:4px}
 .hero .btn{background:#fff;color:#10211B}.hero .btn:hover{background:#DFE7E1}.hero :focus-visible{outline-color:#fff}.hero .key{color:#4D6158}
-.hero .counts{display:flex;gap:var(--s5);text-align:center}.counts dt{color:var(--on-caption-muted);font-size:var(--text-xs)}.counts dd{margin:0;color:var(--count-none);font-size:var(--text-xl);font-weight:var(--medium);line-height:1.3}
-.counts .k-new dd{color:var(--count-new)}.counts .k-learn dd{color:var(--count-learn)}.counts .k-due dd{color:var(--count-due)}
+.hero .counts{--said:var(--on-caption-muted);--none:var(--on-caption-none);--count-new:var(--on-caption-new);--count-learn:var(--on-caption-learn);--count-due:var(--on-caption-due);gap:var(--s5)}.hero .counts dd{font-size:var(--text-xl)}
 .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s8);margin-top:var(--s7)}
 .duo h2{margin-bottom:var(--s4)}.duo p{margin-top:var(--s3)}
 /* The hours of the goal. */

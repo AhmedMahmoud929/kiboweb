@@ -108,7 +108,7 @@ You see a moment, not a word to translate: *the meeting is tomorrow, the client 
 
 ![A chat about the word postpone, beside its card](docs/images/review-ask.webp)
 
-**Give up** when you really don't know it. You see the answer, it counts as forgotten, and the card comes once more at the end of the session. **Skip** leaves a card for later without saving anything, and the last grade can be undone.
+**Give up** when you really don't know it. You see the answer, it counts as forgotten, and the card comes once more at the end of the session. **Skip** leaves a card for later without saving anything, and the last grade can be undone. At the top, New, Learn and Due count what is left after each card, and a line marks the kind of the one on the screen.
 
 <table>
 <tr>

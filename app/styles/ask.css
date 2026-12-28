@@ -1,5 +1,5 @@
 /* The chat beside a card in Review. */
-.top .asked{display:flex;align-items:center;gap:var(--s2);padding-right:0}.asked .btn[aria-expanded=true]{background:var(--soft)}
+.top .asked{display:flex;align-items:center;gap:var(--s2);padding-right:0}.top .counts{margin-inline:var(--s3)}.asked .btn[aria-expanded=true]{background:var(--soft)}
 .asker{--w:400px;position:fixed;inset:0 0 0 auto;z-index:35;display:flex;flex-direction:column;width:min(var(--w),100vw);border-left:1px solid var(--line);background:var(--ground);box-shadow:var(--shadow-float);text-align:left;animation:asker var(--base) var(--ease-out)}@keyframes asker{from{opacity:0;transform:translateX(24px)}}
 .asker header{display:flex;align-items:center;justify-content:space-between;min-height:var(--nav);padding:0 var(--s2) 0 var(--s5)}.asker h2{font-size:var(--text-md);font-weight:var(--medium)}
 .asker-log{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:var(--s2) var(--s5) var(--s5)}
@@ -12,5 +12,5 @@
 .asker textarea{flex:1;min-width:0;min-height:48px;max-height:30vh;padding:11px 16px;border:1px solid var(--field-line);border-radius:var(--r-field);background:var(--panel);line-height:1.5;resize:none;field-sizing:content}.asker textarea::placeholder{color:var(--muted);opacity:1}.asker textarea:focus-visible{outline-offset:0;border-color:var(--green)}
 /* With enough room the card moves aside; otherwise the chat lies over its edge. */
 @media (min-width:1180px){.rv.asks{padding-right:400px}.asker{box-shadow:none}.asks .grade>div{align-self:stretch;width:100%}.asks .grade{width:100%}.asks .grade .btn{flex:0 1 196px;width:auto;min-width:0}}
-@media (max-width:760px){.asker{--w:100vw;height:100dvh;border:0}.asked .key,.asker .key{display:none}.top .asked{gap:0}.asker-log{padding-inline:var(--s4)}.asker header{padding-left:var(--s4)}}
+@media (max-width:760px){.asker{--w:100vw;height:100dvh;border:0}.asked .key,.asker .key{display:none}.top .asked{gap:0}.top:has(.counts){grid-template-columns:auto minmax(0,1fr) auto;gap:var(--s2)}.top:has(.counts) .bar{width:100%}.top .counts{gap:var(--s3);margin-inline:0}.top .asked>span:has(+.counts){display:none}.asker-log{padding-inline:var(--s4)}.asker header{padding-left:var(--s4)}}
 @media (prefers-reduced-motion:reduce){.asker{animation:none}}

@@ -22,6 +22,7 @@ import { Scene } from '../scene';
 import { Moment, Sentence } from '../sentence';
 import { useShell } from '../shell';
 import { altOf, Key, own, Trouble } from '../common';
+import { Counts } from '../counts';
 import { Ask, useQuestions } from './ask';
 import { Finish, type Done } from './finish';
 import { MisheardWords } from './heard';
@@ -228,7 +229,7 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
     }]);
     if (rating === 'again') {
       // Another moment of the same word, which now has to be remembered.
-      setQueue([...queue, { ...item, situation: (item.situation + 1) % data.situations.length, hidden: true, fresh: false }]);
+      setQueue([...queue, { ...item, situation: (item.situation + 1) % data.situations.length, hidden: true, fresh: false, kind: 'learn' }]);
       setGiven(new Set(given).add(item.id));
       setSkipped(new Map([...skipped].filter(([id]) => id !== item.id)));
       const next = queue[at + 1];
@@ -335,6 +336,9 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
   const asked = own(tongueOf(situation.ask.native, data));
   const long = situation.ask.native.length + situation.task.length > 140;
   const waiting = queue.slice(at).filter((q) => skipped.has(q.id)).length;
+  /** What is still to come, with the card on the screen. One that was forgotten counts again until it was said once more. */
+  const left = { new: 0, learn: 0, due: 0 };
+  for (const q of queue.slice(at)) left[q.kind] += 1;
   const fieldShown = phase.at === 'ask' || locked;
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing || locked) return;
@@ -349,7 +353,8 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
         <Button type="button" variant="ghost" aria-label={only ? 'Back to the word' : 'End session'} onClick={end}><Icon name="x" /><span className="t">{only ? 'Back to the word' : 'End session'}</span>{!keys[phase.at].Escape && !asking && <Key>Esc</Key>}</Button>
         <div className="bar" role="progressbar" aria-label="Session progress" aria-valuenow={at} aria-valuemin={0} aria-valuemax={queue.length}><i style={{ width: `${(at / queue.length) * 100}%` }} /></div>
         <div className="asked">
-          <span className="sm muted num">{only ? 'Practice' : <>{at + 1} of {queue.length}{waiting > 0 && `, ${waiting} skipped`}</>}</span>
+          <span className="sm muted num">{only ? 'Practice' : waiting > 0 && `${waiting} skipped`}</span>
+          {!only && <Counts of={left} now={item.kind} />}
           <Button type="button" variant="ghost" aria-label="Ask about this card" aria-expanded={asking} disabled={!canAsk} onClick={toggleAsk}><Icon name="speaking" /><span className="t">Ask</span><Key>Ctrl K</Key></Button>
         </div>
       </header>

@@ -104,6 +104,7 @@ test('the cards of today are counted by kind, as Anki does', () => {
   clock.now += 60 * DAY;
   add(5);
   assert.deepEqual(kinds(), [2, 1, 1]);
+  assert.deepEqual(store.queue().map((q) => q.kind).toSorted(), ['due', 'learn', 'new', 'new'], 'the session has the same');
   store.saveSettings({ reviewsPerDay: 1 });
   assert.deepEqual(kinds(), [0, 1, 0], 'only what the limit lets through');
   store.saveSettings({ reviewsPerDay: 200 });

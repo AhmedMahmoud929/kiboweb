@@ -393,6 +393,8 @@ export interface CardRow {
   createdAt: number;
 }
 
+/** What Anki counts apart: never reviewed, forgotten the last time, and the other reviews. */
+export type Kind = 'new' | 'learn' | 'due';
 export interface QueueItem {
   id: string;
   data: CardData;
@@ -402,6 +404,7 @@ export interface QueueItem {
   hidden: boolean;
   /** This situation was written after the old ones became easy, and was not asked yet. */
   fresh: boolean;
+  kind: Kind;
   next: Next;
 }
 

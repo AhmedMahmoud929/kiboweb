@@ -307,9 +307,10 @@ export function openStore(file: string, now: () => number = Date.now) {
     return { minutes, mine, onTime };
   };
 
+  const lastRating = (id: string) => one('SELECT rating FROM reviews WHERE card_id = ? ORDER BY id DESC LIMIT 1', id)?.rating;
   const toItem = (r: Row): QueueItem[] => {
     const { id, data, reps } = toCard(r);
-    return data ? [{ id, data, situation: reps % 3, hidden: reps > 0, fresh: Number(r.fresh_from) > 0 && reps - Number(r.fresh_from) < 3, next: ratingPreview(readCard(String(r.fsrs)), now()) }] : [];
+    return data ? [{ id, data, situation: reps % 3, hidden: reps > 0, fresh: Number(r.fresh_from) > 0 && reps - Number(r.fresh_from) < 3, kind: reps === 0 ? 'new' : lastRating(id) === 'again' ? 'learn' : 'due', next: ratingPreview(readCard(String(r.fsrs)), now()) }] : [];
   };
 
   /** Puts a finished card straight into the reviews. A card for the same term is kept. */
