@@ -14,6 +14,4 @@ input[type=search]::-webkit-search-cancel-button{appearance:none;width:12px;heig
 /* Today before the first photo. */
 .hero.solo{width:100%;margin:0;justify-content:space-between}
 .empty p{text-wrap:balance}
-/* Seven pages don't fit: Settings becomes its icon, and AI usage is linked there. */
-.nav nav a{white-space:nowrap}
 

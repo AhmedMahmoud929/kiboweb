@@ -10,14 +10,21 @@ import { LanguageMenu } from './languages/menu';
 import { useShell } from './shell';
 
 /** The settings have their own button, and lead to the AI usage. */
-const PAGES = [['/', 'Today'], ['/words', 'My words'], ['/talk', 'Speak'], ['/library', 'Library'], ['/studio', 'Studio'], ['/structures', 'Structures'], ['/stories', 'Stories'], ['/progress', 'Progress']] as const;
-/** Adding words is in the header, and Today leads to the stories. */
-const TABS: [string, string, IconName][] = [['/', 'Today', 'home'], ['/words', 'My words', 'list'], ['/talk', 'Speak', 'speaking'], ['/library', 'Library', 'play'], ['/structures', 'Structures', 'blocks'], ['/progress', 'Progress', 'chart']];
+const PAGES: [string, string, IconName][] = [['/', 'Today', 'home'], ['/words', 'My words', 'list'], ['/talk', 'Speak', 'speaking'], ['/library', 'Library', 'play'], ['/studio', 'Studio', 'music'], ['/structures', 'Structures', 'blocks'], ['/stories', 'Stories', 'reading'], ['/progress', 'Progress', 'chart']];
+/** On a phone six fit: adding words is in the header, and Today leads to the stories. */
+const TABS = PAGES.filter(([href]) => href !== '/studio' && href !== '/stories');
 
-/** Stories get their place here once they were set up. */
-export function Nav({ profiles, stories, streak }: { profiles: Profile[]; stories: boolean; streak: { count: number; frozen: boolean; done: boolean } }) {
+const isHere = (path: string, href: string) => ((href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`)) ? 'page' as const : undefined);
+
+/** The pages, in a column beside the page. Stories get their place here once they were set up. */
+export function Links({ stories }: { stories: boolean }) {
   const path = usePathname();
-  const here = (href: string) => ((href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`)) ? 'page' as const : undefined);
+  return <nav className="links" aria-label="Main">{PAGES.filter(([href]) => href !== '/stories' || stories).map(([href, name, icon]) => <Link key={href} href={href} aria-current={isHere(path, href)}><Icon name={icon} />{name}</Link>)}</nav>;
+}
+
+export function Nav({ profiles, streak }: { profiles: Profile[]; streak: { count: number; frozen: boolean; done: boolean } }) {
+  const path = usePathname();
+  const here = (href: string) => isHere(path, href);
   const { batch, theme, setTheme } = useShell();
   const night = useMedia('(prefers-color-scheme: dark)');
   const dark = theme === 'system' ? night : theme === 'dark';
@@ -26,7 +33,6 @@ export function Nav({ profiles, stories, streak }: { profiles: Profile[]; storie
     <>
       <header className="nav">
         <Link className="brand" href="/"><Logotype /></Link>
-        <nav aria-label="Main">{PAGES.filter(([href]) => href !== '/stories' || stories).map(([href, name]) => <Link key={href} href={href} aria-current={here(href)}>{name}</Link>)}</nav>
         <div className="end">
           <LanguageMenu profiles={profiles} />
           {left > 0 && path !== '/add/progress' && <Link className={buttonVariants({ variant: 'ghost', className: 'num' })} href="/add/progress"><span className="spin" />Making {left}</Link>}
