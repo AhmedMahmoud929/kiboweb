@@ -109,8 +109,8 @@ export type Spawn = (command: string, args: string[], options: { cwd: string; en
 export interface ProgramOptions { env: Env; spawn?: Spawn; timeoutMs?: number }
 export interface Output { code: number | null; stdout: string; stderr: string }
 export interface Runner {
-  /** Starts the program and waits for it to end. */
-  run(args: string[], input: string, options?: { signal?: AbortSignal | undefined; urgent?: boolean | undefined; timeoutMs?: number }): Promise<Output>;
+  /** Starts the program and waits for it to end. `onLine` gets each line it writes, at once. */
+  run(args: string[], input: string, options?: { signal?: AbortSignal | undefined; urgent?: boolean | undefined; timeoutMs?: number; onLine?: ((line: string) => void) | undefined }): Promise<Output>;
   /** Starts the program and leaves it running. */
   open(args: string[]): Child;
   /** The empty folder it is started in. */
@@ -145,11 +145,12 @@ export function createRunner(spec: ProgramSpec, { env, spawn = nodeSpawn as unkn
     else running--;
   };
 
-  const exec = (program: Program, args: string[], input: string, timeoutMs: number, signal?: AbortSignal) =>
+  const exec = (program: Program, args: string[], input: string, timeoutMs: number, signal?: AbortSignal, onLine?: (line: string) => void) =>
     new Promise<Output>((resolve, reject) => {
       const child = spawn(program.command, [...program.args, ...args], { cwd, env: childEnv, windowsHide: true, shell: false });
       let stdout = '';
       let stderr = '';
+      let rest = '';
       const stop = (message: string) => {
         done();
         child.kill('SIGKILL');
@@ -162,7 +163,13 @@ export function createRunner(spec: ProgramSpec, { env, spawn = nodeSpawn as unkn
         clearTimeout(timer);
         signal?.removeEventListener('abort', onAbort);
       };
-      child.stdout.setEncoding('utf8').on('data', (chunk: string) => (stdout += chunk));
+      child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
+        stdout += chunk;
+        if (!onLine) return;
+        const lines = (rest + chunk).split('\n');
+        rest = lines.pop() ?? '';
+        lines.forEach(onLine);
+      });
       child.stderr.setEncoding('utf8').on('data', (chunk: string) => (stderr += chunk));
       child.on('error', (error) => {
         done();
@@ -193,13 +200,13 @@ export function createRunner(spec: ProgramSpec, { env, spawn = nodeSpawn as unkn
       const program = find();
       return spawn(program.command, [...program.args, ...args], { cwd: folder(), env: childEnv, windowsHide: true, shell: false });
     },
-    async run(args, input, { signal, urgent, timeoutMs = usual } = {}) {
+    async run(args, input, { signal, urgent, timeoutMs = usual, onLine } = {}) {
       const program = find();
       folder();
       // A learner who is waiting does not queue behind cards made in the background.
-      if (urgent) return exec(program, args, input, timeoutMs, signal);
+      if (urgent) return exec(program, args, input, timeoutMs, signal, onLine);
       await takeSlot();
-      return exec(program, args, input, timeoutMs, signal).finally(freeSlot);
+      return exec(program, args, input, timeoutMs, signal, onLine).finally(freeSlot);
     },
   };
 }

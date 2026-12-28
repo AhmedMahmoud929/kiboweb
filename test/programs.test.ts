@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { z } from 'zod';
 import { createAntigravity } from '../lib/ai/antigravity';
 import { createChat, listModels } from '../lib/ai/api';
+import { createClaudeCode } from '../lib/ai/claude-code';
 import { CODEX, createCodex } from '../lib/ai/codex';
 import { createGrok } from '../lib/ai/grok';
 import { findProgram, type Env, type Spawn } from '../lib/ai/program';
@@ -32,7 +33,7 @@ function world(answer: (args: string[]) => { out?: string; err?: string; code?: 
     return Object.assign(events, { stdin, stdout, stderr, kill: () => true });
   };
   const me = process.execPath;
-  return { seen, options: { spawn, env: { CODEX_PATH: me, GROK_PATH: me, ANTIGRAVITY_PATH: me, OPENAI_API_KEY: 'x', XAI_API_KEY: 'x', GEMINI_API_KEY: 'x', KEEP: 'yes' } } };
+  return { seen, options: { spawn, env: { CODEX_PATH: me, GROK_PATH: me, ANTIGRAVITY_PATH: me, CLAUDE_PATH: me, OPENAI_API_KEY: 'x', XAI_API_KEY: 'x', GEMINI_API_KEY: 'x', KEEP: 'yes' } } };
 }
 
 test('Codex gets the rules, the schema and the photos as files, and only knows switches of its version', async () => {
@@ -63,6 +64,22 @@ test('each program says why it failed', async () => {
   await assert.rejects(createGrok(world(() => ({ out: '{"type":"error","message":"Not signed in. Run grok login"}', code: 1 })).options).ask(call, 'm'), { reason: 'signed_out' });
   await assert.rejects(createAntigravity(world(() => ({ out: '{"status":"ERROR","error":{"message":"quota exceeded"}}', code: 1 })).options).ask(call, 'm'), { reason: 'limit' });
   await assert.rejects(createAntigravity(world(() => ({ err: 'authentication required', code: 1 })).options).ask(call, 'm'), { reason: 'signed_out' });
+});
+
+test('Claude Code hands over its answer while it writes, when someone waits for it', async () => {
+  const lines = [
+    { type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'Let me see' } } },
+    { type: 'stream_event', event: { type: 'content_block_start', content_block: { type: 'tool_use' } } },
+    ...['{"a":', '"b"}'].map((partial_json) => ({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'input_json_delta', partial_json } } })),
+    { type: 'result', is_error: false, structured_output: { a: 'b' } },
+  ];
+  const w = world(() => ({ out: lines.map((l) => `${JSON.stringify(l)}\n`).join('') }));
+  const ask = createClaudeCode(w.options);
+  const said: string[] = [];
+  assert.deepEqual((await ask({ ...call, onText: (text) => said.push(text) }, 'sonnet')).data, { a: 'b' });
+  assert.deepEqual(said, ['{"a":', '{"a":"b"}']);
+  await ask(call, 'sonnet');
+  assert.deepEqual(w.seen.map((r) => r.args.includes('--include-partial-messages')), [true, false]);
 });
 
 test('Grok Build and Antigravity answer in their own envelopes', async () => {
