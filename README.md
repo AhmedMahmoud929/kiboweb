@@ -59,6 +59,8 @@ You read the cards before they join your words, and can change anything that loo
 
 ![Checking new cards, each with its example, its photo and whether it is worth learning](docs/images/add-check.webp)
 
+![My words, with three added words above the list that still need a check](docs/images/words-waiting.webp)
+
 Every card gets a picture. It looks for a photo in Pixabay and Pexels if you added their free keys, then in Wikimedia Commons and Openverse. When no photo fits, it draws one with emoji. When a card gets new situations, each of them gets its own picture too, unless you chose the photo yourself.
 
 ### My words
@@ -84,6 +86,8 @@ Tap any word in a sentence to see what it means there and add it to your cards. 
 <td width="50%" valign="top"><img src="docs/images/translation.webp" alt="The translation of a sentence"><br>Translate the sentence</td>
 </tr>
 </table>
+
+![The meaning of cold, and the expression it stands in: be over a cold. A word added before is purple](docs/images/phrase.webp)
 
 ### Review
 
