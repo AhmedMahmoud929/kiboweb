@@ -57,6 +57,7 @@ export function cardProblems(card: CardData): string[] {
   for (const [name, text] of [['short.native', card.short.native], ['meaning.native', card.meaning.native]] as const)
     if (!isIn(native, text)) problems.push(wrongLanguage(name, card));
     else if (itself && has(text)) problems.push(`${name} must explain "${term}" without using it.`);
+  if (card.worth && !isIn(native, card.worth.why)) problems.push(wrongLanguage('worth.why', card));
   card.situations.forEach((s, i) => {
     const at = `situations[${i}]`;
     if (!isMarked(s.answer)) problems.push(`${at}.answer must use "${card.term}" between asterisks.`);

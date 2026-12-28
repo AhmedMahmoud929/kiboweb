@@ -21,4 +21,36 @@ export async function api<T = unknown>(method: 'GET' | 'POST' | 'PATCH' | 'DELET
   return reply as T;
 }
 
+/** Calls a route that answers in pieces (`inPieces`). `onPiece` gets each one as it comes; the last is the answer. */
+export async function apiInPieces<T>(path: string, body: unknown, signal: AbortSignal, onPiece: (piece: T) => void = () => {}): Promise<T> {
+  const response = await fetch(`/api/${path}`, { method: 'POST', signal, body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }).catch((error: unknown) => {
+    if (signal.aborted) throw error;
+    throw new ApiError('KiboWeb isn’t running. Start it again in the terminal.', 'offline');
+  });
+  const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader();
+  type Piece = T & { error?: string; message?: string; reason?: Reason };
+  let rest = '';
+  let last: Piece | null = null;
+  for (let read = await reader?.read(); read && !read.done; read = await reader?.read()) {
+    const lines = (rest + read.value).split('\n');
+    rest = lines.pop() ?? '';
+    for (const line of lines) {
+      last = JSON.parse(line) as Piece;
+      if (!last.error) onPiece(last);
+    }
+  }
+  // What the server refuses before it starts has no line end.
+  const reply = rest ? (JSON.parse(rest) as Piece) : last;
+  if (!response.ok || !reply || reply.error) throw new ApiError(reply?.message ?? 'Something went wrong.', reply?.reason);
+  return reply;
+}
+
+let readyAt = 0;
+/** Words that can be tapped are on the screen: the AI gets ready, so that the first meaning is fast too. */
+export function readyForWords() {
+  if (Date.now() - readyAt < 3 * 60_000) return;
+  readyAt = Date.now();
+  void fetch('/api/lookup/ready', { method: 'POST' }).catch(() => {});
+}
+
 export const messageOf = (error: unknown): string => (error instanceof Error ? error.message : 'Something went wrong.');

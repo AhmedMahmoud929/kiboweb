@@ -4,15 +4,16 @@ import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNo
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { api } from '@/lib/client/api';
+import { api, apiInPieces, readyForWords } from '@/lib/client/api';
 import type { CardData, Situation, WordFacts, Worth } from '@/lib/contract';
 import { isFrame } from '@/lib/core/frame';
 import { headword } from '@/lib/core/term';
 import { explainsItself, NATIVE_INFO, tongueOf, type Learning, type Native, type Tongues } from '@/lib/languages';
-import { Icon, type IconName } from './icon';
+import { Icon } from './icon';
 import { useShell } from './shell';
 import { Mixed, Own, useMedia } from './common';
 import { FactBadge, TypeBadge } from './words/fact-badge';
+import { WorthIt } from './words/worth';
 
 const WORD = /([\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*)/u;
 
@@ -23,6 +24,7 @@ export function Sentence({ text, learning: given, bare, explains, known, whole }
   const [current, setCurrent] = useState(0);
   const [open, setOpen] = useState<{ word: string; element: HTMLElement } | null>(null);
   const plain = text.replaceAll('*', '');
+  useEffect(readyForWords, []);
   let index = -1;
 
   const move = (event: KeyboardEvent<HTMLElement>) => {
@@ -55,7 +57,7 @@ export function Sentence({ text, learning: given, bare, explains, known, whole }
     return <>{pieces(all.slice(0, cut))}<span className="whitespace-nowrap">{pieces(all.slice(cut), cut)}<Translation sentence={whole ?? plain} explains={explains ?? false} known={known} /></span></>;
   };
   return (
-    <span lang={learning} dir="ltr" className="sentence" onKeyDown={move}>
+    <span lang={learning} dir="ltr" className="sentence" onKeyDown={move} onPointerEnter={readyForWords}>
       {parts.map((part, i) => (i % 2 ? <span key={i} className="mark in">{words(part)}</span> : <Fragment key={i}>{translated && i === parts.length - 1 ? ending(part) : words(part)}</Fragment>))}
       {open && <WordPopover word={open.word} sentence={plain} element={open.element} onClose={() => setOpen(null)} />}
     </span>
@@ -135,7 +137,7 @@ export const HelpWords = ({ situation, data }: { situation: Situation; data: Ton
   </div>
 );
 
-interface Found { term: string; meaning: string; native: Native; state: 'new' | 'saved' | 'waiting'; id: string | null; pos?: string | null; cefr?: string | null; topic?: string | null; facts?: WordFacts | null; worth?: (Worth & { have: boolean }) | null }
+interface Found { term: string; meaning: string; native: Native; state: 'new' | 'saved' | 'waiting'; id: string | null; pos?: string | null; cefr?: string | null; topic?: string | null; facts?: WordFacts | null; worth?: (Worth & { have: boolean }) | null; /** The verdict is still being written. */ pending?: boolean }
 
 /** The same type, level and topic labels as on a saved word. A lookup can carry them too. */
 function WordTags({ term, pos, cefr, topic, facts }: { term: string; pos?: string | null; cefr?: string | null; topic?: string | null; facts?: WordFacts | null }) {
@@ -149,20 +151,6 @@ function WordTags({ term, pos, cefr, topic, facts }: { term: string; pos?: strin
       {level && <FactBadge by="cefr" value={level} />}
       {about && <FactBadge by="topic" value={about} />}
     </p>
-  );
-}
-
-const VERDICTS: Record<Worth['verdict'], [IconName, string]> = { learn: ['check', 'Worth learning'], understand: ['show', 'Just understand it'], skip: ['x', 'Not worth learning'] };
-
-/** Whether to learn a new word at all, why, and what people say instead. */
-function WorthIt({ worth: { verdict, why, instead, have }, native, learning }: { worth: Worth & { have: boolean }; native: Native; learning: Learning }) {
-  const [icon, label] = VERDICTS[verdict];
-  return (
-    <div className={`worth is-${verdict}`}>
-      <b><Icon name={icon} />{label}</b>
-      <Own still native={native}>{why}</Own>
-      {instead && <p>People say <b lang={learning}>{instead}</b>{have && ', which you already have'}</p>}
-    </div>
   );
 }
 
@@ -192,7 +180,8 @@ function WordBody({ word, sentence }: { word: string; sentence: string }) {
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const stop = new AbortController();
-    api<Found>('POST', 'lookup', { word, sentence }, stop.signal).then(setFound, () => !stop.signal.aborted && setFound('failed'));
+    // A meaning that is there already stays when the rest fails.
+    apiInPieces<Found>('lookup', { word, sentence }, stop.signal, setFound).then(setFound, () => !stop.signal.aborted && setFound((f) => (typeof f === 'object' ? { ...f, pending: false } : 'failed')));
     return () => stop.abort();
   }, [word, sentence, attempt]);
 
@@ -226,9 +215,10 @@ function WordBody({ word, sentence }: { word: string; sentence: string }) {
         <>
           <WordTags term={data.term} pos={data.pos} cefr={data.cefr} topic={data.topic} facts={data.facts} />
           <Own still native={data.native} className={!isFrame(data.term) && (data.facts || data.pos || data.cefr || data.topic) ? 'text-xl mt-2' : 'text-xl'}>{data.meaning}</Own>
-          {itself && <InOwn ask={(signal) => api<Meaning>('POST', 'lookup', { word, sentence, own: true }, signal)} />}
-          {worth && <WorthIt worth={worth} native={data.native} learning={learning} />}
-          {data.state === 'new' && (
+          {itself && <InOwn ask={(signal) => apiInPieces<Meaning>('lookup', { word, sentence, own: true }, signal)} />}
+          {worth && <WorthIt worth={worth} have={worth.have} native={data.native} learning={learning} />}
+          {data.pending && <><span role="status" className="sr">Checking whether it is worth learning</span><span className="sk mt-3" style={{ width: '100%', height: 96 }} /></>}
+          {data.state === 'new' && !data.pending && (
             <div className="mt-4 flex flex-wrap gap-2">
               {instead && <Button type="button" onClick={() => add(instead)}><Icon name="plus" />Add “{instead}”</Button>}
               <Button type="button" variant={worth && worth.verdict !== 'learn' ? 'secondary' : 'default'} onClick={() => add()}>{worth && worth.verdict !== 'learn' ? 'Add it anyway' : <><Icon name="plus" />Add to my words</>}</Button>

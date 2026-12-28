@@ -10,6 +10,7 @@ import { hasProgram } from './ai/program';
 import { PROVIDERS, type Batch, type Job, type JobSetting, type ProviderId } from './contract';
 import type { AiCall, AiResult, Deps, Photos, Provider } from './core/deps';
 import { AppError, isAppError } from './core/errors';
+import { lookupCall } from './core/lookup';
 import { createCommons, createOpenverse, createPexels, createPixabay, previewWith } from './core/photo-sources';
 import { LEARNING_INFO } from './languages';
 import { createBackup } from './backup';
@@ -112,6 +113,11 @@ function create() {
       const batch = maker.batch(write.provider);
       const cards = batch.cards.map((c) => (finder.isLooking(c.id) ? { ...c, stage: 'photo' as const } : c));
       return { ...batch, cards, photos: finder.state(photo.provider) };
+    },
+    /** Gets the AI ready to explain a word, when it is one that takes long to start. Asks nothing. */
+    readyForWords() {
+      const { jobs, learning, native, level } = store.settings();
+      if (jobs.check.provider === 'codex') programs.codex.prepare(lookupCall({ learning, native }, level), jobs.check.model);
     },
     /** Which services can be used right now, without asking them anything. */
     installed: (): Record<ProviderId, boolean> => {

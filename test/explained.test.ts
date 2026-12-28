@@ -13,7 +13,7 @@ import { card, fake, plan, written } from './helpers';
 const NOON = new Date(2026, 11, 20, 12).getTime();
 const moment = (ask: string, task: string, answer: string) => ({ ask: { native: ask, target: '=' }, task, answer, words: [{ target: 'meeting', native: 'when people sit and talk about work' }, { target: 'Monday', native: 'the day after Sunday' }] });
 const english = {
-  ...written, short: { native: 'move to a later time', target: '=' }, meaning: { native: 'to do something later than you planned', target: '=' }, tip: null,
+  ...written, short: { native: 'move to a later time', target: '=' }, meaning: { native: 'to do something later than you planned', target: '=' }, tip: null, worth: { verdict: 'learn' as const, why: 'People say it at work every day.', instead: null },
   situations: [
     moment('Two people are ill today.', 'Tell your team.', 'We need to *postpone* the meeting to Monday.'),
     moment('The client is late.', 'Tell your boss.', 'I *postponed* the meeting until Monday.'),
@@ -100,4 +100,17 @@ test('a text says itself which language it is in', () => {
   assert.equal(tongueOf('Be careful', { learning: 'en', native: 'arz' }), 'en');
   assert.equal(tongueOf('postpone معناها تأجيل', { learning: 'en', native: 'ar' }), 'ar');
   assert.equal(tongueOf('Vorsicht', { learning: 'de', native: 'fr' }), 'fr');
+});
+
+test('the meaning of a tapped word is told before the verdict', async () => {
+  const answer = { term: 'leash', meaning: 'حبل الكلب', type: 'noun', cefr: 'B1', topic: 'daily life', worth: { verdict: 'learn', why: 'ده اسمه العادي.', instead: null } };
+  const told: string[] = [];
+  const looked = await lookUp(async (call) => {
+    const text = JSON.stringify(answer);
+    for (let i = 10; i < text.length; i += 10) call.onText?.(text.slice(0, i));
+    told.push('all');
+    return { data: answer, model: 'm', inputTokens: 1, outputTokens: 1 };
+  }, { learning: 'en', native: 'arz' }, 'B1', 'leash', 'The leash broke.', undefined, (m) => told.push(m.meaning));
+  assert.deepEqual(told, ['حبل الكلب', 'all']);
+  assert.equal(looked.worth.verdict, 'learn');
 });

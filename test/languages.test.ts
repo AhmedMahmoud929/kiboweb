@@ -15,6 +15,7 @@ const situation = { ask: { native: 'La réunion est demain, mais le client la ve
 const written = {
   ipa: '/x/', short: { native: 'reporter', target: 'auf später legen' }, meaning: { native: 'mettre à plus tard', target: 'etwas später machen' }, example: 'Wir mussten die Reise *verschieben*.',
   phrases: ['einen Termin verschieben', 'auf Montag verschieben', 'die Reise verschieben'], tip: null, situations: [situation, situation, situation], facts: card.facts,
+  worth: { verdict: 'learn' as const, why: 'On le dit tous les jours au travail.', instead: null },
 };
 const german: CardData = { ...card, ...written, learning: 'de', native: 'fr', term: 'verschieben' };
 

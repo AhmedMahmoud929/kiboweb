@@ -11,6 +11,7 @@ import { pickSceneSystem, pickSystem, planSystem, queriesSystem, sceneSystem, ta
 import { Pick, Plan, Queries, Written } from './schemas';
 import { dictionaryForm, normaliseInput } from './term';
 import { cardProblems, mirrored } from './validate';
+import { tidyWorth } from './worth';
 
 export type Made =
   | { status: 'ok'; card: CardData }
@@ -130,7 +131,7 @@ async function writeCard(deps: Deps, { learning, native, level }: CardJob, term:
   const parse = (data: unknown): Parsed<CardData> => {
     const written = parseWith(Written, data);
     if (!written.ok) return written;
-    const card = parseWith(CardData, { ...mirrored({ learning, native }, written.value), learning, native, term, level, pos: plan.pos, gloss: plan.gloss, image: null, queries: [...plan.queries, ...plan.backupQueries] });
+    const card = parseWith(CardData, { ...mirrored({ learning, native }, written.value), worth: tidyWorth(written.value.worth, term, learning), learning, native, term, level, pos: plan.pos, gloss: plan.gloss, image: null, queries: [...plan.queries, ...plan.backupQueries] });
     if (!card.ok) return card;
     const problems = cardProblems(card.value);
     return problems.length ? { ok: false, problems } : card;

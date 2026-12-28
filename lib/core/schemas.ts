@@ -24,7 +24,7 @@ export const Pick = z.object({ choice: z.number().int().min(0).max(OFFERED) });
 
 /** `emoji` is not asked for: only cards with a drawing need it, and they get it later. */
 const Moments = z.array(Situation.omit({ emoji: true })).length(3);
-export const Written = CardData.pick({ ipa: true, short: true, meaning: true, example: true, phrases: true, tip: true }).extend({ situations: Moments, phrases: z.array(z.string()).length(3), facts: WordFacts });
+export const Written = CardData.pick({ ipa: true, short: true, meaning: true, example: true, phrases: true, tip: true }).extend({ situations: Moments, phrases: z.array(z.string()).length(3), facts: WordFacts, worth: Worth });
 
 export const Described = z.object({ words: z.array(WordFacts.extend({ number: z.number().int() })) });
 
@@ -43,7 +43,7 @@ export const Checked = z.object({
 });
 export type Checked = z.infer<typeof Checked>;
 
-export const Looked = z.object({
+export const Meant = z.object({
   term: z.string().min(1).max(60),
   meaning: z.string().min(1).max(120),
   /** Part of speech of this meaning, the same set as a saved card's facts. */
@@ -51,8 +51,10 @@ export const Looked = z.object({
   /** The level at which learners usually meet this meaning, not the learner's own level. */
   cefr: z.enum(CEFR),
   topic: z.enum(WORD_TOPICS),
-  worth: Worth,
 });
+export type Meant = z.infer<typeof Meant>;
+/** The verdict is last, so that the meaning can be shown before it. */
+export const Looked = Meant.extend({ worth: Worth });
 export type Looked = z.infer<typeof Looked>;
 
 /** The structures found in a text. */

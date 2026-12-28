@@ -276,3 +276,17 @@ test('today knows how many cards were reviewed', () => {
   clock.now += DAY;
   assert.equal(store.counts().done, 0);
 });
+
+test('a new card that is not worth learning can be made for the word people say instead', () => {
+  const { store, learn } = world();
+  const cool = learn('cool');
+  store.enqueue([{ text: 'groovy' }]);
+  const [groovy] = store.batch();
+  assert.ok(groovy);
+  store.setMade(groovy.id, { ...card, term: 'groovy', example: 'What a *groovy* party!', worth: { verdict: 'skip', why: 'قديمة', instead: 'cool' } });
+  assert.throws(() => store.swap(groovy.id), /already have/);
+  store.remove(cool);
+  store.swap(groovy.id);
+  const [now] = store.batch();
+  assert.deepEqual([now?.input, now?.context, now?.status, now?.sure, now?.data], ['cool', 'What a cool party!', 'queued', true, null]);
+});

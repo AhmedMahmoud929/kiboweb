@@ -133,6 +133,16 @@ export const factsSystem = (learning: Learning) => `You describe ${LEARNING_INFO
 ${DATA_RULE}
 Each line of <words> has a number, a word and its meaning. Answer with one entry in words for each line, with its number. ${FACTS(LEARNING_INFO[learning].name)}`;
 
+/** An honest verdict: most words are fine, and the few that would sound odd have to be named. */
+const worthRule = (tongues: Tongues, level: Cefr) => {
+  const { target, own } = both(tongues);
+  return `The learner wants to sound like people do today and has no feeling yet for a word that hardly anyone says, that is old, or that is embarrassing. Judge by how adult native speakers of ${target} really speak and write now, not by the text the word stands in: an old story or a comedy is full of words nobody uses any more.
+  verdict: "learn" when people today really say or write it, also when it is formal, informal, specific or hard: "hinder" is normal in a report, and "leash" is simply the name of a thing. "understand" when the learner will meet it but would sound odd saying it: literary, very formal, of one region or one profession, slang of one group or age, rude or vulgar, or a name. "skip" when it is not worth the time: old-fashioned or dead, also when everybody still understands it ("groovy", "swell"), very rare, slang that is over, or a word that makes people cringe when someone says it seriously.
+  Most words are "learn". Never lower a word only for being informal, new or above the learner's level, and never call one cringe because of your own taste. When you are not sure, choose the kinder verdict and let why say what you are sure of.
+  why: one sentence of at most 16 words that gives the real reason: who says it, where, or since when nobody does. For "learn", say where it is used. Never only that it is common or useful. It is in ${explainsItself(tongues) ? voiceOf(tongues, level) : VOICE[tongues.native]}.${explainsItself(tongues) ? '' : ` Write nothing in it that is not ${own}, apart from words of ${target} being talked about.`}
+  instead: for "understand" and "skip", the one word or phrase in ${target} that people say today for this meaning, in its dictionary form and nothing else. Null for "learn", and when there is no such word.`;
+};
+
 export const writeSystem = (level: Cefr, view: PhotoView, tongues: Tongues) => {
   const { learning, native } = tongues;
   const { target, own } = both(tongues);
@@ -152,6 +162,7 @@ Rules:
 ${situationRules(tongues)}
 - ${explained(tongues, own)} means ${voiceOf(tongues, level)}. The learner may be a woman or a man, married or not: never have them speak to or about ${PARTNER[native] ?? ''}a wife or a husband. Keep ask, task, meaning and tip short. Never translate word by word.
 - facts: for the learner's statistics, never shown on the card. ${FACTS(target)}
+- worth: whether this word, in this meaning, deserves the learner's time. ${worthRule(tongues, level)}
 - ipa: ${LEARNING_INFO[learning].accent} pronunciation between slashes.${sameFor(learning)}`;
 };
 
@@ -202,16 +213,6 @@ Rules:${talk ? TALK_RULES : structure ? STRUCTURE_RULES : ''}
   say: learners often go a long way round: they repeat "was", set the scene first and say what everybody knows. Say it directly, usually shorter, in one sentence or two short ones. "This morning while I was walking there was a bike that was about to hit me but I dodged onto the pavement" becomes "A bike almost hit me this morning, but I dodged it just in time." Keep who, when and what happened, and add nothing.${talk ? '' : ` It uses the given ${structure ? 'structure' : 'word'}.`} Otherwise it has words that a ${level} learner can use again. When better is already how people say it, say is the same sentence.
   note: one sentence of at most 16 words that names what makes it better, so that they can do the same next time. Never only that it is shorter or more natural: name the words that do it. When nothing changed, say what is good about their sentence.
 - why, otherWord and native.note are in ${voiceOf(tongues, level)}.${NATIVE_INFO[native].script === 'Arabic' ? ` The only Latin letters allowed are ${target} words being taught; never write an Arabic word in Latin letters.` : ` Put ${target} words being taught between “ ”.`} Never blame the learner.${sameFor(learning)}${native === 'arz' || explainsItself(tongues) ? '' : `\nWrite nothing in why, otherWord and native.note that is not ${own}, apart from the words being taught.`}`;
-};
-
-/** An honest verdict: most words are fine, and the few that would sound odd have to be named. */
-const worthRule = (tongues: Tongues, level: Cefr) => {
-  const { target, own } = both(tongues);
-  return `The learner wants to sound like people do today and has no feeling yet for a word that hardly anyone says, that is old, or that is embarrassing. Judge by how adult native speakers of ${target} really speak and write now, not by the text the word stands in: an old story or a comedy is full of words nobody uses any more.
-  verdict: "learn" when people today really say or write it, also when it is formal, informal, specific or hard: "hinder" is normal in a report, and "leash" is simply the name of a thing. "understand" when the learner will meet it but would sound odd saying it: literary, very formal, of one region or one profession, slang of one group or age, rude or vulgar, or a name. "skip" when it is not worth the time: old-fashioned or dead, very rare, slang that is over, or a word that makes people cringe when someone says it seriously.
-  Most words are "learn". Never lower a word only for being informal, new or above the learner's level, and never call one cringe because of your own taste. When you are not sure, choose the kinder verdict and let why say what you are sure of.
-  why: one sentence of at most 16 words that gives the real reason: who says it, where, or since when nobody does. For "learn", say where it is used. Never only that it is common or useful. It is in ${explainsItself(tongues) ? voiceOf(tongues, level) : VOICE[tongues.native]}.${explainsItself(tongues) ? '' : ` Write nothing in it that is not ${own}, apart from words of ${target} being talked about.`}
-  instead: for "understand" and "skip", the one word or phrase in ${target} that people say today for this meaning, in its dictionary form and nothing else. Null for "learn", and when there is no such word.`;
 };
 
 export const lookupSystem = (tongues: Tongues, level: Cefr) => {

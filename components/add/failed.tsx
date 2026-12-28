@@ -13,7 +13,7 @@ import { useShell } from '../shell';
 export const nameOf = (c: BatchCard) => c.data?.term ?? c.input;
 
 /** Changes a card that is being made, and shows what came of it. */
-function useAct() {
+export function useAct() {
   const { setBatch, toast } = useShell();
   return (body: object) => api<Batch>('POST', 'batch', body).then(setBatch, (e: unknown) => toast(messageOf(e)));
 }

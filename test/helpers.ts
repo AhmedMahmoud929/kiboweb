@@ -12,6 +12,7 @@ export const written = {
   example: 'They had to *postpone* the match because of the rain.', phrases: ['postpone a meeting', 'postpone a trip', 'postpone until Monday'], tip: null,
   situations: [situation('بكرة'), situation('النهاردة'), situation('بعد ساعة')],
   facts: { type: 'verb' as const, cefr: 'B1' as const, topic: 'work' as const, register: 'neutral' as const, common: 'common' as const, family: ['postponement'] },
+  worth: { verdict: 'learn' as const, why: 'بتتقال في الشغل كل يوم.', instead: null },
 };
 export const plan = {
   known: true, term: 'postpone', suggestion: null, pos: 'verb', gloss: 'move to a later time',

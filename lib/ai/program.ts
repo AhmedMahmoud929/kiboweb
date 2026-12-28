@@ -111,6 +111,10 @@ export interface Output { code: number | null; stdout: string; stderr: string }
 export interface Runner {
   /** Starts the program and waits for it to end. */
   run(args: string[], input: string, options?: { signal?: AbortSignal | undefined; urgent?: boolean | undefined; timeoutMs?: number }): Promise<Output>;
+  /** Starts the program and leaves it running. */
+  open(args: string[]): Child;
+  /** The empty folder it is started in. */
+  folder(): string;
   failure(message: string, reason?: Reason): AppError;
 }
 
@@ -173,16 +177,25 @@ export function createRunner(spec: ProgramSpec, { env, spawn = nodeSpawn as unkn
       child.stdin.end(input);
     });
 
+  const find = (): Program => {
+    try {
+      return findProgram(spec, thisMachine(env));
+    } catch (error) {
+      throw new AppError('unavailable', error instanceof Error ? error.message : `${spec.name} was not found.`, 'not_installed');
+    }
+  };
+  const folder = () => (cwd ||= mkdtempSync(join(tmpdir(), `kiboweb-${spec.command}-`)));
+
   return {
     failure,
+    folder,
+    open(args) {
+      const program = find();
+      return spawn(program.command, [...program.args, ...args], { cwd: folder(), env: childEnv, windowsHide: true, shell: false });
+    },
     async run(args, input, { signal, urgent, timeoutMs = usual } = {}) {
-      let program: Program;
-      try {
-        program = findProgram(spec, thisMachine(env));
-      } catch (error) {
-        throw new AppError('unavailable', error instanceof Error ? error.message : `${spec.name} was not found.`, 'not_installed');
-      }
-      cwd ||= mkdtempSync(join(tmpdir(), `kiboweb-${spec.command}-`));
+      const program = find();
+      folder();
       // A learner who is waiting does not queue behind cards made in the background.
       if (urgent) return exec(program, args, input, timeoutMs, signal);
       await takeSlot();

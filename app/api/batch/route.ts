@@ -12,6 +12,8 @@ const Action = z.discriminatedUnion('do', [
   z.object({ do: z.literal('photos') }),
   z.object({ do: z.literal('accept'), ids: z.array(z.string()).max(1000) }),
   z.object({ do: z.literal('retry'), id: z.string(), text: z.string().trim().min(1).max(MAX_TERM).optional(), sure: z.boolean().optional() }),
+  /** Makes the card for the word that people say instead. */
+  z.object({ do: z.literal('swap'), id: z.string() }),
   /** Undo of a removed card. */
   z.object({ do: z.literal('restore'), id: z.uuid(), data: CardData }),
 ]);
@@ -27,6 +29,7 @@ export const POST = route(async (request) => {
   else if (action.do === 'photos') finder.start(true);
   else {
     if (action.do === 'retry') store.retry(action.id, action.text, action.sure);
+    else if (action.do === 'swap') store.swap(action.id);
     maker.start();
   }
   return batch();

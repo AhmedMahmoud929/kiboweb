@@ -13,6 +13,8 @@ export interface AiCall {
   /** Someone is looking at the page and waiting: goes ahead of cards made in the background. */
   urgent?: boolean;
   signal?: AbortSignal | undefined;
+  /** Called with all of the answer so far, by the services that tell it while they write. */
+  onText?: ((text: string) => void) | undefined;
 }
 export interface AiResult {
   data: unknown;

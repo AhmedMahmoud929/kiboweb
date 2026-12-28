@@ -50,7 +50,7 @@ export function createMaker(store: Store, deps: () => Deps, now: () => number = 
       return running > 0;
     },
     batch(provider: ProviderId): Omit<Batch, 'photos'> {
-      const cards = store.batch().map(({ id, input, learning, status, error, detail, data }) => ({ id, input, learning, status: status as Batch['cards'][number]['status'], stage: progress.get(id)?.stage ?? null, photo: data?.image?.url ?? progress.get(id)?.photo ?? null, error, detail, owned: detail ? store.idOf(detail, id) : null, data }));
+      const cards = store.batch().map(({ id, input, learning, status, error, detail, data }) => ({ id, input, learning, status: status as Batch['cards'][number]['status'], stage: progress.get(id)?.stage ?? null, photo: data?.image?.url ?? progress.get(id)?.photo ?? null, error, detail, owned: detail ? store.idOf(detail, id) : null, have: !!data?.worth?.instead && !!store.idOf(data.worth.instead, id), data }));
       const left = cards.filter((c) => c.status === 'queued' || c.status === 'making').length;
       const each = store.cardTime();
       return { cards, stopped: stopped && left ? { reason: stopped, provider } : null, secondsLeft: left && each ? Math.ceil(left / AT_ONCE) * each : null };

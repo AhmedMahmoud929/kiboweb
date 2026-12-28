@@ -18,7 +18,8 @@ import { Hear, Key, Own } from '../common';
 import { FindPhotos } from '../find-photos';
 import { FactBadge, TypeBadge } from '../words/fact-badge';
 import { Edit } from '../words/word';
-import { Failed, nameOf, RemoveAll, useRemove } from './failed';
+import { WorthIt } from '../words/worth';
+import { Failed, nameOf, RemoveAll, useAct, useRemove } from './failed';
 
 const wordsCount = (n: number) => (n === 1 ? '1 word' : `${n} words`);
 
@@ -26,6 +27,7 @@ export function CheckCards() {
   const router = useRouter();
   const { batch, setBatch, refreshBatch, toast } = useShell();
   const remove = useRemove();
+  const act = useAct();
   const [editing, setEditing] = useState<string | null>(null);
   const [photoOf, setPhotoOf] = useState<string | null>(null);
   const [added, setAdded] = useState(0);
@@ -109,6 +111,12 @@ export function CheckCards() {
                   <div>
                     <div className="t"><h2 lang={c.data.learning}>{shown}</h2><Hear learning={c.data.learning} text={shown} label={`Hear ${shown}`} /><Own native={c.data.native} known={c.data.home?.short}>{c.data.short.native}</Own></div>
                     <p className="tags">{c.data.facts ? <><FactBadge by="type" value={c.data.facts.type} /><FactBadge by="cefr" value={c.data.facts.cefr} /><FactBadge by="topic" value={c.data.facts.topic} /></> : c.data.pos && <TypeBadge pos={c.data.pos} />}</p>
+                    {c.data.worth && (
+                      <div className="verdict-of">
+                        <WorthIt worth={c.data.worth} have={c.have} native={c.data.native} learning={c.data.learning} />
+                        {c.data.worth.instead && !c.have && <Button type="button" variant="secondary" onClick={() => act({ do: 'swap', id: c.id })}>Use “{c.data.worth.instead}” instead</Button>}
+                      </div>
+                    )}
                     <p className="ex"><Sentence text={c.data.example} learning={c.data.learning} /></p>
                     <Situations data={c.data} />
                   </div>

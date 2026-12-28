@@ -429,6 +429,14 @@ export function openStore(file: string, now: () => number = Date.now) {
       if (text && find(normaliseInput(text))) throw new AppError('bad_request', `You already have “${text}”.`);
       run("UPDATE cards SET status = 'queued', input = ?, sure = ?, error = NULL, detail = NULL WHERE id = ?", text ?? card.input, Number(sure), id);
     },
+    /** Makes a card that waits to be checked again, for the word people say instead. The old example with that word in it tells the meaning. */
+    swap(id: string) {
+      const { status, data } = get(id);
+      const instead = data?.worth?.instead;
+      if (status !== 'draft' || !instead) return;
+      if (find(normaliseInput(instead))) throw new AppError('bad_request', `You already have “${instead}”.`);
+      run("UPDATE cards SET status = 'queued', input = ?, context = ?, term = NULL, data = NULL, sure = 1 WHERE id = ?", instead, data.example.replace(/\*[^*]*\*/, instead), id);
+    },
     noteCardTime: (seconds: number) => void putKv('cardTime', String(Math.round((Number(kv('cardTime') ?? seconds) * 2 + seconds) / 3))),
     cardTime: (): number | null => Number(kv('cardTime')) || null,
     /** Moves checked cards into the reviews. */

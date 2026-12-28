@@ -1,8 +1,10 @@
 // OpenAI's Codex, with everything that acts on the computer turned off: it only reads the call and answers.
 import { z } from 'zod';
-import type { Provider } from '../core/deps';
+import type { AiCall, Provider } from '../core/deps';
+import { isAppError, type Reason } from '../core/errors';
 import type { Model } from '../providers';
 import { jsonSchema, parseJson, strictSchema } from './api';
+import { createCodexLive } from './codex-live';
 import { createRunner, jsonIn, jsonLines, withFiles, type ProgramOptions, type ProgramSpec } from './program';
 
 export const CODEX: ProgramSpec = {
@@ -25,7 +27,8 @@ function errorOf(line: Record<string, unknown>): string | undefined {
 }
 
 export function createCodex(options: ProgramOptions) {
-  const { run, failure } = createRunner(CODEX, options);
+  const runner = createRunner(CODEX, options);
+  const { run, failure } = runner;
   // A version refuses to start when asked to turn off something it does not know.
   let known: Promise<string[]> | undefined;
   const switches = () => (known ??= run(['features', 'list'], '', { urgent: true, timeoutMs: 15_000 }).then(
@@ -33,7 +36,25 @@ export function createCodex(options: ProgramOptions) {
     (error: unknown) => { known = undefined; throw error; },
   ));
 
+  const live = createCodexLive(runner, switches);
+  const rulesOf = (call: AiCall) => `${call.system}\nAnswer directly, without using any tool. Follow every limit in this JSON schema: ${JSON.stringify(jsonSchema(call.schema))}`;
+  const effortOf = (call: AiCall) => (call.job === 'write' ? 'medium' : 'low');
+  /** Someone is waiting, and there is no photo to send along. */
+  const isLive = (call: AiCall) => Boolean(call.urgent) && call.content.every((c) => c.type === 'text');
+  /** Asking in another way would end the same. */
+  const FINAL = new Set<Reason | undefined>(['signed_out', 'limit', 'offline', 'timeout', 'not_installed']);
+
   const ask: Provider = async (call, model) => {
+    if (isLive(call)) {
+      try {
+        const text = call.content.map((c) => (c.type === 'text' ? c.text : '')).join('\n');
+        const { text: answer, ...used } = await live.ask({ model, system: rulesOf(call), text, schema: strictSchema(jsonSchema(call.schema)), effort: effortOf(call), signal: AbortSignal.any([...(call.signal ? [call.signal] : []), AbortSignal.timeout(options.timeoutMs ?? 240_000)]), onText: call.onText });
+        return { data: parseJson(answer), model, ...used };
+      } catch (error) {
+        if (call.signal?.aborted || (isAppError(error) && FINAL.has(error.reason))) throw error;
+        // An older Codex, or one that broke off: started for this one call it may still work.
+      }
+    }
     const off = await switches();
     const schema = jsonSchema(call.schema);
     const images = call.content.flatMap((c) => (c.type === 'image' ? [c] : []));
@@ -41,14 +62,14 @@ export function createCodex(options: ProgramOptions) {
     const text = call.content.map((c) => (c.type === 'text' ? c.text : `(attached image ${++n})`)).join('\n');
     const nameOf = (i: number) => `image-${i + 1}.${images[i]?.mediaType.split('/')[1] ?? 'jpg'}`;
     const files = {
-      'system.md': `${call.system}\nAnswer directly, without using any tool. Follow every limit in this JSON schema: ${JSON.stringify(schema)}`,
+      'system.md': rulesOf(call),
       'schema.json': JSON.stringify(strictSchema(schema)),
       ...Object.fromEntries(images.map((image, i) => [nameOf(i), Buffer.from(image.base64, 'base64')])),
     };
     const { code, stdout, stderr } = await withFiles(files, (path) => run([
       'exec', '--json', '--ephemeral', '--ignore-user-config', '--ignore-rules', '--skip-git-repo-check', '-s', 'read-only',
-      '--output-schema', path('schema.json'), '-m', model, '-c', `model_reasoning_effort="${call.job === 'write' ? 'medium' : 'low'}"`,
-      '-c', 'web_search="disabled"', '-c', `model_instructions_file=${JSON.stringify(path('system.md'))}`,
+      '--output-schema', path('schema.json'), '-m', model, '-c', `model_reasoning_effort="${effortOf(call)}"`,
+      '-c', 'web_search="disabled"', '-c', 'skills.include_instructions=false', '-c', 'project_doc_max_bytes=0', '-c', `model_instructions_file=${JSON.stringify(path('system.md'))}`,
       ...off.flatMap((name) => ['--disable', name]), ...images.flatMap((_, i) => ['-i', path(nameOf(i))]), '--', '-',
     ], text, call));
     const lines = jsonLines(stdout);
@@ -64,5 +85,7 @@ export function createCodex(options: ProgramOptions) {
     const list = List.safeParse(jsonIn((await run(['debug', 'models'], '', { urgent: true, timeoutMs: 15_000 })).stdout));
     return list.success ? list.data.models.filter((m) => (m.visibility ?? 'list') === 'list').map((m) => ({ id: m.slug, name: m.display_name })) : null;
   };
-  return { ask, models };
+  /** Gets ready for calls like this one, so that the first answer comes as fast as the next. */
+  const prepare = (call: AiCall, model: string) => live.prepare(model, rulesOf(call));
+  return { ask, models, prepare };
 }

@@ -78,6 +78,8 @@ export const CardData = z.object({
   home: z.object({ native: z.enum(NATIVE), short: z.string(), meaning: z.string(), situations: z.array(z.string()) }).nullish(),
   /** Missing on cards made before 26 December 2026 until they are looked up. */
   facts: WordFacts.nullish(),
+  /** Told while a new card is checked. Missing on cards made before 28 December 2026. */
+  worth: Worth.nullish(),
 });
 export type CardData = z.infer<typeof CardData>;
 
@@ -404,7 +406,7 @@ export interface QueueItem {
 }
 
 /** One line on the page that follows cards being made. */
-export interface BatchCard { id: string; input: string; learning: Learning; status: Exclude<CardStatus, 'active'>; stage: 'read' | 'photo' | 'write' | null; /** Shown as soon as it is found, before the card is written. */ photo: string | null; error: CardError | null; detail: string | null; /** The learner's card for the word in `detail`. */ owned: string | null; data: CardData | null }
+export interface BatchCard { id: string; input: string; learning: Learning; status: Exclude<CardStatus, 'active'>; stage: 'read' | 'photo' | 'write' | null; /** Shown as soon as it is found, before the card is written. */ photo: string | null; error: CardError | null; detail: string | null; /** The learner's card for the word in `detail`. */ owned: string | null; /** Whether they already have what people say instead of this word. */ have: boolean; data: CardData | null }
 export interface Batch {
   cards: BatchCard[];
   /** Why the AI stopped answering; the waiting cards stay where they are. */

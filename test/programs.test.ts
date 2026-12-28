@@ -127,3 +127,61 @@ test('a free plan says when it is used up, and a full minute is waited out', asy
   assert.deepEqual(await run([() => Response.json({ error: { message: 'Rate limit exceeded: free-models-per-day' } }, { status: 429 })], {}, 'openrouter'), ['day', []]);
   assert.deepEqual(await run([() => new Response('busy', { status: 429 }), good]), ['ok', [1000]]);
 });
+
+/** A Codex that keeps running. `answer` says what comes back for a question; undefined breaks the program off. */
+function running(answer: (text: string) => string[] | undefined) {
+  const starts: string[][] = [];
+  const asked: { method: string; params: Record<string, unknown> }[] = [];
+  const spawn: Spawn = (_command, args) => {
+    starts.push(args);
+    const events = new EventEmitter();
+    const [stdin, stdout, stderr] = [new PassThrough(), new PassThrough(), new PassThrough()];
+    const end = (code: number) => { stdout.end(); stderr.end(); setTimeout(() => events.emit('close', code), 2); };
+    if (args[0] === 'features') { stdout.write('shell_tool  stable  true\n'); end(0); }
+    if (args[0] === 'exec') { stdout.write('{"type":"item.completed","item":{"type":"agent_message","text":"{\\"a\\":\\"once\\"}"}}\n'); end(0); }
+    const send = (message: object) => stdout.write(`${JSON.stringify(message)}\n`);
+    let threads = 0;
+    if (args[0] === 'app-server') stdin.on('data', (chunk) => String(chunk).trim().split('\n').forEach((line) => {
+      const { id, method, params } = JSON.parse(line) as { id?: number; method: string; params: Record<string, unknown> };
+      asked.push({ method, params });
+      const threadId = params?.threadId;
+      if (id !== undefined) send({ id, result: method === 'thread/start' ? { thread: { id: `t${++threads}` } } : method === 'config/read' ? { config: { mcp_servers: { mine: {} } } } : {} });
+      if (method !== 'turn/start') return;
+      const parts = answer((params.input as { text: string }[])[0]?.text ?? '');
+      if (!parts) return end(1);
+      send({ method: 'turn/started', params: { threadId, turn: { id: 'x' } } });
+      for (const delta of parts) send({ method: 'item/agentMessage/delta', params: { threadId, delta } });
+      send({ method: 'thread/tokenUsage/updated', params: { threadId, tokenUsage: { last: { inputTokens: 7, outputTokens: 2 } } } });
+      send({ method: 'turn/completed', params: { threadId, turn: { id: 'x', error: null } } });
+    }));
+    return Object.assign(events, { stdin, stdout, stderr, kill: () => { end(0); return true; } });
+  };
+  return { starts, asked, options: { spawn, env: { CODEX_PATH: process.execPath } } };
+}
+const urgent: AiCall = { ...call, content: [{ type: 'text', text: 'hello' }], urgent: true };
+
+test('Codex keeps running for someone who waits, tells the answer while it comes, and has the next conversation open', async () => {
+  const w = running(() => ['{"a":', '"b"}']);
+  const { ask, prepare } = createCodex(w.options);
+  prepare(urgent, 'm');
+  const seen: string[] = [];
+  assert.deepEqual(await ask({ ...urgent, onText: (t) => seen.push(t) }, 'm'), { data: { a: 'b' }, model: 'm', inputTokens: 7, outputTokens: 2 });
+  await ask(urgent, 'm');
+  assert.deepEqual(seen, ['{"a":', '{"a":"b"}']);
+  assert.deepEqual(w.starts.map((s) => s[0]), ['features', 'app-server']);
+  const threads = w.asked.filter((a) => a.method === 'thread/start').map((a) => a.params);
+  assert.equal(threads.length, 3, 'one for each question and one ahead');
+  assert.deepEqual([threads[0]?.ephemeral, threads[0]?.sandbox, (threads[0]?.config as Record<string, unknown>)['mcp_servers.mine.enabled']], [true, 'read-only', false]);
+  assert.deepEqual(w.asked.filter((a) => a.method === 'turn/start').map((a) => a.params.threadId), ['t1', 't2'], 'a word does not see the one before');
+});
+
+test('Codex is started for the one question when the running one breaks off, and a stopped question ends at once', async () => {
+  const w = running(() => undefined);
+  assert.deepEqual((await createCodex(w.options).ask(urgent, 'm')).data, { a: 'once' });
+  const silent = running(() => []);
+  const stop = new AbortController();
+  const waiting = createCodex(silent.options).ask({ ...urgent, signal: stop.signal, onText: () => {} }, 'm');
+  stop.abort();
+  await assert.rejects(waiting, { reason: 'timeout' });
+  assert.equal(silent.starts.some((s) => s[0] === 'exec'), false);
+});
