@@ -38,7 +38,7 @@ The first run asks a few short questions: which language, your level, where you 
 
 ### Today
 
-The page you open every day, shown at the top of this README. One button starts the reviews that are due, or continues what you began. Below it are the streak, the goals of the day, the episode or story you left half way, your next badges and a box to add words quickly.
+The page you open every day, shown at the top of this README. One button starts the reviews that are due, or continues what you began. Beside it are the cards of today, counted as in Anki: New (never reviewed), Learn (forgotten the last time) and Due (the other reviews). Below it are the streak, the goals of the day, the episode or story you left half way, your next badges and a box to add words quickly.
 
 The pyramid is your hours goal: one square is one hour, and it fills from the bottom as you study. Only study counts: reviews, speaking, the library, structures, stories and your words. Today, Progress, AI usage and Settings don't, and the clock stops after a minute without a touch. Hours outside KiboWeb count too. Log a film, a book, a lesson or a conversation and it joins the same pyramid.
 

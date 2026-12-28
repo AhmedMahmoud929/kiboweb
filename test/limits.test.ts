@@ -92,3 +92,24 @@ test('one word can be practised over the limit', () => {
   assert.equal(store.queue().length, 0);
   assert.equal(store.queueOf(store.words()[0]!.id).length, 1);
 });
+
+test('the cards of today are counted by kind, as Anki does', () => {
+  const { clock, store, add } = world({ newPerDay: 2, reviewsPerDay: 200 });
+  const kinds = () => { const { fresh, relearn, due } = store.counts(); return [fresh, relearn, due - fresh - relearn]; };
+  const grade = (rating: 'again' | 'good') => { const [first] = store.queue(); assert.ok(first); store.review({ cardId: first.id, rating, answer: 'a', result: right }); return first.id; };
+  add(2);
+  assert.deepEqual(kinds(), [2, 0, 0]);
+  grade('again'); grade('good');
+  assert.deepEqual(kinds(), [0, 0, 0], 'a forgotten card is back tomorrow');
+  clock.now += 60 * DAY;
+  add(5);
+  assert.deepEqual(kinds(), [2, 1, 1]);
+  store.saveSettings({ reviewsPerDay: 1 });
+  assert.deepEqual(kinds(), [0, 1, 0], 'only what the limit lets through');
+  store.saveSettings({ reviewsPerDay: 200 });
+  clock.now += DAY;
+  const id = grade('good');
+  assert.deepEqual(kinds(), [2, 0, 1], 'remembered, so no longer in Learn');
+  store.undoReview(id);
+  assert.deepEqual(kinds(), [2, 1, 1]);
+});

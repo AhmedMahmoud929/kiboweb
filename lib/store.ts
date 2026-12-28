@@ -285,6 +285,9 @@ export function openStore(file: string, now: () => number = Date.now) {
   const share = () => shareOf({ limit: limits(), more: moreToday(), done: doneToday(), waiting: waitingBy(endOfDay(now())) });
   /** What is left to review today, within the limits. */
   const dueCount = () => { const { today } = share(); return today.new + today.reviews; };
+  /** How many of the first `most` reviews of today were forgotten the last time: what Anki calls Learn. */
+  const relearning = (most: number) => Number(one(`SELECT count(*) AS n FROM (SELECT id AS card FROM cards WHERE status = 'active' AND paused = 0 AND learning = ? AND reps > 0 AND due <= ? ORDER BY due, created_at LIMIT ?)
+    WHERE (SELECT rating FROM reviews WHERE card_id = card ORDER BY id DESC LIMIT 1) = 'again'`, learning(), endOfDay(now()), most)?.n);
   /** Finds a word in the learner's own list, in any form: "suppliers" is "supplier". */
   const find = (word: string): CardRow | null => {
     const key = normaliseInput(word);
@@ -637,7 +640,7 @@ export function openStore(file: string, now: () => number = Date.now) {
       const waiting = waitingBy(endOfDay(endOfDay(now()) + DAY / 2));
       const next = shareOf({ limit: limits(), more: { new: 0, reviews: 0 }, done: { new: 0, reviews: 0 }, waiting: { new: waiting.new - today.new, reviews: waiting.reviews - today.reviews } }).today;
       return {
-        total: count('1'), due, fresh: today.new, /** Over the limits of today. */ held, done: done.new + done.reviews, tomorrow: next.new + next.reviews,
+        total: count('1'), due, fresh: today.new, /** Of the reviews, those forgotten the last time. */ relearn: relearning(today.reviews), /** Over the limits of today. */ held, done: done.new + done.reviews, tomorrow: next.new + next.reviews,
         minutes: Math.max(1, minutesFor(due)),
         ready: Number(one("SELECT count(*) AS n FROM cards WHERE status = 'draft'")?.n), making: Number(one("SELECT count(*) AS n FROM cards WHERE status IN ('queued', 'making')")?.n),
         failed: Number(one("SELECT count(*) AS n FROM cards WHERE status = 'failed'")?.n),

@@ -27,19 +27,19 @@ export function Today({ counts, progress, goals, next, story, photo }: { next: N
   const router = useRouter();
   /** Badges are shown first; an unlocked feature waits for them. */
   const [cheering, setCheering] = useState(goals.news.badges.length > 0);
-  const { due, done, fresh, total, minutes, tomorrow, held } = counts;
+  const { due, done, fresh, relearn, total, minutes, tomorrow, held } = counts;
   const waiting = heldText(held);
   const tomorrowText = tomorrow ? `Tomorrow: ${count(tomorrow, 'review')}.` : 'Nothing tomorrow either.';
   const chapter = story.state === 'ready' ? story.story?.chapter : null;
   useKeys({ Enter: due > 0 && (() => router.push('/review')) });
-  const hero = (title: string, text: string, action: ReactNode, bar?: ReactNode) => <section className={photo ? 'hero' : 'hero solo'}><div><h1>{title}</h1><p>{text}</p>{bar}</div>{action}</section>;
+  const hero = (title: string, text: string, action: ReactNode, bar?: ReactNode) => <section className={photo ? 'hero' : 'hero solo'}><div><h1>{title}</h1><p>{text}</p>{bar}</div>{due > 0 && <Kinds fresh={fresh} relearn={relearn} rest={due - fresh - relearn} />}{action}</section>;
   const review = (label: string) => <Link className={buttonVariants({ variant: 'secondary', size: 'lg' })} href="/review" autoFocus>{label}<Key>Enter</Key></Link>;
   const add = <Link className={buttonVariants({ variant: 'secondary' })} href="/add">Add words</Link>;
   // Once begun, the day is something to go on with, and not to start again.
   const top = due > 0 && done > 0
-    ? hero(due === 1 ? 'One more review' : `${due} more reviews`, `${done} done today, about ${count(minutes, 'minute')} to go.${waiting && ` ${waiting}`}`, review('Continue'), <Bar label="Reviews done today" value={done} max={done + due} />)
+    ? hero(`${count(due, 'card')} left`, `${done} done today, about ${count(minutes, 'minute')} to go.${waiting && ` ${waiting}`}`, review('Continue'), <Bar label="Reviews done today" value={done} max={done + due} />)
     : due > 0
-    ? hero(`${count(due, 'review')} due`, `About ${count(minutes, 'minute')}.${fresh === due ? (due === 1 ? ' It is a new word.' : ' All of them are new words.') : fresh ? ` ${fresh} of them ${fresh === 1 ? 'is a new word' : 'are new words'}.` : ''}${waiting && ` ${waiting}`}`,
+    ? hero(`${count(due, 'card')} today`, `About ${count(minutes, 'minute')}.${waiting && ` ${waiting}`}`,
       review('Start review'))
     : waiting
       ? hero(done ? 'Done for today' : 'Nothing for today', `${done ? `You did ${done}, which is your daily limit.` : 'Your daily limit is used up.'} ${waiting}`, <MoreToday held={held} />)
@@ -61,6 +61,12 @@ export function Today({ counts, progress, goals, next, story, photo }: { next: N
       </div>
     </main>
   );
+}
+
+/** The cards of today by kind, with the names, the order and the colors of Anki. */
+function Kinds({ fresh, relearn, rest }: { fresh: number; relearn: number; rest: number }) {
+  const kind = (name: string, n: number, about: string) => <div className={n ? `k-${name.toLowerCase()}` : undefined} title={about}><dt>{name}</dt><dd className="num">{n}</dd></div>;
+  return <dl className="counts">{kind('New', fresh, 'Words you never reviewed')}{kind('Learn', relearn, 'Words you forgot the last time')}{kind('Due', rest, 'Words to review again')}</dl>;
 }
 
 function Ready() {
