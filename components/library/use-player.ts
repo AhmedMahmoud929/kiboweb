@@ -10,13 +10,14 @@ const LOOK_MS = 40;
 const SHOW_EVERY = 5;
 interface Span { from: number; to: number; /** The player has arrived there: until then it still tells the old time. */ there: boolean; end: () => void }
 
-/** One video, or the audio at `audio`, that the page can follow and move. It is only loaded when it is first played. `library` counts its time as watching. */
-export function usePlayer(video: string, start: number, rate: number, onEnd: () => void, { audio = null, library = true }: { audio?: string | null; library?: boolean } = {}) {
+/** One video, or the audio at `audio`, that the page can follow and move. It is only loaded when it is first played. `library` counts its time as watching. Without `volume`, the player keeps its own. */
+export function usePlayer(video: string, start: number, rate: number, onEnd: () => void, { audio = null, library = true, volume = null }: { audio?: string | null; library?: boolean; volume?: number | null } = {}) {
   const box = useRef<HTMLDivElement>(null);
   const player = useRef<Player | null>(null);
   const from = useRef(start);
   const span = useRef<Span | null>(null);
   const speed = useRef(rate);
+  const loud = useRef(volume);
   const ended = useRef(onEnd);
   useEffect(() => void (ended.current = onEnd));
   const [state, setState] = useState<'poster' | 'loading' | 'ready' | 'failed'>('poster');
@@ -44,6 +45,7 @@ export function usePlayer(video: string, start: number, rate: number, onEnd: () 
           setState('ready');
           if (from.current) it.seekTo(from.current, true);
           it.setPlaybackRate(speed.current);
+          if (loud.current !== null) it.setVolume(loud.current);
           it.playVideo();
           let looks = 0;
           timer = setInterval(() => {
@@ -108,6 +110,7 @@ export function usePlayer(video: string, start: number, rate: number, onEnd: () 
   /** Forgets where it should stop. */
   const free = useCallback(() => void (span.current = null), []);
   useEffect(() => { speed.current = rate; player.current?.setPlaybackRate(rate); }, [rate]);
+  useEffect(() => { loud.current = volume; if (volume !== null) player.current?.setVolume(volume); }, [volume]);
   return { box, state, playing, time, play, pause, seek, playSpan, free };
 }
 

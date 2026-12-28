@@ -226,7 +226,7 @@ Learn from songs you love, with the music taken out. Choose a song file you have
 </tr>
 </table>
 
-- **Voice only** or **With music**: switch at any moment, and it goes on from the same place.
+- **Voice only** or **With music**: switch at any moment, and it goes on from the same place. The speaker button beside it turns the song up or down (or press ↑ and ↓).
 - *One by one*, shadowing, starred lines and *Find its structures* work as in the Library.
 - When the lyrics run ahead of the voice, open **⋯** and choose *Move the lyrics in time*. Each press moves them by a quarter of a second.
 - **Covers** come from the song file. When it has none, KiboWeb looks for the album's. *Change the cover* shows others, or takes a picture of your own.

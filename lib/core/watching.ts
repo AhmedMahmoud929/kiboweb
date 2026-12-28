@@ -7,6 +7,8 @@ export const PACE = { min: 0.5, max: 1.5, step: 0.05 };
 const Watching = z.object({
   view: z.enum(['text', 'one']).catch('text'),
   pace: z.number().min(PACE.min).max(PACE.max).catch(1),
+  /** How loud a song is, from 0 to 100. */
+  volume: z.number().int().min(0).max(100).catch(100),
   size: z.enum(['sentence', 'part']).catch('sentence'),
   /** What happens at the end of a sentence. */
   after: z.enum(['on', 'stop', 'again']).catch('on'),

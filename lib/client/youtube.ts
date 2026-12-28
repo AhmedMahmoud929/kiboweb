@@ -4,6 +4,8 @@ export interface Player {
   playVideo(): void;
   pauseVideo(): void;
   setPlaybackRate(rate: number): void;
+  /** From 0 to 100. */
+  setVolume(volume: number): void;
   getCurrentTime(): number;
   destroy(): void;
 }

@@ -19,6 +19,8 @@ export function audioPlayer(url: string, { onReady, onError, onStateChange }: Ev
     playVideo: () => void sound.play().catch(() => {}),
     pauseVideo: () => sound.pause(),
     setPlaybackRate: (rate) => { sound.playbackRate = rate; },
+    // Squared, because the ear hears half the volume as almost all of it.
+    setVolume: (volume) => { sound.volume = (volume / 100) ** 2; },
     getCurrentTime: () => sound.currentTime,
     destroy: () => { listening.abort(); sound.pause(); sound.removeAttribute('src'); sound.load(); },
   };

@@ -24,6 +24,7 @@ import { clockTime } from '../library/words';
 import { useShell } from '../shell';
 import { Cover } from './cover';
 import { useTint } from './use-tint';
+import { Volume } from './volume';
 import { ChooseCover, findCover } from './covers';
 import { OtherLyrics } from './lyrics';
 
@@ -31,6 +32,7 @@ const SAVE_MS = 15_000;
 const JUST = 1.5;
 const JUMP = 10;
 const SHIFT = 0.25;
+const LOUDER = 5;
 /** The end of a song is not a place to go on from. */
 const NEARLY = 0.95;
 
@@ -53,7 +55,7 @@ export function SongPage({ initial, terms, watching }: { initial: Song; terms: s
   const path = `studio/${id}`;
   const here = video !== null || sound !== null;
   const [first] = useState(initial.at < seconds * NEARLY ? initial.at : 0);
-  const player = usePlayer(video ?? id, first, ways.pace, () => void api('POST', path, { do: 'at', at: 0 }).catch(() => {}), { audio: video ? null : `/api/${path}/sound?of=${music || !voice ? 'sound' : 'voice'}` });
+  const player = usePlayer(video ?? id, first, ways.pace, () => void api('POST', path, { do: 'at', at: 0 }).catch(() => {}), { volume: ways.volume, audio: video ? null : `/api/${path}/sound?of=${music || !voice ? 'sound' : 'voice'}` });
   const { box, state, playing, time, play, pause, seek, free } = player;
   const hold = useHold(player);
   const lines = useMemo(() => song.lines && shifted(song.lines, shift), [song.lines, shift]);
@@ -120,13 +122,15 @@ export function SongPage({ initial, terms, watching }: { initial: Song; terms: s
     } catch (e) { toast(messageOf(e)); }
   };
 
-  const common = { KeyH: () => setHidden(!hidden), KeyV: lines && here && (() => show(one ? 'text' : 'one')) };
+  const setVolume = (volume: number) => change({ volume: Math.max(0, Math.min(100, volume)) });
+  const common = { ArrowUp: here && (() => setVolume(ways.volume + LOUDER)), ArrowDown: here && (() => setVolume(ways.volume - LOUDER)), KeyH: () => setHidden(!hidden), KeyV: lines && here && (() => show(one ? 'text' : 'one')) };
   useKeys(asking ? {} : one ? common : { ...common, Escape: leave, ...(here && { Space: toggle, ArrowLeft: () => step(-1), ArrowRight: () => step(1), KeyR: () => step(0), KeyS: changePace }) });
 
   const at = drag ?? time;
   const busy = state === 'loading' || state === 'failed';
-  const hear = video || !here ? null : voice ? <Segmented label="What to hear" className="hear" value={music ? 'all' : 'voice'} options={[{ value: 'voice', label: 'Voice only' }, { value: 'all', label: 'With music' }]} onChange={(v) => { free(); setMusic(v === 'all'); }} />
+  const sounds = video || !here ? null : voice ? <Segmented label="What to hear" className="hear" value={music ? 'all' : 'voice'} options={[{ value: 'voice', label: 'Voice only' }, { value: 'all', label: 'With music' }]} onChange={(v) => { free(); setMusic(v === 'all'); }} />
     : <a className={buttonVariants({ variant: 'secondary', className: 'hear' })} href={`/studio/${id}/voice`}><Icon name="mic" />Take the music out</a>;
+  const hear = here && <>{sounds}<Volume volume={ways.volume} onChange={setVolume} /></>;
   const where = (
     <>
       {/* A press leaves the focus alone, so that Space still plays and pauses. */}
