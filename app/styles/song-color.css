@@ -1,0 +1,21 @@
+/* The page of a song wears the color of its cover. use-tint.ts gives --song-h (hue) and --song-c (strength); every token that has a color is made from them. Dark in both themes, like a stage. */
+html:has(.song) {
+  color-scheme: dark;
+  --h: var(--song-h, 165);
+  --c: var(--song-c, .05);
+  --ground: oklch(.23 calc(var(--c) * .5) var(--h));
+  --glow: oklch(.42 calc(var(--c) * .95) var(--h));
+  --panel: oklch(.29 calc(var(--c) * .5) var(--h));
+  --soft: oklch(.36 calc(var(--c) * .55) var(--h));
+  --soft-hover: oklch(.43 calc(var(--c) * .6) var(--h));
+  --raised: oklch(.5 calc(var(--c) * .65) var(--h));
+  --off: oklch(.3 calc(var(--c) * .4) var(--h));
+  --line: oklch(.42 calc(var(--c) * .4) var(--h));
+  --field-line: oklch(.64 calc(var(--c) * .4) var(--h));
+  --ink: oklch(.97 calc(var(--c) * .08) var(--h));
+  --muted: oklch(.83 calc(var(--c) * .3) var(--h));
+  --green: oklch(.86 calc(var(--c) * .75) var(--h));
+  --green-hover: oklch(.92 calc(var(--c) * .5) var(--h));
+  --on-green: oklch(.22 calc(var(--c) * .5) var(--h));
+  --on-green-muted: oklch(.36 calc(var(--c) * .5) var(--h));
+}

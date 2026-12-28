@@ -16,13 +16,14 @@ import { WATCHING_COOKIE, type Watching } from '@/lib/core/watching';
 import { Key, Modal, Segmented } from '../common';
 import { Icon } from '../icon';
 import { Lines } from '../library/lines';
-import { One } from '../library/one';
+import { One, PlayButton } from '../library/one';
 import { Speed, useSpeedKey } from '../library/speed';
 import { useHold } from '../library/use-hold';
 import { usePlayer } from '../library/use-player';
 import { clockTime } from '../library/words';
 import { useShell } from '../shell';
 import { Cover } from './cover';
+import { useTint } from './use-tint';
 import { ChooseCover, findCover } from './covers';
 import { OtherLyrics } from './lyrics';
 
@@ -45,7 +46,9 @@ export function SongPage({ initial, terms, watching }: { initial: Song; terms: s
   const [shift, setShift] = useState(initial.shift);
   const [stars, setStars] = useState<ReadonlySet<number>>(new Set(initial.stars));
   const [drag, setDrag] = useState<number | null>(null);
+  const [timing, setTiming] = useState(false);
   const again = useRef<HTMLInputElement>(null);
+  useTint(song);
   const { id, title, artist, learning, seconds, video, sound, voice } = song;
   const path = `studio/${id}`;
   const here = video !== null || sound !== null;
@@ -121,76 +124,82 @@ export function SongPage({ initial, terms, watching }: { initial: Song; terms: s
   useKeys(asking ? {} : one ? common : { ...common, Escape: leave, ...(here && { Space: toggle, ArrowLeft: () => step(-1), ArrowRight: () => step(1), KeyR: () => step(0), KeyS: changePace }) });
 
   const at = drag ?? time;
-  return (
-    <div className="nofoot episode song">
-      <header className="top">
-        <Button type="button" variant="ghost" aria-label="Close" onClick={leave}><Icon name="x" /><span className="t">Close</span><Key>Esc</Key></Button>
-        {lines && here ? <Segmented label="What to show" className="views" value={one ? 'one' : 'text'} options={[{ value: 'text', label: 'Full lyrics' }, { value: 'one', label: 'One by one' }]} onChange={show} /> : <span />}
-        {lines ? <Button type="button" variant="ghost" aria-pressed={hidden} aria-label={hidden ? 'Show the lyrics' : 'Hide the lyrics'} onClick={() => setHidden(!hidden)}><Icon name={hidden ? 'show' : 'hide'} /><span className="t">{hidden ? 'Show the lyrics' : 'Hide the lyrics'}</span><Key>H</Key></Button> : <span />}
-      </header>
-      <main className={one ? 'one' : hidden && lines ? 'alone-in' : undefined}>
-        <div className="film">
-          {!here ? (
-            <div className="screen sound over">
-              <h2>The sound of this song isn’t here</h2>
-              <p className="sm muted">A copy of your data doesn’t have the files of the Studio. Choose the file again, and all goes on.</p>
-              <div className="acts"><Button type="button" size="lg" onClick={() => again.current?.click()}><Icon name="upload" />Choose the file</Button></div>
-              <input ref={again} type="file" hidden accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus,.aac" onChange={(e) => { void bring(e.target.files?.[0]); e.target.value = ''; }} />
-            </div>
-          ) : video ? (
-            <div className="screen">
-              <div ref={box} hidden={state === 'failed'} />
-              {state === 'poster' && <button type="button" className="poster" onClick={play} aria-label="Play the song"><Cover song={song} /><span className="go"><Icon name="play" /></span></button>}
-              {state === 'failed' && <div className="no-film"><p>This video can’t be played here. YouTube can’t be reached, or its owner doesn’t allow it.</p><a className={buttonVariants({ variant: 'secondary' })} href={watchLink(video, time)} target="_blank" rel="noreferrer"><Icon name="play" />Open it on YouTube</a></div>}
-            </div>
-          ) : (
-            <div className="screen sound">
-              <button type="button" className="poster" onClick={toggle} disabled={state === 'loading' || state === 'failed'} aria-label={playing ? 'Pause' : 'Play the song'}>
-                <Cover song={song} /><span className="go">{state === 'loading' ? <span className="spin" /> : <Icon name={playing ? 'pause' : 'play'} />}</span>
-              </button>
-              <div className="where">
-                {state === 'failed' ? <p role="status">This song can’t be played now. Open it again.</p> : (
-                  <>
-                    <Slider aria-label={`Place in ${title}`} aria-valuetext={`${clockTime(at)} of ${clockTime(seconds)}`} value={[Math.min(at, seconds)]} max={seconds} step={1} disabled={state === 'loading'} onValueChange={([to]) => setDrag(to ?? 0)} onValueCommit={([to]) => { setDrag(null); seek(to ?? 0); }} />
-                    <p className="sm muted num"><span>{clockTime(at)}</span><span>{clockTime(seconds)}</span></p>
-                  </>
-                )}
-                {voice ? <Segmented label="What to hear" className="hear" value={music ? 'all' : 'voice'} options={[{ value: 'voice', label: 'Voice only' }, { value: 'all', label: 'With music' }]} onChange={(v) => { free(); setMusic(v === 'all'); }} />
-                  : <a className={buttonVariants({ variant: 'secondary', className: 'hear' })} href={`/studio/${id}/voice`}><Icon name="mic" />Take the music out</a>}
-              </div>
-            </div>
-          )}
-          {one && lines ? <One id={id} path={path} learning={learning} lines={lines} terms={terms} player={player} ways={ways} onWays={change} hidden={hidden} stars={stars} onStar={star} onHold={hold} onLeave={leave} /> : here && (
-            <div className="keys">
-              <Button type="button" variant="secondary" disabled={state === 'loading' || state === 'failed'} onClick={toggle}><Icon name={playing ? 'pause' : 'play'} />{playing ? 'Pause' : 'Play'}<Key>Space</Key></Button>
-              <Button type="button" variant="ghost" disabled={state !== 'ready'} aria-label={timed ? 'Line back' : `${JUMP} seconds back`} onClick={() => step(-1)}><Icon name="left" /><span className="t">{timed ? 'Line back' : `${JUMP} seconds back`}</span><Key>←</Key></Button>
-              <Speed pace={ways.pace} onChange={setPace} disabled={state !== 'ready'} />
-            </div>
-          )}
-          <h1 lang={learning}>{title}</h1>
-          {artist && <p className="sm muted mt-1">{artist}</p>}
-          {/* A press leaves the focus alone, so that Space still plays and pauses. */}
-          {timed && here && (
-            <div className="shift" onMouseDown={(e) => e.preventDefault()}><span className="sm muted num">Lyrics {shift === 0 ? 'as written' : `${Math.abs(shift)} s ${shift < 0 ? 'earlier' : 'later'}`}</span><Button type="button" variant="ghost" onClick={() => move(-SHIFT)}>Earlier</Button><Button type="button" variant="ghost" onClick={() => move(SHIFT)}>Later</Button></div>
-          )}
-          {lines && !timed && <p className="mt-3 sm muted">These lyrics come without times, so they don’t follow the song.</p>}
-          <div className="acts">
-            {lines && <Button type="button" variant="secondary" size="lg" onClick={structures}><Icon name="blocks" />{song.textId ? 'Its structures' : 'Find its structures'}</Button>}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="lg"><Icon name="more" />More</Button></DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                {lines && <DropdownMenuItem onSelect={() => { pause(); setAsking('lyrics'); }}><Icon name="edit" />Change the lyrics</DropdownMenuItem>}
-                {!video && <DropdownMenuItem onSelect={() => { pause(); setAsking('cover'); }}><Icon name="photo" />Change the cover</DropdownMenuItem>}
-                <DropdownMenuItem onSelect={() => { pause(); setAsking('remove'); }}><Icon name="trash" />Remove this song</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+  const busy = state === 'loading' || state === 'failed';
+  const hear = video || !here ? null : voice ? <Segmented label="What to hear" className="hear" value={music ? 'all' : 'voice'} options={[{ value: 'voice', label: 'Voice only' }, { value: 'all', label: 'With music' }]} onChange={(v) => { free(); setMusic(v === 'all'); }} />
+    : <a className={buttonVariants({ variant: 'secondary', className: 'hear' })} href={`/studio/${id}/voice`}><Icon name="mic" />Take the music out</a>;
+  const where = (
+    <>
+      {/* A press leaves the focus alone, so that Space still plays and pauses. */}
+      {timing && timed && <div className="shift" onMouseDown={(e) => e.preventDefault()}><span className="num">{shift === 0 ? 'Lyrics on time' : `Lyrics ${Math.abs(shift)} s ${shift < 0 ? 'earlier' : 'later'}`}</span><Button type="button" variant="secondary" onClick={() => move(-SHIFT)}>Earlier</Button><Button type="button" variant="secondary" onClick={() => move(SHIFT)}>Later</Button><Button type="button" variant="ghost" onClick={() => setTiming(false)}>Done</Button></div>}
+      {!video && (state === 'failed' ? <p className="sm" role="status">This song can’t be played now. Open it again.</p> : (
+        <div className="where num">
+          <span>{clockTime(at)}</span>
+          <Slider aria-label={`Place in ${title}`} aria-valuetext={`${clockTime(at)} of ${clockTime(seconds)}`} value={[Math.min(at, seconds)]} max={seconds} step={1} disabled={state === 'loading'} onValueChange={([to]) => setDrag(to ?? 0)} onValueCommit={([to]) => { setDrag(null); seek(to ?? 0); }} />
+          <span>{clockTime(seconds)}</span>
         </div>
-        {!one && !(hidden && lines) && (
-          <section className="said-in" aria-label="Lyrics">
-            {lines ? <Lines lines={lines} learning={learning} terms={terms} now={now} onPlay={timed && here && state !== 'failed' ? seek : null} onWord={hold} />
-              : <div className="bring"><h2>Lyrics</h2><OtherLyrics title={title} artist={artist} seconds={seconds || null} onUse={lyrics} /></div>}
-          </section>
+      ))}
+    </>
+  );
+  const film = video && (
+    <div className="screen">
+      <div ref={box} hidden={state === 'failed'} />
+      {state === 'poster' && <button type="button" className="poster" onClick={play} aria-label="Play the song"><Cover song={song} /><span className="go"><Icon name="play" /></span></button>}
+      {state === 'failed' && <div className="no-film"><p>This video can’t be played here. YouTube can’t be reached, or its owner doesn’t allow it.</p><a className={buttonVariants({ variant: 'secondary' })} href={watchLink(video, time)} target="_blank" rel="noreferrer"><Icon name="play" />Open it on YouTube</a></div>}
+    </div>
+  );
+  const lost = !here && (
+    <div className="lost">
+      <h2>The sound of this song isn’t here</h2>
+      <p className="sm muted">A copy of your data doesn’t have the files of the Studio. Choose the file again, and all goes on.</p>
+      <Button type="button" size="lg" onClick={() => again.current?.click()}><Icon name="upload" />Choose the file</Button>
+      <input ref={again} type="file" hidden accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus,.aac" onChange={(e) => { void bring(e.target.files?.[0]); e.target.value = ''; }} />
+    </div>
+  );
+  return (
+    <div className="nofoot song">
+      <header className="song-top">
+        <div className="who">
+          <Button type="button" variant="ghost" size="icon" aria-label="Close" title="Close (Esc)" onClick={leave}><Icon name="x" /></Button>
+          <Cover song={song} />
+          <div><h1 lang={learning}>{title}</h1>{artist && <p className="sm muted">{artist}</p>}</div>
+        </div>
+        {lines && here ? <Segmented label="What to show" className="views" value={one ? 'one' : 'text'} options={[{ value: 'text', label: 'Full lyrics' }, { value: 'one', label: 'One by one' }]} onChange={show} /> : <span />}
+        <div className="more">
+          {lines && <Button type="button" variant="ghost" aria-label={song.textId ? 'Its structures' : 'Find its structures'} onClick={structures}><Icon name="blocks" /><span className="t">{song.textId ? 'Its structures' : 'Find its structures'}</span></Button>}
+          {lines && <Button type="button" variant="ghost" size="icon" aria-pressed={hidden} aria-label={hidden ? 'Show the lyrics' : 'Hide the lyrics'} title={hidden ? 'Show the lyrics (H)' : 'Hide the lyrics (H)'} onClick={() => setHidden(!hidden)}><Icon name={hidden ? 'show' : 'hide'} /></Button>}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label="More" title="More"><Icon name="more" /></Button></DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {timed && here && <DropdownMenuItem onSelect={() => setTiming(true)}><Icon name="clock" />Move the lyrics in time</DropdownMenuItem>}
+              {lines && <DropdownMenuItem onSelect={() => { pause(); setAsking('lyrics'); }}><Icon name="edit" />Change the lyrics</DropdownMenuItem>}
+              {!video && <DropdownMenuItem onSelect={() => { pause(); setAsking('cover'); }}><Icon name="photo" />Change the cover</DropdownMenuItem>}
+              <DropdownMenuItem onSelect={() => { pause(); setAsking('remove'); }}><Icon name="trash" />Remove this song</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </header>
+      <main className={one ? 'sing' : hidden && lines ? 'read alone' : 'read'}>
+        <div className="side">{lost || film || (!one && <Cover song={song} />)}</div>
+        {one && lines ? <One id={id} path={path} learning={learning} lines={lines} terms={terms} player={player} ways={ways} onWays={change} hidden={hidden} stars={stars} onStar={star} onHold={hold} onLeave={leave} song={{ where, hear }} />
+          : !(hidden && lines) && (
+            <section className="said-in" aria-label="Lyrics">
+              {lines ? <>{!timed && <p className="sm muted no-times">These lyrics come without times, so they don’t follow the song.</p>}<Lines lines={lines} learning={learning} terms={terms} now={now} onPlay={timed && here && state !== 'failed' ? seek : null} onWord={hold} /></>
+                : <div className="bring"><h2>Lyrics</h2><OtherLyrics title={title} artist={artist} seconds={seconds || null} onUse={lyrics} /></div>}
+            </section>
+          )}
+        {!one && here && (
+          <div className="player">
+            {where}
+            <div className="deck">
+              <div className="left-of">{hear}</div>
+              <div className="play">
+                <Button type="button" variant="ghost" size="icon" disabled={state !== 'ready'} aria-label={timed ? 'Line back' : `${JUMP} seconds back`} title={timed ? 'Line back (←)' : `${JUMP} seconds back (←)`} onClick={() => step(-1)}><Icon name="back" /></Button>
+                <PlayButton playing={playing} loading={state === 'loading'} disabled={busy} onClick={toggle} />
+                <Button type="button" variant="ghost" size="icon" disabled={state !== 'ready'} aria-label={timed ? 'Next line' : `${JUMP} seconds on`} title={timed ? 'Next line (→)' : `${JUMP} seconds on (→)`} onClick={() => step(1)}><Icon name="skip" /></Button>
+              </div>
+              <div className="right-of"><Speed pace={ways.pace} onChange={setPace} disabled={state !== 'ready'} /></div>
+            </div>
+          </div>
         )}
       </main>
       {asking === 'lyrics' && <Modal wide title="Change the lyrics" onClose={() => setAsking(null)}><p className="sm muted mb-4">Starred lines belong to the old lyrics, so they go with them.</p><OtherLyrics title={title} artist={artist} seconds={seconds || null} onUse={lyrics} onCancel={() => setAsking(null)} /></Modal>}

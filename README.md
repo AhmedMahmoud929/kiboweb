@@ -222,13 +222,13 @@ Learn from songs you love, with the music taken out. Choose a song file you have
 <table>
 <tr>
 <td width="50%" valign="top"><img src="docs/images/song-new.webp" alt="Adding a song: its name, artist and lyrics"><br>The lyrics are found by the name</td>
-<td width="50%" valign="top"><img src="docs/images/song.webp" alt="A song with its lyrics beside it"><br>The voice with its lyrics</td>
+<td width="50%" valign="top"><img src="docs/images/song.webp" alt="A song, one line at a time, in the colour of its cover"><br>One line at a time, in the colour of its cover</td>
 </tr>
 </table>
 
 - **Voice only** or **With music**: switch at any moment, and it goes on from the same place.
 - *One by one*, shadowing, starred lines and *Find its structures* work as in the Library.
-- When the lyrics run ahead of the voice, *Earlier* and *Later* move them by a quarter of a second.
+- When the lyrics run ahead of the voice, open **⋯** and choose *Move the lyrics in time*. Each press moves them by a quarter of a second.
 - **Covers** come from the song file. When it has none, KiboWeb looks for the album's. *Change the cover* shows others, or takes a picture of your own.
 - **No file?** Paste a YouTube link. The song plays in YouTube's own player with the lyrics beside it, and the music stays in.
 

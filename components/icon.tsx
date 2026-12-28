@@ -9,6 +9,7 @@ const PATHS = {
   play: <path d="M7.5 5v14l11-7z" />,
   pause: <path d="M8 5v14M16 5v14" />,
   skip: <path d="M5 6l8 6-8 6zM18 6v12" />,
+  back: <path d="M19 6l-8 6 8 6zM6 6v12" />,
   down: <path d="m6 9.5 6 6 6-6" />,
   minus: <path d="M5 12h14" />,
   plus: <path d="M12 5v14M5 12h14" />,

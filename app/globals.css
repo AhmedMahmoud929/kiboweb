@@ -1,6 +1,7 @@
 @layer theme, base, components, utilities;
 @import "tailwindcss";
 @import "./styles/tokens.css";
+@import "./styles/song-color.css";
 @import "./styles/fonts.css";
 @import "./styles/kit.css" layer(components);
 @import "./styles/badges.css" layer(components);
