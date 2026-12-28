@@ -26,6 +26,7 @@ import { useShell } from '../shell';
 import { MissedList, Questions, type Missed } from '../stories/questions';
 import { Lines } from './lines';
 import { One } from './one';
+import { Speed, useSpeedKey } from './speed';
 import { useHold } from './use-hold';
 import { usePlayer, type VideoPlayer } from './use-player';
 import { clockTime, TOPIC_NAMES } from './words';
@@ -34,7 +35,6 @@ const POLL_MS = 1500;
 const SAVE_MS = 15_000;
 /** Watched, although the goodbye was left out. */
 const NEARLY = 0.92;
-const SLOW = 0.75;
 /** Going back this soon after a sentence began means the one before it. */
 const JUST = 1.5;
 /** Seconds moved at once where nothing tells when a sentence begins. */
@@ -128,8 +128,8 @@ export function EpisodePage({ initial, watching, provider }: { initial: EpisodeS
   };
   const back = audio !== null && !timed ? `${JUMP} seconds back` : 'Sentence back';
   const toggle = () => (playing ? pause() : play());
-  const slow = ways.pace < 1;
-  const changePace = () => change({ pace: slow ? 1 : SLOW });
+  const setPace = (pace: number) => change({ pace });
+  const changePace = useSpeedKey(ways.pace, setPace);
   const one = ways.view === 'one' && lines !== null;
   const show = (view: Watching['view']) => {
     free();
@@ -201,7 +201,7 @@ export function EpisodePage({ initial, watching, provider }: { initial: EpisodeS
           {one ? <One id={id} path={path} learning={learning} lines={lines} terms={terms} player={player} ways={ways} onWays={change} hidden={hidden} stars={stars} onStar={star} onQuestions={questions} onHold={hold} onLeave={leave} /> : <div className="keys">
             <Button type="button" variant="secondary" disabled={video === 'loading' || video === 'failed'} onClick={toggle}><Icon name={playing ? 'pause' : 'play'} />{playing ? 'Pause' : 'Play'}<Key>Space</Key></Button>
             <Button type="button" variant="ghost" disabled={(!timed && audio === null) || video !== 'ready'} aria-label={back} onClick={() => step(-1)}><Icon name="left" /><span className="t">{back}</span><Key>←</Key></Button>
-            <Button type="button" variant="ghost" disabled={video !== 'ready'} aria-pressed={slow} onClick={changePace}>{slow ? 'Normal speed' : 'Slower'}<Key>S</Key></Button>
+            <Speed pace={ways.pace} onChange={setPace} disabled={video !== 'ready'} />
           </div>}
           <h1 lang={learning}>{episode.name}</h1>
           <p className="sm muted mt-1">{[episode.series ? SERIES_INFO[episode.series].name : SOURCE_INFO[source].name, episode.topic && TOPIC_NAMES[episode.topic], episode.speaker && `By ${episode.speaker}`, quiz && `${quiz.level} level`].filter(Boolean).join(', ')}</p>

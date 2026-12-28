@@ -16,10 +16,10 @@ import { Key, Segmented, Trouble } from '../common';
 import { Icon } from '../icon';
 import { Bars } from '../review/listening';
 import { Sentence } from '../sentence';
+import { SpeedSlider, useSpeedKey } from './speed';
 import { useShadow, type Stage } from './use-shadow';
 import type { VideoPlayer } from './use-player';
 
-const PACES: Watching['pace'][] = [1, 0.75, 0.5];
 const STAGES: { stage: Stage; name: string; tell: string }[] = [
   { stage: 'listen', name: 'Listen', tell: 'Listen to the sentence.' },
   { stage: 'echo', name: 'Echo', tell: 'Hear it again in your head.' },
@@ -153,9 +153,10 @@ export function One({ id, path, learning, lines, terms, player, ways, onWays, hi
   };
   const reset = () => { const all = { ...nudges }; delete all[name]; setNudges(all); localStorage.setItem(store, JSON.stringify(all)); };
 
+  const changePace = useSpeedKey(pace, (next) => change({ pace: next }));
   useKeys({
     Escape: now ? stop : onLeave, Space: now ? next : toggle, ArrowLeft: () => go(beside(at, -1)), ArrowRight: () => go(beside(at, 1)), KeyB: () => phrase && onStar(phrase.line), KeyR: () => (now ? shadow(at) : go(at)), KeyD: toggleShadow,
-    KeyS: () => change({ pace: PACES[(PACES.indexOf(pace) + 1) % PACES.length] ?? 1 }), KeyM: hearMine,
+    KeyS: changePace, KeyM: hearMine,
   });
   if (!phrase) return null;
   const veiled = hidden && peek !== at;
@@ -217,9 +218,9 @@ const signed = (s: number) => (s === 0 ? 'on time' : `${Math.abs(s).toFixed(1)} 
 function Options({ ways, onChange, filmed, children }: { ways: Watching; onChange: (some: Partial<Watching>) => void; filmed: boolean; children: ReactNode }) {
   return (
     <Popover>
-      <PopoverTrigger asChild><Button type="button" variant="ghost" aria-label="Options"><Icon name="sliders" /><span className="t">Options</span>{ways.pace < 1 && <span className="num">{ways.pace}×</span>}</Button></PopoverTrigger>
+      <PopoverTrigger asChild><Button type="button" variant="ghost" aria-label="Options"><Icon name="sliders" /><span className="t">Options</span>{ways.pace !== 1 && <span className="num">{ways.pace}×</span>}</Button></PopoverTrigger>
       <PopoverContent aria-label="Options" side="top" align="start" className="options">
-        <div className="opt"><span>Speed</span><Segmented label="Speed" value={ways.pace} options={[{ value: 0.5, label: '0.5×' }, { value: 0.75, label: '0.75×' }, { value: 1, label: '1×' }]} onChange={(pace) => onChange({ pace })} /></div>
+        <SpeedSlider pace={ways.pace} onChange={(pace) => onChange({ pace })} />
         <div className="opt"><span>Show</span><Segmented label="Show" value={ways.size} options={[{ value: 'sentence', label: 'Sentences' }, { value: 'part', label: 'Short parts' }]} onChange={(size) => onChange({ size })} /></div>
         {filmed && <div className="opt"><span>At its end</span><Segmented label="At the end of a sentence" value={ways.after} options={[{ value: 'on', label: 'Go on' }, { value: 'stop', label: 'Stop' }, { value: 'again', label: 'Repeat' }]} onChange={(after) => onChange({ after })} /></div>}
         <h3>Shadowing</h3>

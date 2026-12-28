@@ -1,9 +1,12 @@
 // How the learner likes to watch episodes. Kept in a cookie, so that the page arrives the way it was left.
 import { z } from 'zod';
 
+/** The speeds one can choose from. */
+export const PACE = { min: 0.5, max: 1.5, step: 0.05 };
+
 const Watching = z.object({
   view: z.enum(['text', 'one']).catch('text'),
-  pace: z.union([z.literal(0.5), z.literal(0.75), z.literal(1)]).catch(1),
+  pace: z.number().min(PACE.min).max(PACE.max).catch(1),
   size: z.enum(['sentence', 'part']).catch('sentence'),
   /** What happens at the end of a sentence. */
   after: z.enum(['on', 'stop', 'again']).catch('on'),

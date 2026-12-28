@@ -196,7 +196,7 @@ Videos play in YouTube's own player, podcasts from their makers' own files. Show
 </tr>
 </table>
 
-**One by one** shows a single sentence at a time. You choose the speed, whether to work with sentences or short parts, and whether it stops or repeats after each one.
+**One by one** shows a single sentence at a time. You choose the speed on a slider, from 0.5× to 1.5×, whether to work with sentences or short parts, and whether it stops or repeats after each one.
 
 <table>
 <tr>

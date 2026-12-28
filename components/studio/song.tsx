@@ -17,6 +17,7 @@ import { Key, Modal, Segmented } from '../common';
 import { Icon } from '../icon';
 import { Lines } from '../library/lines';
 import { One } from '../library/one';
+import { Speed, useSpeedKey } from '../library/speed';
 import { useHold } from '../library/use-hold';
 import { usePlayer } from '../library/use-player';
 import { clockTime } from '../library/words';
@@ -26,7 +27,6 @@ import { ChooseCover, findCover } from './covers';
 import { OtherLyrics } from './lyrics';
 
 const SAVE_MS = 15_000;
-const SLOW = 0.75;
 const JUST = 1.5;
 const JUMP = 10;
 const SHIFT = 0.25;
@@ -96,8 +96,8 @@ export function SongPage({ initial, terms, watching }: { initial: Song; terms: s
     if (line) seek(line.from);
   };
   const toggle = () => (playing ? pause() : play());
-  const slow = ways.pace < 1;
-  const changePace = () => change({ pace: slow ? 1 : SLOW });
+  const setPace = (pace: number) => change({ pace });
+  const changePace = useSpeedKey(ways.pace, setPace);
   const show = (view: Watching['view']) => {
     free();
     change({ view });
@@ -164,7 +164,7 @@ export function SongPage({ initial, terms, watching }: { initial: Song; terms: s
             <div className="keys">
               <Button type="button" variant="secondary" disabled={state === 'loading' || state === 'failed'} onClick={toggle}><Icon name={playing ? 'pause' : 'play'} />{playing ? 'Pause' : 'Play'}<Key>Space</Key></Button>
               <Button type="button" variant="ghost" disabled={state !== 'ready'} aria-label={timed ? 'Line back' : `${JUMP} seconds back`} onClick={() => step(-1)}><Icon name="left" /><span className="t">{timed ? 'Line back' : `${JUMP} seconds back`}</span><Key>←</Key></Button>
-              <Button type="button" variant="ghost" disabled={state !== 'ready'} aria-pressed={slow} onClick={changePace}>{slow ? 'Normal speed' : 'Slower'}<Key>S</Key></Button>
+              <Speed pace={ways.pace} onChange={setPace} disabled={state !== 'ready'} />
             </div>
           )}
           <h1 lang={learning}>{title}</h1>
