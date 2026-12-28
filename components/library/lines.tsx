@@ -4,7 +4,7 @@ import type { Video } from '@/lib/contract';
 import { marked } from '@/lib/core/episodes';
 import type { Portion } from '@/lib/core/shows';
 import type { Learning } from '@/lib/languages';
-import { Sentence } from '../sentence';
+import { asksMeaning, Sentence } from '../sentence';
 import { clockTime } from './words';
 
 type Line = Video['cues'][number];
@@ -47,7 +47,7 @@ export function Lines({ lines, terms, learning, parts = [], now, onPlay, onWord 
   const timed = lines.some((l) => l.to > 0);
   const heading = (line: number) => { const at = parts.findIndex((p) => p.line === line); return at < 0 ? null : `Part ${at + 1}, from ${timed ? '' : 'about '}${clockTime(parts[at]?.from ?? 0)}`; };
   return (
-    <ol className="lines" ref={box} onWheel={move} onClickCapture={(e) => { if ((e.target as Element).closest('.tap, .translate')) onWord?.(); }}>
+    <ol className="lines" ref={box} onWheel={move} onClickCapture={(e) => { if (asksMeaning(e.target)) onWord?.(); }}>
       {lines.map((l, i) => <Said key={i} line={l} learning={learning} part={heading(i)} on={i === now} terms={terms} onPlay={onPlay} />)}
     </ol>
   );

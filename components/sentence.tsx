@@ -5,7 +5,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { api, apiInPieces, readyForWords } from '@/lib/client/api';
-import type { CardData, Situation, WordFacts, Worth } from '@/lib/contract';
+import { MAX_TERM, type CardData, type Phrase, type Situation, type WordFacts, type Worth } from '@/lib/contract';
 import { isFrame } from '@/lib/core/frame';
 import { headword } from '@/lib/core/term';
 import { explainsItself, NATIVE_INFO, tongueOf, type Learning, type Native, type Tongues } from '@/lib/languages';
@@ -17,23 +17,85 @@ import { WorthIt } from './words/worth';
 
 const WORD = /([\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*)/u;
 
-/** Text in the learned language whose words can be tapped for their meaning, with a button that translates all of it. `*word*` is highlighted. The words are one Tab stop. `bare` leaves the button out: for single words. `explains`: it is an explanation in the learned language, so the button gives the learner's own; `known` is that text when a card has it, and `whole` what to translate when this is only its end. */
+/** Whether some of the text of `element` is inside `range`. */
+function touches(range: Range, element: Element): boolean {
+  const own = document.createRange();
+  own.selectNodeContents(element);
+  if (range.compareBoundaryPoints(Range.START_TO_START, own) > 0) own.setStart(range.startContainer, range.startOffset);
+  if (range.compareBoundaryPoints(Range.END_TO_END, own) < 0) own.setEnd(range.endContainer, range.endOffset);
+  return own.toString() !== '';
+}
+/** From the first to the last of these words, with what stands between them. */
+function spanOf(words: Element[]): Range {
+  const span = document.createRange();
+  if (words[0]) span.setStartBefore(words[0]);
+  if (words.length) span.setEndAfter(words[words.length - 1]!);
+  return span;
+}
+/** Whether a click in a sentence asked for a meaning: on a word, on the translation, or at the end of selecting several words. */
+export const asksMeaning = (target: EventTarget): boolean => !!((target as Element).closest('.tap, .translate') ?? (target as Element).closest('.sentence')?.querySelector('.picked'));
+
+/** What was asked about: the words from `from` to `to`, and the first and last of them on the page. */
+interface Asked { word: string; from: number; to: number; elements: HTMLElement[] }
+
+/** Text in the learned language whose words can be tapped for their meaning, or several selected to get them as one, with a button that translates all of it. `*word*` is highlighted. The words are one Tab stop. `bare` leaves the button out: for single words. `explains`: it is an explanation in the learned language, so the button gives the learner's own; `known` is that text when a card has it, and `whole` what to translate when this is only its end. */
 export function Sentence({ text, learning: given, bare, explains, known, whole }: { text: string; learning?: Learning; bare?: boolean; explains?: boolean; known?: string | undefined; whole?: string }) {
   const shell = useShell();
   const learning = given ?? shell.learning;
   const [current, setCurrent] = useState(0);
-  const [open, setOpen] = useState<{ word: string; element: HTMLElement } | null>(null);
+  const [open, setOpen] = useState<Asked | null>(null);
+  /** Where Shift and the arrows started to select words, and how far they are. */
+  const [held, setHeld] = useState<{ from: number; to: number } | null>(null);
+  const root = useRef<HTMLSpanElement>(null);
   const plain = text.replaceAll('*', '');
   useEffect(readyForWords, []);
   let index = -1;
 
+  const allWords = () => [...(root.current?.querySelectorAll<HTMLElement>('.tap') ?? [])];
+  const show = (elements: HTMLElement[]) => {
+    const [first, last] = [elements[0], elements.at(-1)];
+    if (!first || !last) return;
+    setCurrent(Number(first.dataset.at));
+    setOpen({ word: spanOf(elements).toString().replace(/\s+/g, ' '), from: Number(first.dataset.at), to: Number(last.dataset.at), elements });
+    setHeld(null);
+  };
+  /** The mouse can let go outside the sentence, so the page is listened to. */
+  const select = () => {
+    // Chromium selects nothing when the mouse goes down on something that takes the focus, so the words don't take it meanwhile.
+    const before = allWords().map((word) => [word, word.getAttribute('tabindex')] as const);
+    for (const [word] of before) word.removeAttribute('tabindex');
+    const done = new AbortController();
+    const ended = () => {
+      for (const [word, was] of before) if (was !== null) word.setAttribute('tabindex', was);
+      done.abort();
+    };
+    for (const kind of ['pointercancel', 'pointerdown', 'blur']) window.addEventListener(kind, ended, { signal: done.signal, capture: kind === 'pointerdown' });
+    window.addEventListener('pointerup', () => { ended(); choose(); }, { signal: done.signal });
+  };
+  const choose = () => {
+    const selection = getSelection();
+    if (!root.current || !selection || selection.isCollapsed || !selection.rangeCount) return;
+    const range = selection.getRangeAt(0);
+    const around = range.commonAncestorContainer;
+    const near = around instanceof Element ? [...around.querySelectorAll('.tap')] : [];
+    // More than this sentence is selected to copy it.
+    if (near.some((w) => !root.current?.contains(w) && touches(range, w))) return;
+    const chosen = allWords().filter((w) => touches(range, w));
+    if (!chosen.length) return;
+    // Our own mark takes its place. A selection that stays also brings up the browser's own menu over the words.
+    selection.removeAllRanges();
+    show(chosen);
+  };
+
   const move = (event: KeyboardEvent<HTMLElement>) => {
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (!step) return;
-    const words = [...event.currentTarget.querySelectorAll<HTMLElement>('.tap')];
-    const next = words[words.indexOf(event.target as HTMLElement) + step];
+    const words = allWords();
+    const at = words.indexOf(event.target as HTMLElement);
+    const next = words[at + step];
     if (!next) return;
     event.preventDefault();
+    if (at >= 0) setHeld(event.shiftKey ? { from: held?.from ?? at, to: at + step } : null);
     next.focus();
   };
   const words = (part: string) => pieces(part.split(WORD));
@@ -41,11 +103,14 @@ export function Sentence({ text, learning: given, bare, explains, known, whole }
     const key = from + i;
     if (key % 2 === 0) return <Fragment key={key}>{t}</Fragment>;
     const at = ++index;
+    const span = open ?? held;
+    const picked = span && span.from !== span.to && at >= Math.min(span.from, span.to) && at <= Math.max(span.from, span.to);
+    const ask = (element: HTMLElement) => show(held && picked ? allWords().slice(Math.min(held.from, held.to), Math.max(held.from, held.to) + 1) : [element]);
     return (
       // Not a button: a line could then break between it and its full stop.
-      <span key={key} role="button" className="tap" tabIndex={at === current ? 0 : -1} aria-expanded={open?.element.dataset.at === String(at) || undefined} data-at={at}
-        onFocus={() => setCurrent(at)} onClick={(event) => setOpen({ word: t, element: event.currentTarget })}
-        onKeyDown={(event) => { if (event.key !== 'Enter' && event.key !== ' ') return; event.preventDefault(); setOpen({ word: t, element: event.currentTarget }); }}>{t}</span>
+      <span key={key} role="button" className={picked ? 'tap picked' : 'tap'} tabIndex={at === current ? 0 : -1} aria-expanded={open?.from === at || undefined} data-at={at}
+        onFocus={() => setCurrent(at)} onClick={(event) => show([event.currentTarget])}
+        onKeyDown={(event) => { if (event.key !== 'Enter' && event.key !== ' ') return; event.preventDefault(); ask(event.currentTarget); }}>{t}</span>
     );
   });
   const parts = text.split('*');
@@ -57,9 +122,9 @@ export function Sentence({ text, learning: given, bare, explains, known, whole }
     return <>{pieces(all.slice(0, cut))}<span className="whitespace-nowrap">{pieces(all.slice(cut), cut)}<Translation sentence={whole ?? plain} explains={explains ?? false} known={known} /></span></>;
   };
   return (
-    <span lang={learning} dir="ltr" className="sentence" onKeyDown={move} onPointerEnter={readyForWords}>
+    <span lang={learning} dir="ltr" className="sentence" ref={root} onKeyDown={move} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setHeld(null); }} onPointerDown={(event) => event.pointerType === 'mouse' && event.button === 0 && select()} onPointerEnter={readyForWords}>
       {parts.map((part, i) => (i % 2 ? <span key={i} className="mark in">{words(part)}</span> : <Fragment key={i}>{translated && i === parts.length - 1 ? ending(part) : words(part)}</Fragment>))}
-      {open && <WordPopover word={open.word} sentence={plain} element={open.element} onClose={() => setOpen(null)} />}
+      {open && <WordPopover word={open.word} sentence={plain} elements={open.elements} onClose={() => setOpen(null)} />}
     </span>
   );
 }
@@ -137,7 +202,7 @@ export const HelpWords = ({ situation, data }: { situation: Situation; data: Ton
   </div>
 );
 
-interface Found { term: string; meaning: string; native: Native; state: 'new' | 'saved' | 'waiting'; id: string | null; pos?: string | null; cefr?: string | null; topic?: string | null; facts?: WordFacts | null; worth?: (Worth & { have: boolean }) | null; /** The verdict is still being written. */ pending?: boolean }
+interface Found { term: string; meaning: string; native: Native; state: 'new' | 'saved' | 'waiting'; id: string | null; pos?: string | null; cefr?: string | null; topic?: string | null; facts?: WordFacts | null; worth?: (Worth & { have: boolean }) | null; /** The expression around the word, which can be a card too. */ phrase?: (Phrase & { have: boolean }) | null; /** The verdict is still being written. */ pending?: boolean }
 
 /** The same type, level and topic labels as on a saved word. A lookup can carry them too. */
 function WordTags({ term, pos, cefr, topic, facts }: { term: string; pos?: string | null; cefr?: string | null; topic?: string | null; facts?: WordFacts | null }) {
@@ -154,11 +219,11 @@ function WordTags({ term, pos, cefr, topic, facts }: { term: string; pos?: strin
   );
 }
 
-function WordPopover({ word, sentence, element, onClose }: { word: string; sentence: string; element: HTMLElement; onClose: () => void }) {
+function WordPopover({ word, sentence, elements, onClose }: { word: string; sentence: string; elements: HTMLElement[]; onClose: () => void }) {
   const phone = useMedia('(max-width: 760px)');
-  const anchor = useRef(element);
-  const focusBack = (event: Event) => { event.preventDefault(); element.focus(); };
-  const body = <WordBody word={word} sentence={sentence} />;
+  const anchor = useRef({ getBoundingClientRect: () => spanOf(elements).getBoundingClientRect() });
+  const focusBack = (event: Event) => { event.preventDefault(); elements[0]?.focus(); };
+  const body = word.length > MAX_TERM ? <p>That is too long for one card. Select a shorter part.</p> : <WordBody word={word} sentence={sentence} />;
   if (phone)
     return (
       <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -189,6 +254,7 @@ function WordBody({ word, sentence }: { word: string; sentence: string }) {
   const worth = data?.state === 'new' ? data.worth : null;
   const instead = worth && !worth.have ? worth.instead : null;
   const [other, setOther] = useState(false);
+  const [whole, setWhole] = useState<'adding' | 'waiting' | 'failed' | null>(null);
   const add = async (replaced?: string) => {
     if (!data) return;
     // The other word takes the place of the tapped one, so that the sentence still tells which meaning is wanted.
@@ -197,12 +263,18 @@ function WordBody({ word, sentence }: { word: string; sentence: string }) {
     setFound(ok ? { ...data, state: 'waiting' } : 'failed');
     refreshBatch();
   };
+  const addPhrase = async (phrase: Phrase) => {
+    setWhole('adding');
+    setWhole(await api('POST', 'words', { word: phrase.term, context: sentence.slice(0, 200) }).then(() => 'waiting' as const, () => 'failed' as const));
+    refreshBatch();
+  };
+  const phrase = data?.phrase;
   const shown = data ? headword(data.term, data.facts?.type ?? data.pos, learning) : word;
   return (
     <>
-      <div className="flex items-center justify-between">
-        <b className="text-2xl font-medium" lang={learning}>{shown}</b>
-        <Button type="button" variant="ghost" size="icon" aria-label={`Hear ${shown}`} onClick={() => say(shown)}><Icon name="sound" /></Button>
+      <div className="flex items-center justify-between gap-2">
+        <b className={shown.length > 24 ? 'text-xl font-medium' : 'text-2xl font-medium'} lang={learning}>{shown}</b>
+        <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label={`Hear ${shown}`} onClick={() => say(shown)}><Icon name="sound" /></Button>
       </div>
       {found === 'loading' && <><span role="status" className="sr">Looking it up</span><span className="sk mt-3.5" style={{ width: '70%', height: 20 }} /><span className="sk mt-5.5" style={{ width: '100%', height: 44 }} /></>}
       {found === 'failed' && (
@@ -221,11 +293,22 @@ function WordBody({ word, sentence }: { word: string; sentence: string }) {
           {data.state === 'new' && !data.pending && (
             <div className="mt-4 flex flex-wrap gap-2">
               {instead && <Button type="button" onClick={() => add(instead)}><Icon name="plus" />Add “{instead}”</Button>}
-              <Button type="button" variant={worth && worth.verdict !== 'learn' ? 'secondary' : 'default'} onClick={() => add()}>{worth && worth.verdict !== 'learn' ? 'Add it anyway' : <><Icon name="plus" />Add to my words</>}</Button>
+              <Button type="button" variant={worth && worth.verdict !== 'learn' ? 'secondary' : 'default'} onClick={() => add()}>{worth && worth.verdict !== 'learn' ? 'Add it anyway' : <><Icon name="plus" />{/\s/.test(word) ? 'Add as one card' : 'Add to my words'}</>}</Button>
             </div>
           )}
           {data.state === 'saved' && <Link className={buttonVariants({ variant: 'secondary', className: 'mt-4' })} href={`/words/${data.id}`}>Open the word page</Link>}
           {data.state === 'waiting' && <p className="sm muted mt-1.5" role="status">Making the card{other && data.worth?.instead ? ` for “${data.worth.instead}”` : ''}. It will wait on Today for your check.</p>}
+          {phrase && (
+            <div className="whole">
+              <p className="sm muted">Here it is part of</p>
+              <b lang={learning}>{phrase.term}</b>
+              <Own still native={data.native}>{phrase.meaning}</Own>
+              {phrase.have ? <p className="sm muted">You already have this one.</p>
+                : whole === 'waiting' ? <p className="sm muted" role="status">Making one card for all of it. It will wait on Today for your check.</p>
+                : <Button type="button" variant="secondary" disabled={whole === 'adding'} onClick={() => addPhrase(phrase)}><Icon name="plus" />Add all of it as one card</Button>}
+              {whole === 'failed' && <p className="sm" role="status">It wasn’t added. Try again.</p>}
+            </div>
+          )}
         </>
       )}
     </>

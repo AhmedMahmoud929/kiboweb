@@ -14,7 +14,7 @@ const both = ({ learning, native }: Tongues) => ({ target: LEARNING_INFO[learnin
 const sameFor = (learning: Learning) => (learning === 'en' ? '' : `\nThe examples in these rules teach English. Do the same for ${LEARNING_INFO[learning].name}.`);
 
 const DICTIONARY: Record<Learning, string> = {
-  en: 'No leading "to".',
+  en: 'No leading "to" on a verb; an expression like "to be honest" keeps it.',
   de: 'Verbs in the infinitive, with "sich" when reflexive. Nouns in the singular with a capital letter and without the article.',
   fr: 'Verbs in the infinitive, with "se" when reflexive. Nouns in the singular without the article, adjectives in the masculine.',
   es: 'Verbs in the infinitive, with "-se" when reflexive. Nouns in the singular without the article, adjectives in the masculine.',
@@ -30,7 +30,7 @@ export const planSystem = (learning: Learning) => `You prepare a vocabulary card
 ${DATA_RULE}
 Answer with:
 - known: whether the text is a real ${LEARNING_INFO[learning].name} word or phrase, spelled correctly. ${learning === 'en' ? 'British and American spellings are both correct.' : 'Ignore capital letters and a leading article.'} False for a misspelling, however obvious. A phrase is real when native speakers say it, also when no dictionary lists it: "coast past" is as real as "get past". When a rightly spelled phrase makes sense, known is true, even if another one is more common.
-- term: the dictionary form ("grows out of" becomes "grow out of"). ${DICTIONARY[learning]} No placeholders such as sth or sb.
+- term: the dictionary form ("grows out of" becomes "grow out of"). ${DICTIONARY[learning]} No placeholders such as sth or sb. A phrase stays whole and is never cut down to one of its words, and a sentence that people say as it is stays that sentence.
 - suggestion: when known is false, the ${LEARNING_INFO[learning].name} word they probably meant in its right spelling, or null.
 - pos: in English: "noun", "verb", "phrasal verb", "adjective", "idiom" and so on.${GENDER[learning]}
 - gloss: a short English label of the chosen meaning.
@@ -226,15 +226,17 @@ export const lookupSystem = (tongues: Tongues, level: Cefr) => {
   const { learning, native } = tongues;
   const { target, own } = both(tongues);
   const sample = NATIVE_INFO[native].script === 'Arabic' ? ': "مورّد: اللي بيورّد البضاعة"' : '';
-  return `A learner of ${target} who reads ${own} tapped a word in a sentence and wants to know what it means there.
+  return `A learner of ${target} who reads ${own} tapped a word in a sentence, or selected several words of it, and wants to know what that means there. A tapped word is in <word>, selected words are in <selection>.
 ${DATA_RULE}
 Answer with:
 - term: the dictionary form of the tapped word ("suppliers" becomes "supplier"). ${DICTIONARY[learning]} When it is one part of a phrase that has its own meaning in this sentence ("run" in "run out of"), give the whole phrase.
+  For a selection it is the whole expression those words form, so that the learner can use it again: "I'm over my cold" becomes "be over a cold", "made up her mind" becomes "make up your mind". The verb goes in its base form, and people and details that only belong to this sentence become general. Add a small word that the expression needs and leave out one that is only beside it, but never answer with just one of its words when the learner selected more. What people say as it stands stays as it is ("it's up to you", "long time no see"), and so do words that form no fixed expression. No brackets, and no placeholders such as sth or sb.
 - meaning: its meaning in this sentence, ${explainsItself(tongues) ? `in 2 to 8 words of ${voiceOf(tongues, level)}. Say what it means, never with the word itself or a form of it` : `very short, in ${VOICE[native]}. One or two words; add a colon and a few plain words only when that alone could be misunderstood${sample}`}.
 - type: one of ${WORD_TYPES.join(', ')}.
-- cefr: the CEFR level at which learners of ${target} usually meet this word in this meaning, one of ${CEFR.join(', ')}. It is not the level of this learner.
+- cefr: the CEFR level at which learners of ${target} usually meet this word or phrase in this meaning, one of ${CEFR.join(', ')}. It is not the level of this learner.
 - topic: the closest one of ${WORD_TOPICS.join(', ')}. Use "ideas" for an abstract word that fits nowhere else.
-- worth: whether this word, in this meaning, deserves the learner's time. ${worthRule(tongues, level)}${sameFor(learning)}`;
+- worth: whether this word or phrase, in this meaning, deserves the learner's time. ${worthRule(tongues, level)}
+- phrase: only for a tapped word: the expression it stands in here, when native speakers use those words together and it is worth learning as one piece: an idiom, a phrasal verb, a verb or noun with its usual partner, a fixed preposition, something people say as it is. For "cold" in "I'm over my cold" it is "be over a cold". term: the expression in its dictionary form, without brackets and without placeholders such as sth or sb. meaning: what all of it means here, in the language and style of meaning above. Null for a selection, when term is already that expression, and when the words only happen to stand together ("a red car"). Most words have none.${sameFor(learning)}`;
 };
 
 export const translateSystem = (tongues: Tongues, level: Cefr) => {

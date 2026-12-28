@@ -15,7 +15,7 @@ import type { Watching } from '@/lib/core/watching';
 import { Key, Segmented, Trouble } from '../common';
 import { Icon } from '../icon';
 import { Bars } from '../review/listening';
-import { Sentence } from '../sentence';
+import { asksMeaning, Sentence } from '../sentence';
 import { SpeedSlider, useSpeedKey } from './speed';
 import { useShadow, type Stage } from './use-shadow';
 import type { VideoPlayer } from './use-player';
@@ -171,7 +171,7 @@ export function One({ id, path, learning, lines, terms, player, ways, onWays, hi
       <p className="sm muted num">{phrase.who && <b lang={learning}>{phrase.who}</b>}{at + 1} of {phrases.length}{stars.size > 0 && `, ${stars.size} starred`}</p>
   );
   const said = (
-      <div className="phrase" onClickCapture={(e) => { if (now && (e.target as Element).closest('.tap, .translate')) stop(); else if ((e.target as Element).closest('.tap, .translate')) onHold(); }}>
+      <div className="phrase" onClickCapture={(e) => { if (!asksMeaning(e.target)) return; if (now) stop(); else onHold(); }}>
         <p className={veiled ? 'veiled' : undefined} aria-hidden={veiled || undefined} inert={veiled}><Sentence key={name} text={marked(phrase.text, terms, learning)} learning={learning} /></p>
         {veiled && <Button type="button" variant="secondary" onClick={() => setPeek(at)}><Icon name="show" />Show this one</Button>}
       </div>

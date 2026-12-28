@@ -1,8 +1,9 @@
-import type { Cefr } from '../contract';
+import type { Cefr, Phrase } from '../contract';
 import { explainsItself, isIn, type Tongues } from '../languages';
 import { ask, parseWith, type Parsed } from './ask';
 import type { Ai, AiCall } from './deps';
 import { AppError } from './errors';
+import { isFrame } from './frame';
 import { lookupSystem, tag, translateSystem } from './prompts';
 import { Looked, Meant, Translated } from './schemas';
 import { dictionaryForm, normaliseInput } from './term';
@@ -21,12 +22,22 @@ function meantIn(text: string): unknown {
   try { return JSON.parse(`${text.slice(0, end)}}`); } catch { return null; }
 }
 
-/** `onMeant` is called once, with the meaning, when that arrives before the verdict. */
+/** An extra that is not usable is left out: it is no reason to ask again and make the learner wait. */
+function tidyPhrase(phrase: Phrase | null, term: string, tongues: Tongues): Phrase | null {
+  if (!phrase || isFrame(phrase.term) || !isIn(tongues.native, phrase.meaning)) return null;
+  const whole = dictionaryForm(phrase.term, tongues.learning);
+  return /\s/.test(whole) && normaliseInput(whole) !== normaliseInput(term) ? { term: whole, meaning: phrase.meaning } : null;
+}
+
+/** `word` is one tapped word or several selected ones. `onMeant` is called once, with the meaning, when that arrives before the verdict. */
 export async function lookUp(ai: Ai, tongues: Tongues, level: Cefr, word: string, sentence: string, signal?: AbortSignal, onMeant?: (meant: Meant) => void): Promise<Looked> {
+  // One tapped word never has a space in it.
+  const selected = /\s/.test(word.trim());
   const meantOf = (data: unknown): Parsed<Meant> => {
     const meant = parseWith(Meant, data);
     if (!meant.ok) return meant;
     if (!isIn(tongues.native, meant.value.meaning)) return { ok: false, problems: [wrongLanguage('meaning', tongues)] };
+    if (isFrame(meant.value.term)) return { ok: false, problems: ['term must have no brackets.'] };
     const term = dictionaryForm(meant.value.term, tongues.learning) || normaliseInput(word);
     if (explainsItself(tongues) && revealsTerm(meant.value.meaning, term, tongues.learning)) return { ok: false, problems: [`meaning must explain "${term}" without using it.`] };
     return { ok: true, value: { ...meant.value, term } };
@@ -39,14 +50,14 @@ export async function lookUp(ai: Ai, tongues: Tongues, level: Cefr, word: string
     const meant = meantOf(data);
     if (meant.ok) onMeant?.(meant.value);
   };
-  const { result } = await ask(ai, { ...lookupCall(tongues, level), content: [{ type: 'text', text: `${tag('word', word)}\n${tag('sentence', sentence)}` }], signal, onText }, (data): Parsed<Looked> => {
+  const { result } = await ask(ai, { ...lookupCall(tongues, level), content: [{ type: 'text', text: `${tag(selected ? 'selection' : 'word', word)}\n${tag('sentence', sentence)}` }], signal, onText }, (data): Parsed<Looked> => {
     const looked = parseWith(Looked, data);
     if (!looked.ok) return looked;
-    const { worth } = looked.value;
+    const { worth, phrase } = looked.value;
     const meant = meantOf(data);
     if (!meant.ok) return meant;
     if (!isIn(tongues.native, worth.why)) return { ok: false, problems: [wrongLanguage('worth.why', tongues)] };
-    return { ok: true, value: { ...meant.value, worth: tidyWorth(worth, meant.value.term, tongues.learning) } };
+    return { ok: true, value: { ...meant.value, worth: tidyWorth(worth, meant.value.term, tongues.learning), phrase: selected ? null : tidyPhrase(phrase, meant.value.term, tongues) } };
   });
   if (!result.ok) throw new AppError('unavailable', 'the AI reply for the word was not usable', 'bad_reply');
   return result.value;

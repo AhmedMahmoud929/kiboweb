@@ -5,7 +5,9 @@ import { makeCard } from '../lib/core/card';
 import { explainedCard } from '../lib/core/explained';
 import { lookUp } from '../lib/core/lookup';
 import { newSituations } from '../lib/core/situations';
+import { dictionaryForm } from '../lib/core/term';
 import { cardProblems } from '../lib/core/validate';
+import { usesTerm } from '../lib/core/words';
 import { tongueOf } from '../lib/languages';
 import { openStore } from '../lib/store';
 import { card, fake, plan, written } from './helpers';
@@ -73,7 +75,7 @@ test('new situations for a card from before are in the learned language too', as
 });
 
 test('a tapped word is explained with other words', async () => {
-  const about = { type: 'noun' as const, cefr: 'B1' as const, topic: 'work' as const, worth: { verdict: 'learn' as const, why: 'People use it at work.', instead: 'seller' } };
+  const about = { type: 'noun' as const, cefr: 'B1' as const, topic: 'work' as const, phrase: null, worth: { verdict: 'learn' as const, why: 'People use it at work.', instead: 'seller' } };
   const w = fake({ look_up: [{ term: 'supplier', meaning: 'a supplier of things', ...about }, { term: 'supplier', meaning: 'a company that sells you things', ...about }] });
   const looked = await lookUp(w.ai, { learning: 'en', native: 'en' }, 'B1', 'suppliers', 'We changed suppliers.');
   assert.equal(looked.meaning, 'a company that sells you things');
@@ -82,7 +84,7 @@ test('a tapped word is explained with other words', async () => {
 });
 
 test('a tapped word comes with whether it is worth learning', async () => {
-  const groovy = { term: 'groovy', meaning: 'حلو أوي', type: 'adjective' as const, cefr: 'C1' as const, topic: 'culture' as const };
+  const groovy = { term: 'groovy', meaning: 'حلو أوي', type: 'adjective' as const, cefr: 'C1' as const, topic: 'culture' as const, phrase: null };
   const look = async (...worth: object[]) => {
     const w = fake({ look_up: worth.map((one) => ({ ...groovy, worth: one })) });
     return { calls: w.calls, worth: (await lookUp(w.ai, { learning: 'en', native: 'arz' }, 'B1', 'groovy', 'What a groovy party!')).worth };
@@ -103,7 +105,7 @@ test('a text says itself which language it is in', () => {
 });
 
 test('the meaning of a tapped word is told before the verdict', async () => {
-  const answer = { term: 'leash', meaning: 'حبل الكلب', type: 'noun', cefr: 'B1', topic: 'daily life', worth: { verdict: 'learn', why: 'ده اسمه العادي.', instead: null } };
+  const answer = { term: 'leash', meaning: 'حبل الكلب', type: 'noun', cefr: 'B1', topic: 'daily life', worth: { verdict: 'learn', why: 'ده اسمه العادي.', instead: null }, phrase: null };
   const told: string[] = [];
   const looked = await lookUp(async (call) => {
     const text = JSON.stringify(answer);
@@ -113,4 +115,29 @@ test('the meaning of a tapped word is told before the verdict', async () => {
   }, { learning: 'en', native: 'arz' }, 'B1', 'leash', 'The leash broke.', undefined, (m) => told.push(m.meaning));
   assert.deepEqual(told, ['حبل الكلب', 'all']);
   assert.equal(looked.worth.verdict, 'learn');
+});
+
+test('a tapped word can bring the expression it stands in, and selected words are one expression', async () => {
+  const cold = { term: 'cold', meaning: 'برد', type: 'noun' as const, cefr: 'A2' as const, topic: 'health' as const, worth: { verdict: 'learn' as const, why: 'الكل بيقولها.', instead: null } };
+  const look = async (word: string, answer: object) => {
+    const w = fake({ look_up: [{ ...cold, ...answer }] });
+    return { calls: w.calls, looked: await lookUp(w.ai, { learning: 'en', native: 'arz' }, 'B1', word, "I'm over my cold.") };
+  };
+  const whole = { term: 'Be over a cold', meaning: 'خف من البرد' };
+  assert.deepEqual((await look('cold', { phrase: whole })).looked.phrase, { ...whole, term: 'be over a cold' });
+  for (const phrase of [{ ...whole, term: 'cold' }, { ...whole, term: 'be over [something]' }, { ...whole, meaning: 'not ill any more' }]) {
+    const { calls, looked } = await look('cold', { phrase });
+    assert.deepEqual([looked.phrase, calls.length], [null, 1], 'left out without asking again');
+  }
+  const { calls, looked } = await look('over my cold', { ...whole, type: 'phrase', phrase: whole });
+  assert.deepEqual([looked.term, looked.phrase], ['be over a cold', null]);
+  assert.match(JSON.stringify(calls[0]?.content), /<selection>over my cold/);
+});
+
+test('a phrase keeps its own words', () => {
+  assert.equal(dictionaryForm("I'm over it.", 'en'), "I'm over it");
+  assert.equal(dictionaryForm('To be honest,', 'en'), 'to be honest');
+  assert.equal(dictionaryForm('to make up your mind', 'en'), 'make up your mind');
+  assert.ok(usesTerm("She's finally over her cold", 'be over a cold', 'en'));
+  assert.ok(usesTerm("I am over it now", "I'm over it", 'en'));
 });

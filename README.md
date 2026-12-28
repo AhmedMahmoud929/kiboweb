@@ -76,7 +76,7 @@ Each word has its own page: the example, its situations, every sentence you said
 
 ![The page of the word refund](docs/images/word-page.webp)
 
-Tap any word in a sentence to see what it means there and add it to your cards. The small icon after a sentence translates all of it.
+Tap any word in a sentence to see what it means there and add it to your cards. When the word is part of an expression, that is offered too: "cold" in *I'm over my cold* also gives you *be over a cold*. Or drag over several words, up to a whole sentence, and add all of them as one card. The small icon after a sentence translates all of it.
 
 <table>
 <tr>

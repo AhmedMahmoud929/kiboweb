@@ -7,7 +7,8 @@ import { LEARNING, NATIVE, type Learning, type Native } from './languages';
 export const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
 export type Cefr = (typeof CEFR)[number];
 
-export const MAX_TERM = 60;
+/** Room for a whole short sentence: people learn those as one piece too. */
+export const MAX_TERM = 120;
 export const MAX_CONTEXT = 200;
 export const MAX_ANSWER = 300;
 export const MAX_WORDS = 50;
@@ -57,6 +58,10 @@ export const Worth = z.object({
   instead: z.string().min(1).max(60).nullable(),
 });
 export type Worth = z.infer<typeof Worth>;
+
+/** The expression a tapped word stands in: "be over a cold" around "cold". */
+export const Phrase = z.object({ term: z.string().min(1).max(MAX_TERM), meaning: z.string().min(1).max(120) });
+export type Phrase = z.infer<typeof Phrase>;
 
 export const CardData = z.object({
   /** Fixed when the card is made, so it stays readable after the settings change. */

@@ -1,14 +1,14 @@
 // Shapes asked from the model.
 import { z } from 'zod';
 import { OFFERED } from './photos';
-import { CardData, CEFR, CheckPoint, Heard, Lesson, MAX_POINTS, MAX_TERM, NativeWay, Situation, WORD_TOPICS, WORD_TYPES, WordFacts, Worth } from '../contract';
+import { CardData, CEFR, CheckPoint, Heard, Lesson, MAX_POINTS, MAX_TERM, NativeWay, Phrase, Situation, WORD_TOPICS, WORD_TYPES, WordFacts, Worth } from '../contract';
 
 const Query = z.string().min(1).max(60);
 
 export const Plan = z.object({
   known: z.boolean(),
-  term: z.string().max(60),
-  suggestion: z.string().max(60).nullable(),
+  term: z.string().max(MAX_TERM),
+  suggestion: z.string().max(MAX_TERM).nullable(),
   pos: z.string().max(30),
   gloss: z.string().max(80),
   queries: z.array(Query).max(3),
@@ -46,7 +46,7 @@ export const Checked = z.object({
 export type Checked = z.infer<typeof Checked>;
 
 export const Meant = z.object({
-  term: z.string().min(1).max(60),
+  term: z.string().min(1).max(MAX_TERM),
   meaning: z.string().min(1).max(120),
   /** Part of speech of this meaning, the same set as a saved card's facts. */
   type: z.enum(WORD_TYPES),
@@ -55,8 +55,8 @@ export const Meant = z.object({
   topic: z.enum(WORD_TOPICS),
 });
 export type Meant = z.infer<typeof Meant>;
-/** The verdict is last, so that the meaning can be shown before it. */
-export const Looked = Meant.extend({ worth: Worth });
+/** The verdict and the expression are last, so that the meaning can be shown before them. */
+export const Looked = Meant.extend({ worth: Worth, phrase: Phrase.nullable() });
 export type Looked = z.infer<typeof Looked>;
 
 /** The structures found in a text. */

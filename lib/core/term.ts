@@ -1,5 +1,8 @@
 import type { Learning } from '../languages';
 
+/** Here "to" belongs to the expression and is not the "to" of a verb. */
+const OWN_TO = /^to (?:be (?:honest|fair|frank|clear|sure|precise|exact)|(?:begin|start) with|say the least|date|a|an|the|my|some|no)(?=$|[\s,])/;
+
 /** The alias key for what a learner typed: "To pull (sth) UP." and "pull up" are the same lookup. */
 export function normaliseInput(text: string): string {
   const flat = text
@@ -11,7 +14,7 @@ export function normaliseInput(text: string): string {
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/[\s.,!?;:]+$/, '');
-  return flat.replace(/^to (?=\S)/, '');
+  return OWN_TO.test(flat) ? flat : flat.replace(/^to (?=\S)/, '');
 }
 
 /** A verb is shown as "to overturn". Other types stay as stored. A term that already starts with "to " is left alone. */
@@ -25,6 +28,8 @@ export function headword(term: string, type: string | null | undefined, learning
 /** The word as its card shows it. German nouns keep their capital letter. */
 export function dictionaryForm(text: string, learning: Learning): string {
   const key = normaliseInput(text);
+  // A phrase can have the word "I" in it.
+  if (learning === 'en') return key.replace(/(?<=^|\s)i(?=$|[\s'])/g, 'I');
   const at = learning === 'de' ? text.toLowerCase().indexOf(key) : -1;
   return at < 0 ? key : text.slice(at, at + key.length);
 }

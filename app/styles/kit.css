@@ -60,6 +60,8 @@ textarea.field{resize:vertical;line-height:1.8}
 .tap{display:inline;padding:0 1px;margin:0;border:0;border-radius:4px;background:none;font:inherit;color:inherit;cursor:pointer}
 .tap:hover{background:var(--touch,var(--soft));box-shadow:0 0 0 3px var(--touch,var(--soft))}.tap[aria-expanded=true]{background:var(--touch,var(--soft));box-shadow:0 0 0 3px var(--touch,var(--soft))}
 .tap:focus-visible{outline-offset:2px}
+/* Several words selected as one */
+.tap.picked{border-radius:0;background:var(--touch,var(--soft));box-shadow:0 0 0 3px var(--touch,var(--soft))}
 
 /* Checkbox */
 .checkbox{display:grid;place-items:center;flex:none;width:24px;height:24px;padding:0;border:1.5px solid var(--field-line);border-radius:7px;background:var(--panel);color:var(--on-green);cursor:pointer;transition:background-color var(--fast) ease-out}.checkbox:hover{border-color:var(--green)}.checkbox[data-state=checked]{background:var(--green);border-color:var(--green)}.checkbox .ic{width:18px;height:18px;stroke-width:2.25}
@@ -140,6 +142,7 @@ body:has(.rv,.fin) .toast{left:var(--s5);transform:none}.toast .btn{background:t
 .worth{margin-top:var(--s3);padding:var(--s3) var(--s4);border-radius:var(--r-field);background:var(--soft);font-size:var(--text-sm)}.worth>*+*{margin-top:var(--s1)}
 .worth>b{display:flex;align-items:center;gap:6px;font-weight:var(--medium)}.worth>b .ic{width:18px;height:18px}.worth p b{font-weight:var(--medium)}
 .worth.is-learn>b{color:var(--green)}.worth.is-skip>b{color:var(--danger)}
+.whole{display:grid;justify-items:start;gap:var(--s1);margin-top:var(--s4);padding-top:var(--s4);border-top:1px solid var(--line)}.whole>b{font-size:var(--text-lg);font-weight:var(--medium)}.whole>.own{justify-self:stretch}.whole>button{margin-top:var(--s2)}
 .verdict-of{display:flex;flex-wrap:wrap;align-items:end;gap:var(--s2) var(--s3);margin-block:var(--s3)}.verdict-of .worth{flex:0 1 460px;margin-top:0}
 /* Cards by kind: New, Learn, Due. */
 .counts{display:flex;gap:var(--s4);text-align:center}.counts dt{color:var(--said,var(--muted));font-size:var(--text-xs);line-height:1.3}.counts dd{margin:0;color:var(--none,var(--muted));font-size:var(--text-lg);font-weight:var(--medium);line-height:1.3}

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { app } from '@/lib/app';
-import { CEFR, MAX_CONTEXT, MAX_TERM, WORD_TOPICS, WORD_TYPES, Worth } from '@/lib/contract';
+import { CEFR, MAX_CONTEXT, MAX_TERM, WORD_TOPICS, WORD_TYPES, Worth, Phrase } from '@/lib/contract';
 import { AppError } from '@/lib/core/errors';
 import { lookUp } from '@/lib/core/lookup';
 import { normaliseInput } from '@/lib/core/term';
@@ -10,11 +10,19 @@ const isType = (value: string | null): value is (typeof WORD_TYPES)[number] => !
 const isLevel = (value: string | null): value is (typeof CEFR)[number] => !!value && (CEFR as readonly string[]).includes(value);
 const isTopic = (value: string | null): value is (typeof WORD_TOPICS)[number] => !!value && (WORD_TOPICS as readonly string[]).includes(value);
 
-/** A lookup from before type, level and worth were kept is asked again. */
-const aboutOf = (looked: { pos: string | null; cefr: string | null; topic: string | null; worth: string | null }) =>
-  isType(looked.pos) && isLevel(looked.cefr) && looked.worth ? { pos: looked.pos, cefr: looked.cefr, topic: isTopic(looked.topic) ? looked.topic : null, worth: Worth.parse(JSON.parse(looked.worth)) } : null;
+/** What is kept with a lookup besides its meaning. */
+const Kept = Worth.extend({ phrase: Phrase.nullable() });
+const keptIn = (text: string | null) => { const kept = Kept.safeParse(text && JSON.parse(text)); return kept.success ? kept.data : null; };
 
-/** The meaning of a tapped word in its sentence, and whether the learner already has it. `own` asks for the learner's own language. It comes in pieces: first the meaning, then all of it. */
+/** A lookup from before type, level, worth and phrase were kept is asked again. */
+const aboutOf = (looked: { pos: string | null; cefr: string | null; topic: string | null; worth: string | null }) => {
+  const kept = keptIn(looked.worth);
+  if (!isType(looked.pos) || !isLevel(looked.cefr) || !kept) return null;
+  const { phrase, ...worth } = kept;
+  return { pos: looked.pos, cefr: looked.cefr, topic: isTopic(looked.topic) ? looked.topic : null, worth, phrase };
+};
+
+/** The meaning of a tapped word or of selected words in their sentence, the expression around a tapped word, and whether the learner already has it. `own` asks for the learner's own language. It comes in pieces: first the meaning, then all of it. */
 export const POST = route(async (request) => {
   const input = await body(request, z.object({ word: z.string().trim().min(1).max(MAX_TERM), sentence: z.string().trim().max(600), own: z.boolean().default(false) }));
   const { store, deps } = app();
@@ -40,7 +48,7 @@ export const POST = route(async (request) => {
       if (looked) early(looked.term, looked.meaning, { pos: looked.pos, cefr: looked.cefr, topic: looked.topic });
       try {
         const fresh = await lookUp(deps().ai, { learning, native }, level, word, sentence, AbortSignal.any([request.signal, AbortSignal.timeout(30_000)]), looked ? undefined : (m) => early(m.term, m.meaning, { pos: m.type, cefr: m.cefr, topic: m.topic }));
-        store.putLookup(native, word, sentence, fresh.term, fresh.meaning, { pos: fresh.type, cefr: fresh.cefr, topic: fresh.topic, worth: fresh.worth });
+        store.putLookup(native, word, sentence, fresh.term, fresh.meaning, { pos: fresh.type, cefr: fresh.cefr, topic: fresh.topic, worth: { ...fresh.worth, phrase: fresh.phrase } });
         looked = store.getLookup(native, word, sentence);
         about = looked && aboutOf(looked);
       } catch (error) {
@@ -50,6 +58,8 @@ export const POST = route(async (request) => {
     }
     if (!looked) throw new AppError('unavailable', 'the meaning of the word was not found');
     const instead = about?.worth.instead;
-    return mine(looked.term) ?? { term: looked.term, meaning: looked.meaning, native, state: 'new' as const, id: null, pos: about?.pos ?? null, cefr: about?.cefr ?? null, topic: about?.topic ?? null, facts: null, worth: about ? { ...about.worth, have: !!instead && !!store.find(instead) } : null };
+    const around = about?.phrase;
+    const phrase = around ? { ...around, have: !!store.find(around.term) } : null;
+    return { ...(mine(looked.term) ?? { term: looked.term, meaning: looked.meaning, native, state: 'new' as const, id: null, pos: about?.pos ?? null, cefr: about?.cefr ?? null, topic: about?.topic ?? null, facts: null, worth: about ? { ...about.worth, have: !!instead && !!store.find(instead) } : null }), phrase };
   });
 });

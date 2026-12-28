@@ -24,9 +24,13 @@ const IRREGULAR: Record<string, string> = {
   knife: 'knives', shelf: 'shelves',
 };
 
-const FUNCTION_WORDS = new Set(
-  'a an the to of on in at by for with from up out off over into onto down about and or your my his her its our their one\'s be it someone something'.split(' '),
+/** These change with the person: "I'm over it" is also said as "she is over it". */
+const PERSON_WORDS = new Set(
+  "a an the your my his her its our their one's be is am are it i you he she we they me i'm i've i'll i'd it's you're he's she's we're they're that's there's".split(' '),
 );
+const FUNCTION_WORDS = new Set([
+  ...PERSON_WORDS, ...'to of on in at by for with from up out off over into onto down about and or someone something'.split(' '),
+]);
 
 export function tokens(text: string): string[] {
   return text.toLowerCase().replace(/[\u2018\u2019]/g, "'").match(/[\p{L}\p{N}']+/gu) ?? [];
@@ -78,7 +82,7 @@ export function isFormOf(form: string, base: string, learning: Learning): boolea
 export function keyWord(term: string, learning: Learning): string {
   const parts = tokens(term);
   if (learning !== 'en') return parts.reduce((longest, p) => (p.length > longest.length ? p : longest), '');
-  return parts.find((p) => !FUNCTION_WORDS.has(p)) ?? parts[0] ?? '';
+  return parts.find((p) => !FUNCTION_WORDS.has(p)) ?? parts.find((p) => !PERSON_WORDS.has(p)) ?? parts[0] ?? '';
 }
 
 export function usesTerm(text: string, term: string, learning: Learning): boolean {
