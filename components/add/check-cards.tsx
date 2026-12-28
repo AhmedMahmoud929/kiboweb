@@ -63,7 +63,7 @@ export function CheckCards() {
     return (
       <main className="wrap">
         <div className="empty">
-          <span className="text-primary"><Icon name="check" /></span>
+          <span className="big-tick"><Icon name="check" /></span>
           <h1>{wordsCount(added)} added</h1>
           <p className="muted">{waits ? `${waits < added ? `${added - waits} for today, and ${waits}` : added === 1 ? 'It' : 'They'} ${waits === 1 ? 'waits' : 'wait'} for another day, because of your daily limit.` : `${added === 1 ? 'It is' : 'They are'} due now.`}{names.length > 0 && ` ${still} still waiting to be fixed.`}</p>
           <div className="flex flex-wrap justify-center gap-3">
