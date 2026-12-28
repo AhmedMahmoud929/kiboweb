@@ -12,7 +12,8 @@ const Action = z.discriminatedUnion('do', [
   z.object({ do: z.literal('shift'), shift: z.number().min(-120).max(120) }),
   z.object({ do: z.literal('stars'), stars: z.array(z.number().int().min(0).max(5000)).max(500) }),
   z.object({ do: z.literal('lyrics'), lyrics: z.string().max(MAX_TEXT) }),
-  z.object({ do: z.enum(['structures', 'shadowed']) }),
+  z.object({ do: z.literal('cover'), release: z.uuid(), group: z.uuid() }),
+  z.object({ do: z.enum(['structures', 'shadowed', 'find-cover']) }),
 ]);
 
 export const GET = route(async (_request, { params }: Params<'id'>) => app().studio.state((await params).id));
@@ -27,6 +28,8 @@ export const POST = route(async (request, { params }: Params<'id'>) => {
     case 'shift': return songs.setShift(id, action.shift);
     case 'stars': return songs.setStars(id, action.stars);
     case 'shadowed': return game.count('shadowed');
+    case 'find-cover': return { cover: await studio.findCover(id) };
+    case 'cover': return { cover: await studio.useCover(id, action) };
     case 'lyrics': {
       const lines = linesOfLyrics(action.lyrics);
       if (!lines.length) throw new AppError('bad_request', 'There are no lyrics in this text.');

@@ -273,6 +273,8 @@ export interface SongCard {
 export interface Song extends SongCard { /** A line of the lyrics each. */ lines: Video['cues'] | null; /** Seconds the lyrics come later than written. */ shift: number; stars: number[]; textId: string | null }
 /** Lyrics that were found for a song. `text` has the times in it when it is `timed`. */
 export interface Lyrics { id: number; title: string; artist: string; album: string; seconds: number; timed: boolean; text: string }
+/** An album or a single a song is on, by its ids at MusicBrainz. */
+export interface CoverFound { release: string; group: string; title: string; year: string }
 /** The network that finds the voice, fetched once. Sizes are in bytes. */
 export interface EngineState { state: 'none' | 'getting' | 'ready' | 'failed'; done: number; all: number }
 

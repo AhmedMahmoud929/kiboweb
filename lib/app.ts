@@ -98,7 +98,7 @@ function create() {
   const stories = createStories(store, deps);
   const talks = createTalks(store, deps);
   const library = createLibrary(store, deps);
-  const studio = createStudio(store, dataDir);
+  const studio = createStudio(store, dataDir, { savePhoto: files.saveFrom });
   const refresher = createRefresher(store, deps, scenes.start);
   createFacts(store, deps).start();
   refresher.start();

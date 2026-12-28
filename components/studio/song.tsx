@@ -22,6 +22,7 @@ import { usePlayer } from '../library/use-player';
 import { clockTime } from '../library/words';
 import { useShell } from '../shell';
 import { Cover } from './cover';
+import { ChooseCover, findCover } from './covers';
 import { OtherLyrics } from './lyrics';
 
 const SAVE_MS = 15_000;
@@ -40,7 +41,7 @@ export function SongPage({ initial, terms, watching }: { initial: Song; terms: s
   const [ways, setWays] = useState(watching);
   const [music, setMusic] = useState(!initial.voice);
   const [hidden, setHidden] = useState(false);
-  const [asking, setAsking] = useState<'lyrics' | 'remove' | null>(null);
+  const [asking, setAsking] = useState<'lyrics' | 'cover' | 'remove' | null>(null);
   const [shift, setShift] = useState(initial.shift);
   const [stars, setStars] = useState<ReadonlySet<number>>(new Set(initial.stars));
   const [drag, setDrag] = useState<number | null>(null);
@@ -83,6 +84,9 @@ export function SongPage({ initial, terms, watching }: { initial: Song; terms: s
     setShift(next);
     void api('POST', path, { do: 'shift', shift: next }).catch((e: unknown) => toast(messageOf(e)));
   };
+  const { cover } = song;
+  const setCover = (next: string) => setSong((was) => ({ ...was, cover: next }));
+  useEffect(() => { if (!cover && !video) void findCover(id).then((next) => next && setCover(next)); }, [id, cover, video]);
   const leave = () => { pause(); hush(); flush(); router.push('/studio'); router.refresh(); };
   const step = (by: -1 | 0 | 1) => {
     if (state !== 'ready') return;
@@ -176,6 +180,7 @@ export function SongPage({ initial, terms, watching }: { initial: Song; terms: s
               <DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="lg"><Icon name="more" />More</Button></DropdownMenuTrigger>
               <DropdownMenuContent align="start">
                 {lines && <DropdownMenuItem onSelect={() => { pause(); setAsking('lyrics'); }}><Icon name="edit" />Change the lyrics</DropdownMenuItem>}
+                {!video && <DropdownMenuItem onSelect={() => { pause(); setAsking('cover'); }}><Icon name="photo" />Change the cover</DropdownMenuItem>}
                 <DropdownMenuItem onSelect={() => { pause(); setAsking('remove'); }}><Icon name="trash" />Remove this song</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -189,6 +194,7 @@ export function SongPage({ initial, terms, watching }: { initial: Song; terms: s
         )}
       </main>
       {asking === 'lyrics' && <Modal wide title="Change the lyrics" onClose={() => setAsking(null)}><p className="sm muted mb-4">Starred lines belong to the old lyrics, so they go with them.</p><OtherLyrics title={title} artist={artist} seconds={seconds || null} onUse={lyrics} onCancel={() => setAsking(null)} /></Modal>}
+      {asking === 'cover' && <Modal wide title="Change the cover" onClose={() => setAsking(null)}><ChooseCover song={song} onDone={(next) => { setCover(next); setAsking(null); }} /></Modal>}
       {asking === 'remove' && (
         <Modal alert title="Remove this song?" onClose={() => setAsking(null)}>
           <p className="muted mt-2">{title} and its sound are deleted from KiboWeb. Words and structures you took from it stay. Your own file is not touched.</p>

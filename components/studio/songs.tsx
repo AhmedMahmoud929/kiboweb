@@ -7,10 +7,12 @@ import { Fresh } from '../common';
 import { Icon } from '../icon';
 import { clockTime } from '../library/words';
 import { Cover } from './cover';
+import { MissingCovers } from './covers';
 
 export const Songs = ({ songs }: { songs: SongCard[] }) => (
   <main className="wrap studio">
     <Fresh />
+    <MissingCovers ids={songs.filter((s) => !s.cover && !s.video && s.artist).map((s) => s.id)} />
     <div className="head">
       <div><h1>Studio</h1><p className="sm muted mt-1 num">{count(songs.length, 'song')} to sing along with, line by line</p></div>
       <Link className={buttonVariants()} href="/studio/new"><Icon name="plus" />Add a song</Link>

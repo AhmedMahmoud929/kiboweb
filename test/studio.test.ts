@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import type { Lyrics } from '../lib/contract';
+import { bareTitle, coversIn, firstArtist } from '../lib/core/covers';
 import { linesOfLyrics, lyricsId, nameOfFile, rankLyrics, readLrc, shifted } from '../lib/core/songs';
 import { PIECE, soundOf, spectrumOf, voiceOf, type Stereo } from '../lib/core/voice';
 import { openStore } from '../lib/store';
@@ -38,6 +39,39 @@ test('lyrics of this recording come first', () => {
   assert.deepEqual(rankLyrics([lyrics(1, 180, false), lyrics(2, 240, true), lyrics(3, 181, true)], 180).map((l) => l.id), [3, 2, 1]);
   const live = lyrics(4, 240, true);
   assert.deepEqual(rankLyrics([live, { ...live, id: 5, seconds: 180 }], 180).map((l) => l.id), [5]);
+});
+
+test('the cover of a song comes from its album, not from a concert or a collection', async () => {
+  const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const release = (n: number, title: string, date: string, status = 'Official', kinds?: string[]) => ({ id: uuid(n), title, date, status, 'release-group': { id: uuid(n + 100), title, ...(kinds && { 'secondary-types': kinds }) } });
+  const answer = { recordings: [
+    { title: 'Paper Morning', length: 180_000, releases: [release(1, 'Best of', '2001', 'Official', ['Compilation']), release(2, 'Small Hours', '2004-05'), release(3, 'Paper Morning', '2003-01'), { broken: true }] },
+    { title: 'Paper Morning', length: 240_000, releases: [release(4, 'In the Park', '1999', 'Bootleg', ['Live'])] },
+    { title: 'Paper Morning in June', length: 180_000, releases: [release(5, 'Other', '1990')] },
+  ] };
+  assert.equal(bareTitle('Paper Morning FT. Nina Vale'), 'Paper Morning');
+  assert.equal(bareTitle('Paper Morning (feat. Nina Vale) [Explicit]'), 'Paper Morning');
+  assert.equal(firstArtist('The Lamps feat. Nina Vale'), 'The Lamps');
+  assert.equal(firstArtist('Marlow & Pine'), 'Marlow & Pine');
+  assert.deepEqual(coversIn(answer, { title: 'Paper Morning ft. Nina', seconds: 180 }).map((c) => c.title), ['Paper Morning', 'Small Hours', 'Best of', 'In the Park']);
+
+  const store = openStore(':memory:');
+  let busy = 2;
+  const asked: string[] = [];
+  const get = ((url: string) => { asked.push(url); return Promise.resolve(busy-- > 0 ? new Response('', { status: 503 }) : Response.json(answer)); }) as typeof fetch;
+  const saved: string[] = [];
+  const savePhoto = (url: string) => { saved.push(url); return url.includes('/release-group/') ? Promise.resolve('/api/photos/x.jpg') : Promise.reject(new Error('404')); };
+  const studio = createStudio(store, '/nowhere', { get, savePhoto, pause: 0 });
+  const song = { title: 'Paper Morning', artist: 'The Lamps', seconds: 180, video: null, lines: null };
+  const id = store.songs.add(song);
+  assert.deepEqual(await Promise.all([studio.findCover(id), studio.findCover(id)]), ['/api/photos/x.jpg', '/api/photos/x.jpg']);
+  assert.equal(asked.length, 3);
+  assert.equal(saved.length, 2);
+  assert.equal(store.songs.get(id).cover, '/api/photos/x.jpg');
+  // Nothing is guessed without an artist.
+  assert.equal(await studio.findCover(store.songs.add({ ...song, artist: '' })), null);
+  assert.equal(asked.length, 3);
+  store.close();
 });
 
 test('a sound survives the way to its spectrum and back, and the pieces fit together', async () => {

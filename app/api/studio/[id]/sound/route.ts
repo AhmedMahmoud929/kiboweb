@@ -16,7 +16,12 @@ export const POST = route(async (request, { params }: Params<'id'>) => {
   const { id } = await params;
   const { studio, store, files } = app();
   const of = partOf(request);
-  if (of === 'cover') return store.songs.setFile(id, 'cover', files.save(new Uint8Array(await request.arrayBuffer())));
+  if (of === 'cover') {
+    store.songs.get(id);
+    const cover = files.save(new Uint8Array(await request.arrayBuffer()));
+    store.songs.setFile(id, 'cover', cover);
+    return { cover };
+  }
   // Only sound, so that a file can never be opened as a page.
   const type = /^(audio|video)\/[\w.+-]{1,40}$/.exec(new URL(request.url).searchParams.get('type') ?? '')?.[0];
   if ((of !== 'sound' && of !== 'voice') || !type) throw new AppError('bad_request', 'This isn’t a sound file.');

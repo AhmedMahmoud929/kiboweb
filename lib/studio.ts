@@ -5,13 +5,18 @@ import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { createGunzip } from 'node:zlib';
 import { z } from 'zod';
-import type { EngineState, Lyrics, Song, SongFile } from './contract';
+import type { CoverFound, EngineState, Lyrics, Song, SongFile } from './contract';
+import { bareTitle, coverAt, coversIn, firstArtist } from './core/covers';
 import { cueText } from './core/cues';
 import { AppError, isAppError } from './core/errors';
 import { lyricsId, rankLyrics, readLrc, shifted } from './core/songs';
 import type { Store } from './store';
 
 const LYRICS = 'https://lrclib.net/api';
+const ALBUMS = 'https://musicbrainz.org/ws/2/recording';
+/** MusicBrainz takes one question a second, and often says that it is busy. */
+const PAUSE = 1100;
+const TRIES = 8;
 const TIMEOUT = 15_000;
 /** Longer than any song: an album in one file is not one. */
 const MAX_BYTES = 300 * 1024 * 1024;
@@ -66,7 +71,7 @@ export function fileInTar(name: string): Transform {
 }
 
 /** The Studio: songs the learner brings, their lyrics, and the voice without the music. All of it stays on this computer. */
-export function createStudio(store: Store, dataDir: string, { get = fetch, pack = PACKAGE }: { get?: typeof fetch; pack?: typeof PACKAGE } = {}) {
+export function createStudio(store: Store, dataDir: string, { get = fetch, pack = PACKAGE, savePhoto = () => Promise.reject(new Error('no place for photos')), pause = PAUSE }: { get?: typeof fetch; pack?: typeof PACKAGE; savePhoto?: (url: string) => Promise<string>; pause?: number } = {}) {
   const { songs } = store;
   const home = join(dataDir, 'studio');
   const network = join(home, 'htdemucs.onnx');
@@ -104,6 +109,36 @@ export function createStudio(store: Store, dataDir: string, { get = fetch, pack 
     return response.json().catch(() => null);
   };
 
+  let turn: Promise<unknown> = Promise.resolve();
+  const askAlbums = (query: string): Promise<unknown> => {
+    const mine = turn.then(async () => {
+      for (let i = 0; i < TRIES; i++) {
+        const response = await get(`${ALBUMS}?${new URLSearchParams({ fmt: 'json', limit: '100', query })}`, { headers: { 'user-agent': 'KiboWeb/1.0' }, signal: AbortSignal.timeout(TIMEOUT) }).catch(() => null);
+        await new Promise((done) => setTimeout(done, pause));
+        if (response?.ok) return response.json().catch(() => null) as Promise<unknown>;
+        if (response?.status !== 503) break;
+      }
+      throw new AppError('unavailable', 'MusicBrainz couldn’t be reached. Try again, or use a picture of your own.', 'offline');
+    });
+    turn = mine.catch(() => {});
+    return mine;
+  };
+  const covers = async ({ title, artist, seconds }: { title: string; artist: string; seconds: number }): Promise<CoverFound[]> => {
+    const quoted = (text: string) => `"${text.replace(/["\\]/g, ' ')}"`;
+    const by = firstArtist(artist);
+    return coversIn(await askAlbums(`recording:${quoted(bareTitle(title))}${by ? ` AND artist:${quoted(by)}` : ''}`), { title, seconds }).slice(0, 8);
+  };
+  /** Takes the picture of the first of these that has one. */
+  const saveCover = async (id: string, from: Pick<CoverFound, 'release' | 'group'>[]): Promise<string | null> => {
+    for (const url of from.flatMap((c) => coverAt(c, 500))) {
+      const cover = await savePhoto(url).catch(() => null);
+      if (cover) { songs.setFile(id, 'cover', cover); return cover; }
+    }
+    return null;
+  };
+  /** Songs whose cover was looked for since KiboWeb started. */
+  const looked = new Map<string, Promise<string | null>>();
+
   /** What a page gets: a file that is gone counts as not there. */
   const state = (id: string): Song => {
     const song = songs.get(id);
@@ -121,6 +156,24 @@ export function createStudio(store: Store, dataDir: string, { get = fetch, pack 
       // A name written in another way is still found by its words.
       if (artist && (!Array.isArray(found) || !found.length)) found = await ask(`search?${new URLSearchParams({ q: `${artist} ${title}` })}`);
       return rankLyrics(Array.isArray(found) ? found.flatMap(toLyrics) : [], seconds).slice(0, 6);
+    },
+    covers,
+    /** Gives a song without a picture the one of its album, if there is one. Without an artist it would be a guess. */
+    findCover(id: string): Promise<string | null> {
+      const { title, artist, seconds, cover, video } = songs.get(id);
+      if (cover || video || !artist) return Promise.resolve(cover);
+      const known = looked.get(id);
+      if (known) return known;
+      // A picture the learner chose meanwhile stays.
+      const search = covers({ title, artist, seconds }).then((found) => songs.get(id).cover ?? saveCover(id, found.slice(0, 3)));
+      looked.set(id, search);
+      return search.catch(() => { looked.delete(id); return null; });
+    },
+    async useCover(id: string, chosen: Pick<CoverFound, 'release' | 'group'>): Promise<string> {
+      songs.get(id);
+      const cover = await saveCover(id, [chosen]);
+      if (!cover) throw new AppError('unavailable', 'This cover couldn’t be fetched. Try another one.');
+      return cover;
     },
     async keep(id: string, which: SongFile, type: string, body: ReadableStream<Uint8Array> | null) {
       songs.get(id);

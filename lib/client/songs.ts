@@ -37,10 +37,11 @@ export async function readFile(file: File): Promise<FileFacts | null> {
 }
 
 /** Sends a file as it is. */
-export async function sendFile(id: string, of: 'sound' | 'voice' | 'cover', file: Blob, type: string): Promise<void> {
+export async function sendFile<T = void>(id: string, of: 'sound' | 'voice' | 'cover', file: Blob, type: string): Promise<T> {
   const reply = await fetch(`/api/studio/${id}/sound?${new URLSearchParams({ of, type })}`, { method: 'POST', body: file, headers: { 'content-type': 'application/octet-stream' } })
     .catch(() => { throw new Error('KiboWeb isn’t running. Start it again.'); });
   if (!reply.ok) throw new Error(((await reply.json().catch(() => null)) as { message?: string } | null)?.message ?? 'The file couldn’t be saved.');
+  return (await reply.json().catch(() => undefined)) as T;
 }
 
 /** Finds the voice in a song. `onPiece` is told how far it is, and whether the graphics card does the work. */
