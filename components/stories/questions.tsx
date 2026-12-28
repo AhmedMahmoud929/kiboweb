@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { RadioCard, RadioGroup } from '@/components/ui/radio-group';
 import { api, ApiError } from '@/lib/client/api';
+import { chime } from '@/lib/client/fanfare';
 import { useKeys, type Keys } from '@/lib/client/use-keys';
 import { MAX_ANSWER, type Chapter, type CheckResult, type Choice, type ProviderId, type StoryRow } from '@/lib/contract';
 import type { Reason } from '@/lib/core/errors';
@@ -12,13 +13,15 @@ import { problemOf } from '@/lib/providers';
 import { Key, Mixed, Modal, Own, Trouble } from '../common';
 import { Icon } from '../icon';
 import { Result } from '../review/parts';
+import { useShell } from '../shell';
+import { Burst } from './confetti';
 import { Tale } from './reader';
 
 type Question = { kind: 'choice'; choice: Choice } | { kind: 'gap'; gap: Gap } | { kind: 'order' } | { kind: 'talk' };
 type Tongue = Pick<StoryRow, 'learning' | 'native'>;
 /** A question that went wrong, with its right answer: several lines when it is an order. */
 export interface Missed { ask: string; answer: string[]; why: string | null }
-interface Step { story: Tongue; noun: string; /** Ends this question: whether it was right, or null when it does not count. */ onNext: (right: boolean | null, missed?: Missed) => void; onLook: () => void; onLeave: () => void; busy: boolean }
+interface Step { story: Tongue; /** How many were right before this one. */ rights: number; noun: string; /** Ends this question: whether it was right, or null when it does not count. */ onNext: (right: boolean | null, missed?: Missed) => void; onLook: () => void; onLeave: () => void; busy: boolean }
 
 const GAPS = 2;
 
@@ -44,7 +47,7 @@ export function Questions({ path, chapter, story, noun = 'story', look, provider
     setAt(at + 1);
     window.scrollTo(0, 0);
   };
-  const step: Step = { story, noun, onNext: next, onLook: () => setLooking(true), onLeave: onBack, busy: looking };
+  const step: Step = { story, rights: score.right, noun, onNext: next, onLook: () => setLooking(true), onLeave: onBack, busy: looking };
   return (
     <div className="rv nofoot quiz">
       <header className="top">
@@ -65,12 +68,19 @@ export function Questions({ path, chapter, story, noun = 'story', look, provider
   );
 }
 
+/** A right answer is heard, each one a little higher than the one before. */
+function useChime(right: boolean, rights: number) {
+  const { sounds } = useShell();
+  useEffect(() => (right && sounds ? chime(rights) : undefined), [right, rights, sounds]);
+}
+
 /** What stands under every question: look it up or check, then the verdict and on to the next. */
-function Foot({ noun, missed, checked, ready, right, said, onCheck, onNext, onLook, onLeave }: Pick<Step, 'noun' | 'onNext' | 'onLook' | 'onLeave'> & { missed: Missed; checked: boolean; ready: boolean; right: boolean; said: ReactNode; onCheck: () => void }) {
+function Foot({ noun, rights, missed, checked, ready, right, said, burst, onCheck, onNext, onLook, onLeave }: Pick<Step, 'noun' | 'rights' | 'onNext' | 'onLook' | 'onLeave'> & { missed: Missed; checked: boolean; ready: boolean; right: boolean; said: ReactNode; /** For a question without one right place of its own. */ burst?: boolean; onCheck: () => void }) {
+  useChime(checked && right, rights);
   useKeys({ Escape: onLeave, Enter: checked ? () => onNext(right, missed) : ready && onCheck });
   return (
     <>
-      {checked && <div className={right ? 'told-you yes' : 'told-you'} role="status"><p className="verdict">{right && <Icon name="check" />}{right ? 'Right' : 'Not this time'}</p>{said}</div>}
+      {checked && <div className={right ? 'told-you yes' : 'told-you'} role="status"><p className="verdict">{right && <Icon name="check" />}{right && burst && <Burst />}{right ? 'Right' : 'Not this time'}</p>{said}</div>}
       <div className="acts">
         {checked ? <Button key="n" type="button" size="lg" autoFocus onClick={() => onNext(right, missed)}>Next<Key>Enter</Key></Button> : (
           <>
@@ -94,7 +104,7 @@ function Choose({ choice: { ask, options, right, why }, story, busy, ...step }: 
       <RadioGroup className="answers" lang={story.learning} aria-label={ask} disabled={checked} value={chosen === null ? '' : String(chosen)} onValueChange={(v) => pick(Number(v))}>
         {options.map((o, i) => (
           <RadioCard key={i} value={String(i)} data-is={checked ? (i === right ? 'right' : i === chosen ? 'wrong' : 'other') : undefined}>
-            <span className="n">{checked && i === right ? <Icon name="check" /> : checked && i === chosen ? <Icon name="x" /> : i + 1}</span>{o}
+            <span className="n">{checked && i === right ? <Icon name="check" /> : checked && i === chosen ? <Icon name="x" /> : i + 1}{checked && i === right && chosen === right && <Burst />}</span>{o}
           </RadioCard>
         ))}
       </RadioGroup>
@@ -116,7 +126,7 @@ function Fill({ gap, story: { learning, native }, busy: _, ...step }: Step & { g
       <h1 className="task">Which word is missing?</h1>
       <p className="gapped" lang={learning}>
         {gap.before}
-        {checked ? <strong className="mark in">{gap.word}</strong>
+        {checked ? <strong className={state === 'wrong' ? 'mark in' : 'right'}>{gap.word}{state !== 'wrong' && <Burst />}</strong>
           : <input ref={field} aria-label="The missing word" autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={60} style={{ width: `${Math.max(gap.word.length, typed.length) + 2}ch` }} value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && ready && !e.nativeEvent.isComposing) { e.preventDefault(); check(); } }} />}
         {gap.after}
       </p>
@@ -153,7 +163,7 @@ function Order({ events, story: { learning }, busy: _, ...step }: Step & { event
           );
         })}
       </ol>
-      <Foot {...step} missed={{ ask: `The order in the ${step.noun}`, answer: events, why: null }} checked={checked} ready={ready} right={right} onCheck={() => setChecked(true)} said={null} />
+      <Foot {...step} missed={{ ask: `The order in the ${step.noun}`, answer: events, why: null }} checked={checked} ready={ready} right={right} burst onCheck={() => setChecked(true)} said={null} />
     </>
   );
 }
@@ -179,7 +189,7 @@ export function MissedList({ missed, story: { learning, native } }: { missed: Mi
 
 const GIVE_UP = 30_000;
 
-function Talk({ path, question, story, noun, provider, onNext, onLook, onLeave }: Step & { path: string; question: string; provider: ProviderId }) {
+function Talk({ path, question, story, noun, rights, provider, onNext, onLook, onLeave }: Step & { path: string; question: string; provider: ProviderId }) {
   const [text, setText] = useState('');
   const [phase, setPhase] = useState<{ at: 'ask' | 'checking' } | { at: 'failed'; reason: Reason | undefined } | { at: 'result'; result: CheckResult }>({ at: 'ask' });
   const field = useRef<HTMLTextAreaElement>(null);
@@ -203,6 +213,8 @@ function Talk({ path, question, story, noun, provider, onNext, onLook, onLeave }
   };
   const finish = () => onNext(null);
   const result = phase.at === 'result' ? phase.result : null;
+  const right = result?.verdict === 'correct';
+  useChime(right, rights);
   const keys: Keys = { Escape: onLeave, Enter: result ? finish : phase.at === 'failed' && check };
   useKeys(keys);
   const problem = phase.at === 'failed' ? problemOf(phase.reason, provider) : null;
@@ -219,6 +231,7 @@ function Talk({ path, question, story, noun, provider, onNext, onLook, onLeave }
           {problem && <Trouble title="Your answer wasn’t checked." fix={`${problem.title} ${problem.fix}`} />}
         </>
       )}
+      {right && <span className="burst-at"><Burst /></span>}
       {result && <Result result={result} data={{ ...story, term: '' }} />}
       <div className="acts">
         {result ? <Button key="d" type="button" size="lg" autoFocus onClick={finish}>Finish<Key>Enter</Key></Button> : (

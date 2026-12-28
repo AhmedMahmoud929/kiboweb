@@ -131,7 +131,7 @@ export function SettingsPage({ profiles, initial, keys: initialKeys, installed, 
           </div>
         </section>
         <section className="sec">
-          <div><h2><Icon name="bell" />Sounds</h2><p className="sm muted">A short chime when you win a badge.</p></div>
+          <div><h2><Icon name="bell" />Sounds</h2><p className="sm muted">A short chime for a right answer after a story or an episode, and when you win a badge.</p></div>
           <div className="flex flex-wrap items-center">
             <Segmented label="Sounds" value={sounds ? 'on' : 'off'} options={[{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]} onChange={(v) => (v === 'on') !== sounds && put({ sounds: v === 'on' }, `Sounds are ${v}`)} />
             <Button type="button" variant="secondary" onClick={() => void fanfare()}><Icon name="sound" />Hear it</Button>
