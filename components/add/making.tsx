@@ -14,7 +14,7 @@ import { Bar, Key, Trouble } from '../common';
 import { FindPhotos } from '../find-photos';
 import { Failed, nameOf, RemoveAll, useBringBack } from './failed';
 
-const label = (c: BatchCard): string => {
+export const labelOf = (c: BatchCard): string => {
   if (c.status === 'draft') return c.stage === 'photo' ? 'Finding a photo' : 'Ready';
   return c.status === 'queued' ? 'Waiting' : c.stage === 'read' ? 'Reading the word' : c.stage === 'photo' ? 'Choosing a photo' : 'Writing the card';
 };
@@ -57,7 +57,7 @@ export function Making() {
               {c.status === 'draft' && !c.stage ? <Icon name="check" /> : c.status !== 'queued' ? <span className="spin" /> : <span className="dot" />}
               {c.photo ? <img src={c.photo} alt="" /> : <span className="no" />}
               <span lang={c.learning}>{nameOf(c)}</span>
-              <span className="sm muted">{label(c)}</span>
+              <span className="sm muted">{labelOf(c)}</span>
             </li>
           )))}
         </ul>

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { api, messageOf } from '@/lib/client/api';
-import type { Batch, BatchCard } from '@/lib/contract';
+import { MAX_TERM, type Batch, type BatchCard } from '@/lib/contract';
 import { count } from '@/lib/client/format';
 import { LEARNING_INFO } from '@/lib/languages';
 import { Icon } from '../icon';
@@ -78,7 +78,7 @@ export function Failed({ card }: { card: BatchCard }) {
         {typing && (
           <form className="quick mt-3" onSubmit={(e) => { e.preventDefault(); if (text.trim()) void retry({ text: text.trim() }); }}>
             <label className="sr" htmlFor={`again-${card.id}`}>The word</label>
-            <Input id={`again-${card.id}`} lang={card.learning} maxLength={60} autoFocus autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} />
+            <Input id={`again-${card.id}`} lang={card.learning} maxLength={MAX_TERM} autoFocus autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} />
             <Button variant="secondary" disabled={busy || !text.trim()}>Make the card</Button>
           </form>
         )}

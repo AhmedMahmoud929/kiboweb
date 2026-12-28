@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { api, messageOf } from '@/lib/client/api';
 import { count } from '@/lib/client/format';
-import type { Strength, WordFacts } from '@/lib/contract';
+import type { BatchCard, Strength, WordFacts } from '@/lib/contract';
 import { LEARNING_INFO, NATIVE_INFO, type Native } from '@/lib/languages';
 import { isFrame } from '@/lib/core/frame';
 import { Frame } from '../frame';
@@ -18,6 +18,7 @@ import { useShell } from '../shell';
 import { own, Segmented } from '../common';
 import { FindPhotos } from '../find-photos';
 import { FactBadge, TopicIcon, toneOf } from './fact-badge';
+import { Waiting } from './waiting';
 import { BY, countBy, factName, fits, type By, type FactFilter } from './facts';
 
 export interface WordRow { id: string; term: string; meaning: string; native: Native; /** The meaning in the learner's own language, where a card has both. */ also: string | null; photo: string | null; isNew: boolean; isDue: boolean; paused: boolean; strength: Strength; lapses: number; createdAt: number; when: string; facts: WordFacts | null }
@@ -43,11 +44,13 @@ const AS_BADGES = BY.filter((b) => b.by !== 'topic').toSorted((a, b) => ORDER.in
 const flat = (text: string) => text.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[أإآ]/g, 'ا').trim();
 const says = (r: WordRow, query: string) => [r.term, r.meaning, r.also ?? ''].some((text) => flat(text).includes(query));
 
+const waitingSays = (c: BatchCard, query: string) => [c.input, c.data?.term, c.data?.short.native, c.data?.home?.short].some((text) => text && flat(text).includes(query));
+
 /** Someone came here for the words of one kind. */
 const asked = (filter: FactFilter) => Object.values(filter).some(Boolean);
 
 export function Words({ rows, today, view: first, filter: from }: { rows: WordRow[]; /** How many of them today brings, within the limits. */ today: number; view: View; filter: FactFilter }) {
-  const { toast, refreshBatch, learning, home } = useShell();
+  const { batch, toast, refreshBatch, learning, home } = useShell();
   const language = LEARNING_INFO[learning].name;
   const [q, setQ] = useState(() => (asked(from) ? '' : kept.q));
   const [tab, setTab] = useState<Tab>(() => (asked(from) ? 'all' : kept.tab));
@@ -61,6 +64,7 @@ export function Words({ rows, today, view: first, filter: from }: { rows: WordRo
     return (
       <main className="wrap">
         <h1>My words</h1>
+        {batch.cards.length > 0 && <div className="mt-5"><Waiting cards={batch.cards} searched={false} /></div>}
         <div className="empty"><h2>Your words will be listed here</h2><p className="muted">Paste a list, or tap any {language} word in the app and add it.</p><Link className={buttonVariants()} href="/add"><Icon name="plus" />Add words</Link></div>
       </main>
     );
@@ -75,7 +79,10 @@ export function Words({ rows, today, view: first, filter: from }: { rows: WordRo
   const shown = by ? found.toSorted(by) : found;
   const inAll = rows.filter((r) => r.isDue).length;
   const isWord = /^[\p{Script=Latin}'’ -]+$/u.test(q.trim());
-  const elsewhere = (tab !== 'all' || filtered) && rows.some((r) => says(r, query));
+  // They have no review and no strength yet, so they stand only where all words are.
+  const matching = query ? batch.cards.filter((c) => waitingSays(c, query)) : batch.cards;
+  const waiting = tab === 'all' && !filtered ? matching : [];
+  const elsewhere = (tab !== 'all' || filtered) && (rows.some((r) => says(r, query)) || matching.length > 0);
   const add = async () => {
     const word = q.trim();
     try {
@@ -121,6 +128,7 @@ export function Words({ rows, today, view: first, filter: from }: { rows: WordRo
           {filtered && <Button type="button" variant="ghost" onClick={() => setFilter({})}><Icon name="x" />Clear</Button>}
         </div>
       )}
+      <Waiting cards={waiting} searched={!!query} />
       {tab === 'all' && !query && !filtered && <FindPhotos />}
       {shown.length > 0 && view === 'grid' ? (
         <ul className="wg">
@@ -147,7 +155,7 @@ export function Words({ rows, today, view: first, filter: from }: { rows: WordRo
             </li>
           ))}
         </ul>
-      ) : (
+      ) : !(query && waiting.length) && (
         <div className="empty" style={{ marginTop: 'var(--s8)' }}>
           {!query && filtered ? <><h2>No words of this kind{tab === 'all' ? '' : ' here'}</h2><p className="muted">Try another level, type or topic.</p><Button type="button" variant="secondary" onClick={() => { setFilter({}); setTab('all'); }}>Show all words</Button></>
             : !query ? <><h2>{tab === 'due' ? 'Nothing is due now' : tab === 'paused' ? 'No paused words' : 'No new words'}</h2><p className="muted">{tab === 'due' ? 'Your next reviews are under All.' : tab === 'paused' ? 'All your words come back in reviews.' : 'Every word has been reviewed at least once.'}</p></>

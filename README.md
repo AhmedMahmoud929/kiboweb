@@ -55,7 +55,7 @@ Paste up to 50 words or phrases, one per line. For each one the AI writes a card
 </tr>
 </table>
 
-You read the cards before they join your words, and can change anything that looks wrong. Each one says whether the word is worth learning. When people hardly say it any more, one button makes the card for the word they say instead.
+You read the cards before they join your words, and can change anything that looks wrong. My words shows the ones that still wait for you, also those you added from a story or a video. Each one says whether the word is worth learning. When people hardly say it any more, one button makes the card for the word they say instead.
 
 ![Checking new cards, each with its example, its photo and whether it is worth learning](docs/images/add-check.webp)
 
