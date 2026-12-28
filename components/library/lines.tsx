@@ -49,7 +49,7 @@ export function Lines({ lines, terms: mine, learning, parts = [], now, onPlay, o
   const timed = lines.some((l) => l.to > 0);
   const heading = (line: number) => { const at = parts.findIndex((p) => p.line === line); return at < 0 ? null : `Part ${at + 1}, from ${timed ? '' : 'about '}${clockTime(parts[at]?.from ?? 0)}`; };
   return (
-    <ol className="lines" ref={box} onWheel={move} onClickCapture={(e) => { if (asksMeaning(e.target)) onWord?.(); }}>
+    <ol className="lines" data-reading ref={box} onWheel={move} onClickCapture={(e) => { if (asksMeaning(e.target)) onWord?.(); }}>
       {lines.map((l, i) => <Said key={i} line={l} learning={learning} part={heading(i)} on={i === now} terms={terms} onPlay={onPlay} />)}
     </ol>
   );

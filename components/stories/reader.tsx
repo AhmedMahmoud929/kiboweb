@@ -25,7 +25,7 @@ type Story = Omit<StoryRow, 'chapters'> & { chapters: { id: string; number: numb
 /** The text of a chapter. Any word can be tapped for its meaning. */
 export function Tale({ chapter, learning, at = null, onHear }: { chapter: Chapter; learning: Learning; /** The paragraph being read aloud. */ at?: number | null; /** Reads aloud from a paragraph on. */ onHear?: (i: number) => void }) {
   return (
-    <div className="tale">
+    <div className="tale" data-reading>
       {chapter.paragraphs.map((p, i) => <p key={i} className={i === at ? 'now' : undefined}>{sentencesOf(p, learning).map((s, j) => <Fragment key={j}><Sentence text={s.trimEnd()} learning={learning} />{/\s$/.test(s) && ' '}</Fragment>)}{onHear && <button type="button" className="hear-it" aria-label={`Listen from paragraph ${i + 1}`} onClick={() => onHear(i)}><Icon name={i === at ? 'pause' : 'sound'} /></button>}</p>)}
     </div>
   );

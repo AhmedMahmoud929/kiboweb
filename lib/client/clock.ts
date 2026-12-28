@@ -1,4 +1,4 @@
-// Counts the time spent studying. It pauses after a minute without activity, while the tab is hidden and on pages that are not study.
+// Counts the time spent studying. It pauses after a minute without activity (later where there is text to read), while the tab is hidden and on pages that are not study.
 import { api } from './api';
 
 /** Looking at numbers or changing settings is not study. */
@@ -7,6 +7,28 @@ const NOT_STUDY = ['/progress', '/settings', '/usage', '/welcome', '/stories/set
 export const isStudy = (path: string) => path !== '/' && !NOT_STUDY.some((page) => path === page || path.startsWith(`${page}/`));
 
 const IDLE = 60_000;
+/** A screen of text that nobody touches counts no longer than this. */
+const LONGEST = 4 * 60_000;
+/** Slow on purpose, so that a learner who reads carefully is still counted. */
+const WORDS_A_MINUTE = 90;
+/** How long someone can be there without a touch, with this many words on the screen. */
+export const patience = (words: number) => Math.min(LONGEST, Math.max(IDLE, (words / WORDS_A_MINUTE) * 60_000));
+
+/** The words that can be read now, without moving. A long text is marked with `data-reading`, and its children are its lines or paragraphs. */
+function wordsOnScreen(): number {
+  let words = 0;
+  for (const text of document.querySelectorAll('[data-reading]')) {
+    const box = text.getBoundingClientRect();
+    const top = Math.max(0, box.top);
+    const bottom = Math.min(innerHeight, box.bottom);
+    for (const part of text.children) {
+      const { top: from, bottom: to, height } = part.getBoundingClientRect();
+      const shown = Math.min(to, bottom) - Math.max(from, top);
+      if (shown > 0) words += ((part.textContent ?? '').split(/\s+/).length * shown) / height;
+    }
+  }
+  return words;
+}
 const SEND_EVERY = 15;
 
 let active = 0;
@@ -41,7 +63,10 @@ export function startClock(): () => void {
   for (const e of events) window.addEventListener(e, touch, { passive: true, capture: true });
   const timer = setInterval(() => {
     if (playing) touch();
-    if (!isStudy(location.pathname) || document.hidden || Date.now() - active > IDLE) return;
+    if (!isStudy(location.pathname) || document.hidden) return;
+    const still = Date.now() - active;
+    // Measured only when it matters: without a touch, the text on the screen stays the same.
+    if (still > LONGEST || (still > IDLE && still > patience(wordsOnScreen()))) return;
     total++;
     if (++unsent >= SEND_EVERY) flush();
   }, 1000);
