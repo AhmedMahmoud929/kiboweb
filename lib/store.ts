@@ -2,11 +2,11 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { Card } from 'ts-fsrs';
-import { CardData, EASY_AFTER, SETUP_STEPS, Settings, type Activity, type Counted, type CardError, type CardRow, type CheckResult, type QueueItem, type Rating, type Said, type SetupStep, type Situation, type Strength, type Usage, type UsageRow, type WordFacts, type Worth } from './contract';
+import { CardData, EASY_AFTER, SETUP_STEPS, Settings, type CardImage, type Activity, type Counted, type CardError, type CardRow, type CheckResult, type QueueItem, type Rating, type Said, type SetupStep, type Situation, type Strength, type Usage, type UsageRow, type WordFacts, type Worth } from './contract';
 import { minutesFor, shareOf, USUAL, type Cards } from './core/limits';
 import { AppError } from './core/errors';
 import type { Photo } from './core/deps';
-import { DRAWN } from './core/drawing';
+import { DRAWN, isOwn } from './core/drawing';
 import { explainedCard } from './core/explained';
 import { isFrame } from './core/frame';
 import type { Learning, Native } from './languages';
@@ -472,6 +472,16 @@ export function openStore(file: string, now: () => number = Date.now) {
       if (!row) return;
       const data = JSON.parse(String(row.data)) as CardData;
       data.situations = data.situations.map((s, i) => (s.ask.target === situations[i]?.ask.target && emoji[i] ? { ...s, emoji: emoji[i] } : s));
+      run('UPDATE cards SET data = ? WHERE id = ?', JSON.stringify(data), id);
+    },
+    /** Cards whose situations were replaced and do not all have their own picture yet, the next ones to come back first. */
+    withoutMomentPictures: (): EasyCard[] => all("SELECT id, data, past FROM cards WHERE data IS NOT NULL AND past <> '[]' AND EXISTS (SELECT 1 FROM json_each(data, '$.situations') WHERE json_extract(value, '$.image') IS NULL) ORDER BY due").map(toEasy).filter(({ data: { image } }) => !(image && isOwn(image))),
+    /** Nothing happens when the situation was changed or replaced in the meantime. */
+    setMomentPicture(id: string, situation: Situation, picture: { image: CardImage; emoji: string[] }): void {
+      const row = one('SELECT data FROM cards WHERE id = ? AND data IS NOT NULL', id);
+      if (!row) return;
+      const data = JSON.parse(String(row.data)) as CardData;
+      data.situations = data.situations.map((s) => (s.ask.target === situation.ask.target ? { ...s, ...picture } : s));
       run('UPDATE cards SET data = ? WHERE id = ?', JSON.stringify(data), id);
     },
     remove(id: string) {

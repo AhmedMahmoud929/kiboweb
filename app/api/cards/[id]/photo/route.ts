@@ -43,5 +43,5 @@ export const POST = route(async (request, { params }: Params<'id'>) => {
       image = { url: await files.saveFrom(photo.largeUrl), alt: altOf(photo), credit: creditOf(photo), page: photo.page };
     }
   }
-  return { card: store.setData(id, { ...data, image }) };
+  return { card: store.setData(id, { ...data, image: { ...image, own: true } }) };
 });

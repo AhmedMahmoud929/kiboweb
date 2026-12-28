@@ -31,8 +31,12 @@ export function draw(term: string, symbols: string[], shape: keyof typeof SHAPES
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" font-family="'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif"><rect width="${WIDTH}" height="${HEIGHT}" fill="${light}"/><circle cx="${200 + (seed % 7) * 130}" cy="130" r="190" fill="#fff" opacity=".45"/><path d="M0 ${hill}Q300 ${hill - 70} 620 ${hill - 8}T1200 ${hill - 34}V${HEIGHT}H0Z" fill="${deep}"/>${each}</svg>`;
 }
 
-/** The picture above a situation. A drawing shows this very moment, once it is known what to draw for it. */
-export function pictureAt({ image, term }: Pick<CardData, 'image' | 'term'>, { emoji }: Situation): CardImage | null {
-  if (image?.credit !== DRAWN || !emoji || !onlyEmoji(emoji).length) return image;
-  return { ...image, url: `data:image/svg+xml,${encodeURIComponent(draw(term, emoji, 'strip'))}` };
+/** Whether the learner chose this picture. Uploads and links from before that was noted name no photo site. */
+export const isOwn = ({ own, credit }: CardImage) => own ?? (credit !== DRAWN && !credit.includes(', '));
+
+/** The picture above a situation: the one the learner chose for the card, or that of this situation, or that of the card. A drawing shows this very moment, once it is known what to draw for it. */
+export function pictureAt({ image, term }: Pick<CardData, 'image' | 'term'>, { emoji, image: its }: Situation): CardImage | null {
+  const shown = image && isOwn(image) ? image : (its ?? image);
+  if (shown?.credit !== DRAWN || !emoji || !onlyEmoji(emoji).length) return shown;
+  return { ...shown, url: `data:image/svg+xml,${encodeURIComponent(draw(term, emoji, 'strip'))}` };
 }

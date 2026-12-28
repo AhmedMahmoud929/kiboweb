@@ -20,10 +20,12 @@ export const Translated = z.object({ translation: z.string().min(1).max(900) });
 
 export const Queries = z.object({ queries: z.array(Query).min(3).max(5), emoji: z.array(z.string().max(16)).max(3) });
 
+export const MomentSearches = z.object({ moments: z.array(Queries.extend({ number: z.number().int() })) });
+
 export const Pick = z.object({ choice: z.number().int().min(0).max(OFFERED) });
 
-/** `emoji` is not asked for: only cards with a drawing need it, and they get it later. */
-const Moments = z.array(Situation.omit({ emoji: true })).length(3);
+/** Pictures are not asked for: they are looked for later. */
+const Moments = z.array(Situation.omit({ emoji: true, image: true })).length(3);
 export const Written = CardData.pick({ ipa: true, short: true, meaning: true, example: true, phrases: true, tip: true }).extend({ situations: Moments, phrases: z.array(z.string()).length(3), facts: WordFacts, worth: Worth });
 
 export const Described = z.object({ words: z.array(WordFacts.extend({ number: z.number().int() })) });

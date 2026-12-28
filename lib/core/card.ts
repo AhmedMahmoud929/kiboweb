@@ -1,4 +1,4 @@
-import { CardData, type CardImage, type Cefr } from '../contract';
+import { CardData, type CardImage, type Cefr, type Situation } from '../contract';
 import type { Tongues } from '../languages';
 import { plain } from './answers';
 import { ask, parseWith, type Parsed } from './ask';
@@ -7,8 +7,8 @@ import { AppError } from './errors';
 import { isFrame } from './frame';
 import { draw, DRAWN } from './drawing';
 import { altOf, creditOf, findPhotos, OFFERED } from './photos';
-import { pickSceneSystem, pickSystem, planSystem, queriesSystem, sceneSystem, tag, writeSystem } from './prompts';
-import { Pick, Plan, Queries, Written } from './schemas';
+import { momentsSystem, pickSceneSystem, pickSystem, planSystem, queriesSystem, sceneSystem, tag, writeSystem } from './prompts';
+import { MomentSearches, Pick, Plan, Queries, Written } from './schemas';
 import { dictionaryForm, normaliseInput } from './term';
 import { cardProblems, mirrored } from './validate';
 import { tidyWorth } from './worth';
@@ -78,15 +78,31 @@ export async function pictureFor(deps: Deps, { term, gloss, example, situations,
 export const pictureOfScene = (deps: Deps, { title, about, queries }: { title: string; about: string; queries: string[] }) =>
   searchPicture(deps, { about: tag('situation', about), system: pickSceneSystem, queries, emoji: [], seed: title });
 
+export interface MomentSearch { situation: Situation; queries: string[]; emoji: string[] }
+/** What to look for, for each of the situations, in one call. The learner may have changed the native text by hand, so that is the one that is sent. One that was not answered is missing. */
+export async function searchesFor(deps: Deps, { learning }: { learning: CardData['learning'] }, situations: Situation[]): Promise<MomentSearch[]> {
+  const text = tag('moments', situations.map((s, i) => `${i + 1}. ${s.ask.native} "${plain(s.answer)}"`).join('\n'));
+  const { result } = await ask(deps.ai, { job: 'photo', system: momentsSystem(learning), content: [{ type: 'text', text }], toolName: 'moment_photos', schema: MomentSearches, maxTokens: 1500 }, (data) => parseWith(MomentSearches, data));
+  const moments = result.ok ? result.value.moments : [];
+  return situations.flatMap((situation, i) => {
+    const found = moments.find((m) => m.number === i + 1);
+    return found ? [{ situation, queries: found.queries, emoji: found.emoji }] : [];
+  });
+}
+
+/** The picture of one situation. `seen` are the pages of photos the card already had. */
+export const pictureOfMoment = (deps: Deps, { situation, queries, emoji }: MomentSearch, seen: string[]) =>
+  searchPicture(deps, { about: [tag('situation', situation.ask.native), tag('sentence', plain(situation.answer))].join('\n'), system: pickSceneSystem, queries, emoji, seed: situation.ask.target, seen });
+
 /** The best sites first, then all of them, and in the end a drawing. */
-async function searchPicture(deps: Deps, { about, system, queries, emoji, seed }: { about: string; system: (sees: boolean) => string; queries: string[]; emoji: string[]; seed: string }): Promise<CardImage | 'no-site'> {
+async function searchPicture(deps: Deps, { about, system, queries, emoji, seed, seen = [] }: { seen?: string[];  about: string; system: (sees: boolean) => string; queries: string[]; emoji: string[]; seed: string }): Promise<CardImage | 'no-site'> {
   let answered = false;
   for (const sites of [deps.photos, deps.morePhotos]) {
     if (!sites.length) continue;
     const photos = await findPhotos(deps, sites, queries, 0, OFFERED).catch(() => null);
     if (!photos) continue;
     answered = true;
-    const chosen = await choosePhoto(deps, about, system, photos);
+    const chosen = await choosePhoto(deps, about, system, photos.filter((p) => !seen.includes(p.page)));
     const url = chosen && (await keep(deps, chosen.photo));
     if (url) return imageOf(chosen.photo, url);
   }

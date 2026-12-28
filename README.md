@@ -59,7 +59,7 @@ You read the cards before they join your words, and can change anything that loo
 
 ![Checking new cards, each with its example, its photo and whether it is worth learning](docs/images/add-check.webp)
 
-Every card gets a picture. It looks for a photo in Pixabay and Pexels if you added their free keys, then in Wikimedia Commons and Openverse. When no photo fits, it draws one with emoji.
+Every card gets a picture. It looks for a photo in Pixabay and Pexels if you added their free keys, then in Wikimedia Commons and Openverse. When no photo fits, it draws one with emoji. When a card gets new situations, each of them gets its own picture too, unless you chose the photo yourself.
 
 ### My words
 

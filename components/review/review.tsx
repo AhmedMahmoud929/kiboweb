@@ -125,7 +125,9 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
     el.style.height = `${el.scrollHeight}px`;
   }, [text, writing]);
   // The next photo is there before the next card.
-  const nextPhoto = queue[at + 1]?.data.image?.url;
+  const upcoming = queue[at + 1];
+  const nextMoment = upcoming && (upcoming.data.situations[upcoming.situation] ?? upcoming.data.situations[0]);
+  const nextPhoto = nextMoment && pictureAt(upcoming.data, nextMoment)?.url;
   useEffect(() => {
     if (nextPhoto && (phase.at === 'result' || phase.at === 'compare' || phase.at === 'answer')) new Image().src = nextPhoto;
   }, [nextPhoto, phase.at]);

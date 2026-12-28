@@ -3,7 +3,7 @@ import type { UsageRow } from './contract';
 /** What each kind of call was for, by the name of the tool the AI answers with. */
 const PURPOSES: Record<string, string> = {
   plan_card: 'Writing cards', write_card: 'Writing cards',
-  photo_searches: 'Choosing photos', pick_photo: 'Choosing photos', draw_scenes: 'Choosing photos',
+  photo_searches: 'Choosing photos', pick_photo: 'Choosing photos', draw_scenes: 'Choosing photos', moment_photos: 'Choosing photos',
   translate: 'Translating sentences',
   describe_words: 'Word facts',
   check_sentence: 'Checking sentences', look_up: 'Explaining tapped words', answer_question: 'Questions about cards',

@@ -19,13 +19,17 @@ export const Marked = z.string().regex(/^[^*]*(?:\*[^*]+\*[^*]*)+$/, 'the studie
 /** A word the learner may be missing for a task, never the studied word itself. */
 export const HelpWord = z.object({ target: z.string().min(1).max(40), native: z.string().min(1).max(60) });
 export type HelpWord = z.infer<typeof HelpWord>;
+export const CardImage = z.object({ url: z.string(), alt: z.string(), credit: z.string(), page: z.string(),
+  /** The learner chose it, so nothing takes its place. */
+  own: z.boolean().optional() });
+export type CardImage = z.infer<typeof CardImage>;
 /** `ask` tells the moment. `task` is its last line, in the native language, which says what to do: "قول لمديرك." */
 export const Situation = z.object({ ask: Bi, task: z.string().min(1).max(80), answer: Marked, words: z.array(HelpWord).min(2).max(4),
-  /** What to draw for this moment, on a card that has a drawing and no photo. */
-  emoji: z.array(z.string()).optional() });
+  /** What to draw for this moment when there is no photo. */
+  emoji: z.array(z.string()).optional(),
+  /** Its own picture. The first situations have none: they came with the picture of the card. */
+  image: CardImage.optional() });
 export type Situation = z.infer<typeof Situation>;
-export const CardImage = z.object({ url: z.string(), alt: z.string(), credit: z.string(), page: z.string() });
-export type CardImage = z.infer<typeof CardImage>;
 
 export const WORD_TYPES = ['noun', 'verb', 'phrasal verb', 'adjective', 'adverb', 'connector', 'idiom', 'phrase', 'other'] as const;
 export const WORD_TOPICS = ['daily life', 'people', 'feelings', 'health', 'food', 'home', 'travel', 'work', 'money', 'study', 'technology', 'nature', 'culture', 'society', 'ideas'] as const;

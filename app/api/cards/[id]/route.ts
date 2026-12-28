@@ -11,7 +11,7 @@ const Edit = z.object({ short: Line, meaning: Line, example: Line, paused: z.boo
 
 export const PATCH = route(async (request, { params }: Params<'id'>) => {
   const { id } = await params;
-  const { store } = app();
+  const { store, pictures } = app();
   const edit = await body(request, Edit);
   const { paused, ...text } = edit;
   if (paused !== undefined) store.pause(id, paused);
@@ -23,22 +23,22 @@ export const PATCH = route(async (request, { params }: Params<'id'>) => {
     if (!result) throw new AppError('bad_request', data.learning === 'en' && !isFrame(data.term) ? `Every example has to use “${data.term}”.` : `“${data.term}” wasn’t found in “${text}”. Put asterisks around it, like *this*.`);
     return result;
   };
-  return {
-    card: store.setData(id, {
-      ...data,
-      ...(edit.short ? { short: { ...data.short, native: edit.short } } : {}),
-      ...(edit.meaning ? { meaning: { ...data.meaning, native: edit.meaning } } : {}),
-      ...(edit.example ? { example: marked(edit.example, data.example) } : {}),
-      situations: data.situations.map((s, i) => {
-        const changed = edit.situations?.[i];
-        if (!changed) return s;
-        const split = splitTask(changed.text);
-        if (!split) throw new AppError('bad_request', 'A situation needs two sentences: what happened, then what to do.');
-        const { emoji, ...rest } = s;
-        // Another moment needs another drawing.
-        return { ...rest, ...(emoji && split.ask === s.ask.native ? { emoji } : {}), ask: { ...s.ask, native: split.ask }, task: split.task, ...(changed.answer ? { answer: marked(changed.answer, s.answer) } : {}) };
-      }),
+  const card = store.setData(id, {
+    ...data,
+    ...(edit.short ? { short: { ...data.short, native: edit.short } } : {}),
+    ...(edit.meaning ? { meaning: { ...data.meaning, native: edit.meaning } } : {}),
+    ...(edit.example ? { example: marked(edit.example, data.example) } : {}),
+    situations: data.situations.map((s, i) => {
+      const changed = edit.situations?.[i];
+      if (!changed) return s;
+      const split = splitTask(changed.text);
+      if (!split) throw new AppError('bad_request', 'A situation needs two sentences: what happened, then what to do.');
+      const { emoji: _emoji, image: _image, ...rest } = s;
+      // Another moment needs another picture.
+      return { ...(split.ask === s.ask.native ? s : rest), ask: { ...s.ask, native: split.ask }, task: split.task, ...(changed.answer ? { answer: marked(changed.answer, s.answer) } : {}) };
     }),
-  };
+  });
+  pictures.start();
+  return { card };
 });
 export const DELETE = route(async (_request, { params }: Params<'id'>) => app().store.remove((await params).id));

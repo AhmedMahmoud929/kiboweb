@@ -59,6 +59,13 @@ ${DATA_RULE}
 Answer with queries: exactly 5 photo searches in English, the first 3 for this very moment, with the people who are in it, and the others for the place alone. ${QUERY_RULE}
 Also answer with emoji: 1 to 3 single emoji that together show the moment. ${EMOJI_RULE}`;
 
+/** For situations that were written after the card: each one gets a photo of its own. */
+export const momentsSystem = (learning: Learning) => `You find photos for the situations in which a learner of ${LEARNING_INFO[learning].name} will say a sentence. Each photo is the place they imagine themselves in.
+${DATA_RULE}
+Each line of <moments> has a number, a situation and the sentence that is said in it. Answer with one entry in moments for each line, with its number.
+- queries: exactly 5 photo searches in English, the first 3 for this very moment, with the people and things that are in it, and the others for the place alone. ${QUERY_RULE} Two moments never share a search, so that their photos differ.
+- emoji: 1 to 3 single emoji that together show the moment. ${EMOJI_RULE}`;
+
 export const pickSceneSystem = (sees: boolean) => `You choose the photo for the situation in which a learner will say a sentence.${sees ? '' : ' You cannot see the photos, so judge them by their tags.'}
 ${DATA_RULE}
 Choose the one photo in which it is easiest to imagine this moment: the place, or people like the ones in it. Answer with its number. It does not have to show what is said. Answer 0 only when none of them fits.

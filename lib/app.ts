@@ -19,6 +19,7 @@ import { createFacts } from './facts';
 import { createLibrary } from './library';
 import { createMaker } from './maker';
 import { photoFiles } from './photo-files';
+import { createMomentPictures } from './moment-pictures';
 import { createPhotoFinder } from './photo-finder';
 import { defaultsFor, KEYS, problemOf, PROVIDER_INFO, type KeyName, type KeyState, type Model, type Problem } from './providers';
 import { createScenes } from './scenes';
@@ -100,14 +101,16 @@ function create() {
   const talks = createTalks(store, deps);
   const library = createLibrary(store, deps);
   const studio = createStudio(store, dataDir, { savePhoto: files.saveFrom });
-  const refresher = createRefresher(store, deps, scenes.start);
+  const pictures = createMomentPictures(store, deps, scenes.start);
+  pictures.start();
+  const refresher = createRefresher(store, deps, pictures.start);
   createFacts(store, deps).start();
   refresher.start();
 
   return {
     backup,
     languages: createLanguages(store, backup, dataDir),
-    store, files, deps, maker, finder, structures, stories, talks, library, studio, refresher,
+    store, files, deps, maker, finder, structures, stories, talks, library, studio, refresher, pictures,
     batch(): Batch {
       const { write, photo } = store.settings().jobs;
       const batch = maker.batch(write.provider);
