@@ -55,9 +55,9 @@ Paste up to 50 words or phrases, one per line. For each one the AI writes a card
 </tr>
 </table>
 
-You read the cards before they join your words, and can change anything that looks wrong.
+You read the cards before they join your words, and can change anything that looks wrong. Each one says whether the word is worth learning. When people hardly say it any more, one button makes the card for the word they say instead.
 
-![Checking new cards, each with its example and photo](docs/images/add-check.webp)
+![Checking new cards, each with its example, its photo and whether it is worth learning](docs/images/add-check.webp)
 
 Every card gets a picture. It looks for a photo in Pixabay and Pexels if you added their free keys, then in Wikimedia Commons and Openverse. When no photo fits, it draws one with emoji.
 
