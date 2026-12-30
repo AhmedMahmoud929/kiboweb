@@ -24,3 +24,7 @@ docs/design/assets/**/*.webp
 # Building the program that opens KiboWeb
 desktop/src/bin/
 desktop/src/obj/
+
+# Building the note by the clock
+desktop/note/bin/
+desktop/note/obj/

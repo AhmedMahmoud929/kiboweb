@@ -65,6 +65,10 @@ You read the cards before they join your words, and can change anything that loo
 
 ![My words, with three added words above the list that still need a check](docs/images/words-waiting.webp)
 
+A word you meet while doing something else can be noted for later. On Windows, KiboWeb puts an icon by the clock: click it or press Ctrl+Alt+K, write the word, press Enter. This works while KiboWeb is closed, and asks no AI. The noted words wait in My words as a checklist: tick the ones you want, and their cards are made.
+
+![My words, with a checklist of four noted words above the list](docs/images/words-noted.webp)
+
 Every card gets a picture. It looks for a photo in Pixabay and Pexels if you added their free keys, then in Wikimedia Commons and Openverse. When no photo fits, it draws one with emoji. When a card gets new questions, each of them gets its own picture too, unless you chose the photo yourself.
 
 ### My words
@@ -462,6 +466,8 @@ Words, photos, settings and any keys saved in Settings are in `data/`. Never pub
 
 On Windows you can also open KiboWeb as a program. Run `desktop/app/KiboWeb.exe` once and it adds KiboWeb to the Start menu. It starts the server without a terminal, shows KiboWeb in a window of its own (it needs Chrome or Edge), and stops the server when you close that window. After the code changes, the next opening builds it first. The window has its own browser profile, so allow the microphone once there. After a change in `desktop/src`, build it with `dotnet build desktop/src/KiboWeb.csproj -c Release -o desktop/app`.
 
+It also starts the note by the clock, `desktop/app/KiboWebNote.exe`, which stays there after KiboWeb is closed and opens with Windows. Right-click its icon to turn that off or to close it. It leaves each word as a text file in `data/notes`. After a change in `desktop/note`, build it with `dotnet build desktop/note/KiboWebNote.csproj -c Release -o desktop/app`.
+
 On Windows there is also an optional desktop widget, `widget/app/KiboWeb.exe`. After a change in `widget/src`, build it with `dotnet build widget/src/KiboWeb.csproj -c Release -o widget/app`.
 
 ## Where things are
@@ -485,7 +491,7 @@ On Windows there is also an optional desktop widget, `widget/app/KiboWeb.exe`. A
 | `app/styles/` | The design's own CSS, one file per area. Colours and sizes are in `tokens.css` |
 | `lib/client/` | Browser only: requests, keyboard, voice, study clock |
 | `app/widget`, `components/widget`, `lib/widget.ts`, `widget/` | The widget on the desktop: its page, what it shows, and the Windows program around it |
-| `desktop/` | The Windows program that opens KiboWeb from the Start menu and stops it on closing |
+| `desktop/` | The Windows program that opens KiboWeb from the Start menu and stops it on closing, and the note by the clock |
 | `app/api/` | The routes the pages call |
 | `proxy.ts` | Refuses requests from other websites |
 

@@ -18,6 +18,7 @@ import { useShell } from '../shell';
 import { own, Segmented } from '../common';
 import { FindPhotos } from '../find-photos';
 import { FactBadge, TopicIcon, toneOf } from './fact-badge';
+import { Noted } from './noted';
 import { Waiting } from './waiting';
 import { BY, countBy, factName, fits, type By, type FactFilter } from './facts';
 
@@ -64,6 +65,7 @@ export function Words({ rows, today, view: first, filter: from }: { rows: WordRo
     return (
       <main className="wrap">
         <h1>My words</h1>
+        {batch.notes.length > 0 && <div className="mt-5"><Noted notes={batch.notes} /></div>}
         {batch.cards.length > 0 && <div className="mt-5"><Waiting cards={batch.cards} searched={false} /></div>}
         <div className="empty"><h2>Your words will be listed here</h2><p className="muted">Paste a list, or tap any {language} word in the app and add it.</p><Link className={buttonVariants()} href="/add"><Icon name="plus" />Add words</Link></div>
       </main>
@@ -128,6 +130,7 @@ export function Words({ rows, today, view: first, filter: from }: { rows: WordRo
           {filtered && <Button type="button" variant="ghost" onClick={() => setFilter({})}><Icon name="x" />Clear</Button>}
         </div>
       )}
+      {tab === 'all' && !filtered && <Noted notes={query ? batch.notes.filter((n) => flat(n.text).includes(query)) : batch.notes} />}
       <Waiting cards={waiting} searched={!!query} />
       {tab === 'all' && !query && !filtered && <FindPhotos />}
       {shown.length > 0 && view === 'grid' ? (

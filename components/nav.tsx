@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { count } from '@/lib/client/format';
 import type { Profile } from '@/lib/contract';
 import { Logotype, useMedia } from './common';
 import { Flame } from './goals/flame';
@@ -19,7 +20,8 @@ const isHere = (path: string, href: string) => ((href === '/' ? path === '/' : p
 /** The pages, in a column beside the page. Stories get their place here once they were set up. */
 export function Links({ stories }: { stories: boolean }) {
   const path = usePathname();
-  return <nav className="links" aria-label="Main">{PAGES.filter(([href]) => href !== '/stories' || stories).map(([href, name, icon]) => <Link key={href} href={href} aria-current={isHere(path, href)}><Icon name={icon} />{name}</Link>)}</nav>;
+  const { batch: { notes } } = useShell();
+  return <nav className="links" aria-label="Main">{PAGES.filter(([href]) => href !== '/stories' || stories).map(([href, name, icon]) => <Link key={href} href={href} aria-current={isHere(path, href)}><Icon name={icon} />{name}{href === '/words' && notes.length > 0 && <span className="n num" title={`${count(notes.length, 'word')} you noted`}>{notes.length}<span className="sr"> noted</span></span>}</Link>)}</nav>;
 }
 
 export function Nav({ profiles, streak }: { profiles: Profile[]; streak: { count: number; frozen: boolean; done: boolean } }) {

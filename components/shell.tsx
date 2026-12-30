@@ -74,6 +74,11 @@ export function Shell({ initial, theme: first, voice, sounds, learning, native, 
     if (seen.current !== path) refreshBatch();
     seen.current = path;
   }, [path, refreshBatch]);
+  // A word noted by the clock, in another window, is there on coming back.
+  useEffect(() => {
+    window.addEventListener('focus', refreshBatch);
+    return () => window.removeEventListener('focus', refreshBatch);
+  }, [refreshBatch]);
   const freshKey = batch.fresh.join('\n');
   const fresh = useMemo(() => (freshKey ? freshKey.split('\n') : []), [freshKey]);
   const working = isWorking(batch);

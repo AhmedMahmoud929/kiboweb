@@ -24,6 +24,7 @@ import { createPhotoFinder } from './photo-finder';
 import { defaultsFor, KEYS, problemOf, PROVIDER_INFO, type KeyName, type KeyState, type Model, type Problem } from './providers';
 import { createScenes } from './scenes';
 import { createRefresher } from './refresher';
+import { createNotes } from './notes';
 import { openStore } from './store';
 import { createStories } from './stories';
 import { createCovers } from './story-covers';
@@ -37,6 +38,7 @@ function create() {
   const dataDir = process.env.KIBOWEB_DATA || join(process.cwd(), 'data');
   const store = openStore(join(dataDir, 'kiboweb.db'));
   const backup = createBackup(store, dataDir);
+  const notes = createNotes(store, dataDir);
   const files = photoFiles(join(dataDir, 'photos'));
   const inEnv = (name: KeyName) => process.env[name]?.trim() || undefined;
   const keyOf = (name: KeyName) => inEnv(name) ?? store.savedKey(name) ?? '';
@@ -118,7 +120,7 @@ function create() {
       const { write, photo } = store.settings().jobs;
       const batch = maker.batch(write.provider);
       const cards = batch.cards.map((c) => (finder.isLooking(c.id) ? { ...c, stage: 'photo' as const } : c));
-      return { ...batch, cards, photos: finder.state(photo.provider), fresh: store.fresh() };
+      return { ...batch, cards, photos: finder.state(photo.provider), fresh: store.fresh(), notes: notes.list() };
     },
     /** Gets the AI ready to explain a word, when it is one that takes long to start. Asks nothing. */
     readyForWords() {

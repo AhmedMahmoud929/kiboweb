@@ -460,7 +460,10 @@ export interface Batch {
   photos: PhotoSearch;
   /** Words added and not reviewed yet: they are purple in every text. */
   fresh: string[];
+  notes: Note[];
 }
+/** A word written down during the day. No card is made until the learner asks for it. */
+export interface Note { id: string; text: string; at: number; /** The learner's card for this word, also one still being made. */ have: string | null }
 /** The search for the photos of finished cards that have none. It starts by itself. */
 export interface PhotoSearch {
   /** Cards without a picture now. */

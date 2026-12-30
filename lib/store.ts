@@ -16,6 +16,7 @@ import { isFormOf } from './core/words';
 import { dayNumber, endOfDay, finishDay, paceOf, weekStart } from './days';
 import { gameStore } from './game-store';
 import { episodeStore } from './episode-store';
+import { noteStore } from './note-store';
 import { songStore } from './song-store';
 import { ownIn, ownOf, profileStore, withHome } from './profile-store';
 import { storyStore } from './story-store';
@@ -364,6 +365,7 @@ export function openStore(file: string, now: () => number = Date.now) {
     profiles: profileStore({ all, one, run, together, now, settings, saveSettings, kv, putKv, keepDays: () => { for (const day of game.studiedDays()) run('INSERT OR IGNORE INTO done_days VALUES (?)', day); } }),
     structures: structureStore({ all, one, run, together, now, learning, addCard, shown }),
     episodes,
+    notes: noteStore({ kv, putKv, learning }),
     songs: songStore({ all, one, run, now, learning }),
     talks: talkStore({ all, one, run, together, now, learning }),
     stories: storyStore({ all, one, run, together, now, learning, kv, putKv, shown }),

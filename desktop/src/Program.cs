@@ -26,6 +26,7 @@ static class Program
         Application.SetCompatibleTextRenderingDefault(false);
         Directory.CreateDirectory(Kept);
         StartMenu.Add();
+        Note.Start();
         using var window = new StartWindow();
         // The handle has to exist before another thread may call the window.
         _ = window.Handle;

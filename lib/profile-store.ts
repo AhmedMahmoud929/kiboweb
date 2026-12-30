@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { Profile, Settings } from './contract';
 import { AppError } from './core/errors';
 import { USUAL } from './core/limits';
+import { notesKey } from './note-store';
 import { anotherThan, LEARNING, LEARNING_INFO, type Learning } from './languages';
 
 type Value = string | number | null;
@@ -86,7 +87,7 @@ export function profileStore(tables: Tables) {
         keepDays();
         if (settings().learning === learning) saveSettings({ learning: other });
         for (const table of MAIN) run(`DELETE FROM ${table} WHERE learning = ?`, learning);
-        run('DELETE FROM kv WHERE key = ?', keyOf(learning));
+        for (const key of [keyOf(learning), notesKey(learning)]) run('DELETE FROM kv WHERE key = ?', key);
       });
     },
     /** Brings back a language that was just taken away, from a copy that was made before. */
