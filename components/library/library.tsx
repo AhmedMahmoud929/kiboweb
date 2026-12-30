@@ -10,13 +10,14 @@ import { api, messageOf } from '@/lib/client/api';
 import { count } from '@/lib/client/format';
 import { videoId } from '@/lib/core/cues';
 import { SERIES, SHOWN, TOPICS, type EpisodeCard, type EpisodeFilter, type EpisodeList, type LibraryState, type SeriesId, type SourceId, type Topic } from '@/lib/contract';
-import { isSquare, symbolOf } from '@/lib/core/pictures';
 import { SERIES_INFO } from '@/lib/core/series';
 import { SOURCE_INFO } from '@/lib/core/sources';
-import { Bar, Gap, Segmented } from '../common';
+import { Gap, Segmented } from '../common';
 import { Icon } from '../icon';
 import { useShell } from '../shell';
-import { clockTime, TOPIC_ICONS, TOPIC_NAMES } from './words';
+import { Shot } from './shot';
+import { YourEpisode } from './yours';
+import { TOPIC_ICONS, TOPIC_NAMES } from './words';
 
 const POLL_MS = 1500;
 const TYPING_MS = 250;
@@ -75,11 +76,17 @@ export function Library({ initial, first }: { initial: LibraryState; first: Epis
     );
   return (
     <main className="wrap library">
-      <div className="head"><div><h1>Library</h1><p className="sm muted mt-1 num" role="status">{getting ? `Getting the episodes, ${total.toLocaleString('en')} so far` : `${total.toLocaleString('en')} episodes to follow with their text`}</p></div><Link className={buttonVariants({ variant: 'secondary', className: 'to-studio' })} href="/studio"><Icon name="music" />Studio, with songs</Link></div>
+      <div className="head"><div><h1>Library</h1><p className="sm muted mt-1 num" role="status">{getting ? `Getting the episodes, ${total.toLocaleString('en')} so far` : `${total.toLocaleString('en')} episodes to follow with their text`}</p></div><div className="flex flex-wrap gap-2">{(state.done > 0 || state.going.length > 0) && <Link className={buttonVariants({ variant: 'secondary' })} href="/library/yours"><Icon name="check" />Your episodes</Link>}<Link className={buttonVariants({ variant: 'secondary', className: 'to-studio' })} href="/studio"><Icon name="music" />Studio, with songs</Link></div></div>
       {plain && state.going.length > 0 && (
         <section>
           <h2>Go on with</h2>
           <ul className="going">{state.going.map((e) => <li key={e.id}><Going episode={e} /></li>)}</ul>
+        </section>
+      )}
+      {plain && state.finished.length > 0 && (
+        <section>
+          <div className="with-more"><h2>You finished</h2>{state.done > state.finished.length && <Link className={buttonVariants({ variant: 'ghost' })} href="/library/yours">See all {state.done}<Icon name="right" /></Link>}</div>
+          <ul className="rows">{state.finished.map((e) => <li key={e.id}><YourEpisode episode={e} /></li>)}</ul>
         </section>
       )}
       {plain && state.picks.length > 0 && (
@@ -126,20 +133,10 @@ export function Library({ initial, first }: { initial: LibraryState; first: Epis
   );
 }
 
-/** A square cover is shown whole. Many episodes share it, so what tells them apart stands beside it. */
-const Shot = ({ episode: { image, seconds, at, state, source, name, topic } }: { episode: EpisodeCard }) => (
-  <span className={isSquare(image) ? 'shot square' : 'shot'}>
-    {isSquare(image) && <><span className="back" style={{ backgroundImage: `url(${JSON.stringify(image)})` }} /><span className="sign" aria-hidden="true">{symbolOf({ source, name, topic })}</span></>}
-    {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={image} alt="" decoding="async" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
-    {state === 'watched' ? <span className="len"><Icon name="check" />Finished</span> : <span className="len num">{clockTime(seconds)}</span>}
-    {state === 'started' && <Bar label={`${clockTime(at)} of ${clockTime(seconds)}`} value={at} max={seconds} />}
-  </span>
-);
-
 function Tile({ episode, why }: { episode: EpisodeCard; why?: string }) {
-  const { id, name, source, topic, series, mine, score } = episode;
-  const note = why ?? (score ? `${score.right} of ${score.of} right` : mine ? `${mine} of your words` : '');
+  const { id, name, source, topic, series, mine, score, took } = episode;
+  const did = [score && `${score.right} of ${score.of} right`, took?.words.length && `${count(took.words.length, 'word')} added`, took?.shadowed === 'done' && 'shadowed'].filter(Boolean).join(', ');
+  const note = why ?? (did || (mine ? `${mine} of your words` : ''));
   return (
     <div className="savable">
       <Link className="ep" href={`/episode/${id}`} prefetch={false}>

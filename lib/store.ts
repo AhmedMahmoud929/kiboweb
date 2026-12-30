@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { Card } from 'ts-fsrs';
-import { CardData, EASY_AFTER, SETUP_STEPS, Settings, type CardImage, type Activity, type Counted, type CardError, type CardRow, type CheckResult, type Phrase, type QueueItem, type Rating, type Said, type SetupStep, type Situation, type Strength, type StudyToday, type Usage, type UsageRow, type WordFacts, type Worth } from './contract';
+import { CardData, EASY_AFTER, SETUP_STEPS, Settings, type CardImage, type Activity, type Counted, type CardError, type CardRow, type CheckResult, type Phrase, type QueueItem, type Rating, type Said, type SetupStep, type Situation, type Strength, type StudyToday, type TakenWord, type Usage, type UsageRow, type WordFacts, type Worth } from './contract';
 import { minutesFor, shareOf, USUAL, type Cards } from './core/limits';
 import { AppError } from './core/errors';
 import type { Photo } from './core/deps';
@@ -175,6 +175,17 @@ const MIGRATIONS: (string | Missing)[] = [`
 { lookups: { worth: 'TEXT' } },
 // 20: the cover of a story: the address of its drawing. Empty when none could be drawn, null while it is still to be drawn.
 { stories: { cover: 'TEXT' } },
+// 21: what was done with an episode: the words added from it, and the sentences said after it. `marked` is what the learner said by hand.
+// Words from before are found by the sentence they were added with.
+`
+  CREATE TABLE IF NOT EXISTS episode_words (card_id TEXT PRIMARY KEY, episode_id TEXT NOT NULL);
+  CREATE INDEX IF NOT EXISTS episode_words_episode ON episode_words (episode_id);
+  CREATE TABLE IF NOT EXISTS episode_shadow (episode_id TEXT PRIMARY KEY, lines TEXT NOT NULL DEFAULT '[]', marked INTEGER);
+  INSERT OR IGNORE INTO episode_words (card_id, episode_id)
+    SELECT cards.id, episodes.id FROM cards JOIN episodes ON episodes.opened_at IS NOT NULL AND episodes.lines IS NOT NULL
+    WHERE length(cards.context) >= 12 AND EXISTS (SELECT 1 FROM json_each(episodes.lines) WHERE instr(json_extract(value, '$.text'), cards.context) > 0)
+    ORDER BY episodes.opened_at;
+`,
 ];
 
 const claudeCode = PROVIDER_INFO['claude-code'].defaults;
@@ -400,22 +411,28 @@ export function openStore(file: string, now: () => number = Date.now) {
     get,
     find,
     /** Adds words to be made. Words already saved or waiting are left out. */
-    enqueue(items: { text: string; context?: string | undefined }[]): number {
+    enqueue(items: { text: string; context?: string | undefined; /** The episode of the library it was met in. */ episode?: string | undefined }[]): number {
       return together(() => {
         const lang = learning();
         const waiting = new Set(all('SELECT input, term FROM cards WHERE learning = ?', lang).flatMap((r) => [normaliseInput(String(r.input)), normaliseInput(String(r.term ?? ''))]));
         let added = 0;
-        for (const { text, context } of items) {
+        for (const { text, context, episode } of items) {
           const key = normaliseInput(text);
           if (!key || waiting.has(key)) continue;
           waiting.add(key);
+          const id = crypto.randomUUID();
+          if (episode) run('INSERT INTO episode_words VALUES (?, ?)', id, episode);
           run('INSERT INTO cards (id, input, context, learning, status, fsrs, due, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            crypto.randomUUID(), text, context || null, lang, 'queued', JSON.stringify(newCard(now())), now(), now() + added);
+            id, text, context || null, lang, 'queued', JSON.stringify(newCard(now())), now(), now() + added);
           added++;
         }
         return added;
       });
     },
+    /** The words that were added from an episode, without those that could not be made. */
+    takenFrom: (episode: string): TakenWord[] => all("SELECT cards.* FROM episode_words JOIN cards ON id = card_id WHERE episode_id = ? AND status <> 'failed' ORDER BY created_at", episode).map(toCard).map(({ id, input, data, status, strength, learning: lang }) => ({
+      id, term: data?.term ?? input, meaning: data?.short.native ?? null, native: data?.native ?? nativeIn(lang), status: status === 'active' || status === 'draft' ? status : 'making', strength, facts: data?.facts ?? null,
+    })),
     /** Everything between "typed" and "learning", oldest first. */
     batch: () => all("SELECT * FROM cards WHERE status <> 'active' AND learning = ? ORDER BY created_at", learning()).map(toCard),
     /** Words that were added and not reviewed yet, from the moment they are asked for. Structures have no word to find in a text. */

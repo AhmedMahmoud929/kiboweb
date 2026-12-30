@@ -1,4 +1,4 @@
-import { EpisodeQuiz, SERIES, type Episode, type SeriesId, type SourceId } from './contract';
+import { EpisodeQuiz, SERIES, type Episode, type SeriesId, type Shadowed, type SourceId, type Took } from './contract';
 import type { Cue } from './core/cues';
 import { AppError } from './core/errors';
 import { nameOf, topicOf, type FeedItem, type Listed } from './core/episodes';
@@ -40,6 +40,15 @@ const toLine = (r: Row): EpisodeLine => {
 };
 
 const among = (sources: SourceId[]) => `source IN (${sources.map(() => '?').join()})`;
+
+/** Said after the speaker as good as whole: a few lines are only a laugh or a name. */
+const MOST = 0.9;
+const shadowedOf = (r: Row): Shadowed => {
+  const said = Number(r.said ?? 0);
+  if (r.marked === null || r.marked === undefined) return said === 0 ? 'no' : said >= Number(r.of ?? Infinity) * MOST ? 'done' : 'some';
+  return r.marked === 1 ? 'done' : said ? 'some' : 'no';
+};
+const SAID = 'SELECT episodes.id AS id, marked, json_array_length(episode_shadow.lines) AS said, json_array_length(episodes.lines) AS of FROM episodes LEFT JOIN episode_shadow ON episode_id = episodes.id';
 
 /** The episodes of the library, and how far the learner is in them. */
 export function episodeStore({ all, one, run, together, now, kv, putKv }: Tables) {
@@ -92,6 +101,31 @@ export function episodeStore({ all, one, run, together, now, kv, putKv }: Tables
     setQuiz: (id: string, quiz: EpisodeQuiz) => void run('UPDATE episodes SET quiz = ? WHERE id = ?', JSON.stringify(quiz), id),
     setAt(id: string, at: number) { run('UPDATE episodes SET at = ?, opened_at = ? WHERE id = ?', Math.round(at), now(), id); changed(); },
     setWatched(id: string) { run('UPDATE episodes SET watched_at = coalesce(watched_at, ?), opened_at = ?, at = 0 WHERE id = ?', now(), now(), id); changed(); },
+    /** Marked by hand, or taken back. */
+    setFinished(id: string, on: boolean) {
+      if (on) run('UPDATE episodes SET watched_at = coalesce(watched_at, ?), opened_at = coalesce(opened_at, ?), at = 0 WHERE id = ?', now(), now(), id);
+      else run('UPDATE episodes SET watched_at = NULL WHERE id = ?', id);
+      changed();
+    },
+    /** A sentence, by its place, was said after the speaker. */
+    addShadowed(id: string, line: number) {
+      run('INSERT OR IGNORE INTO episode_shadow (episode_id) VALUES (?)', id);
+      run("UPDATE episode_shadow SET lines = json_insert(lines, '$[#]', ?) WHERE episode_id = ? AND NOT EXISTS (SELECT 1 FROM json_each(lines) WHERE value = ?)", line, id, line);
+    },
+    setShadowed: (id: string, on: boolean) => void run('INSERT INTO episode_shadow (episode_id, marked) VALUES (?, ?) ON CONFLICT (episode_id) DO UPDATE SET marked = excluded.marked', id, Number(on)),
+    shadowed(id: string): { said: number; lines: number; is: Shadowed } {
+      const row = one(`${SAID} WHERE episodes.id = ?`, id) ?? {};
+      return { said: Number(row.said ?? 0), lines: Number(row.of ?? 0), is: shadowedOf(row) };
+    },
+    /** What was done with every episode that was opened. */
+    took(): Map<string, Took> {
+      const words = new Map(all("SELECT episode_id, json_group_array(coalesce(term, input) ORDER BY created_at) AS terms FROM episode_words JOIN cards ON cards.id = card_id WHERE status <> 'failed' GROUP BY episode_id").map((r) => [String(r.episode_id), JSON.parse(String(r.terms)) as string[]]));
+      const found = new Map(all('SELECT episodes.id AS id, count(*) AS n FROM episodes JOIN structures ON structures.text_id = episodes.text_id WHERE removed = 0 GROUP BY episodes.id').map((r) => [String(r.id), Number(r.n)]));
+      return new Map(all(`${SAID} WHERE opened_at IS NOT NULL`).map((r) => {
+        const id = String(r.id);
+        return [id, { words: words.get(id) ?? [], structures: found.get(id) ?? 0, shadowed: shadowedOf(r) }];
+      }));
+    },
     setScore(id: string, score: { right: number; of: number }) { run('UPDATE episodes SET score = ? WHERE id = ?', JSON.stringify(score), id); changed(); },
     setText(id: string, textId: string) { run('UPDATE episodes SET text_id = ? WHERE id = ?', textId, id); changed(); },
     setSaved(id: string, saved: boolean) { run('UPDATE episodes SET saved = ? WHERE id = ?', Number(saved), id); changed(); },

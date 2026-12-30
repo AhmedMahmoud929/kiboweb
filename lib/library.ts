@@ -1,4 +1,4 @@
-import { type Episode, type EpisodeCard, type EpisodeFilter, type EpisodeList, type EpisodeState, type LibraryState, type ProviderId, type SourceId, type StoryWord } from './contract';
+import { type Episode, type EpisodeCard, type EpisodeFilter, type EpisodeList, type EpisodeRecord, type EpisodeState, type LibraryState, type ProviderId, type SourceId, type StoryWord, type Took } from './contract';
 import type { Deps } from './core/deps';
 import { sourcesOf } from './core/sources';
 import { matchFeed, metIn, saidIn } from './core/episodes';
@@ -14,6 +14,8 @@ const PAGE = 24;
 /** The newest episodes whose text is read ahead, so that the ones with the learner's words can be found. */
 const AHEAD = 20;
 const PICKS = 4;
+/** The finished ones that the first page shows. */
+const LAST = 2;
 /** Texts are read ahead slowly: nobody is waiting, and a burst of requests gets refused. */
 const PAUSE = 4000;
 
@@ -98,12 +100,15 @@ export function createLibrary(store: Store, deps: () => Deps, { get = fetch, pau
     }));
   };
 
-  const card = (e: EpisodeLine, mine: Map<string, StoryWord[]>): EpisodeCard => ({
+  const card = (e: EpisodeLine, mine: Map<string, StoryWord[]>, took: Map<string, Took>): EpisodeCard => ({
     id: e.id, source: e.source, name: e.name, speaker: e.speaker, topic: e.topic, series: e.series, seconds: e.seconds, at: e.at, score: e.score, saved: e.saved, image: e.image,
     state: e.watchedAt !== null ? 'watched' : e.openedAt !== null ? 'started' : 'new', mine: mine.get(e.id)?.length ?? null,
+    watchedAt: e.watchedAt, took: took.get(e.id) ?? null,
   });
+  /** Opened or finished, in the language of the pages. The last one first. */
+  const opened = () => { const sources = sourcesOf(speaking()); return episodes.list().filter((e) => sources.includes(e.source) && (e.openedAt !== null || e.watchedAt !== null)).sort((a, b) => (b.watchedAt ?? b.openedAt ?? 0) - (a.watchedAt ?? a.openedAt ?? 0)); };
   /** First the ones with the most of the learner's words, then what they like to watch, then the newest. Every source has one among them. */
-  const picks = (mine: Map<string, StoryWord[]>): LibraryState['picks'] => {
+  const picks = (mine: Map<string, StoryWord[]>, took: Map<string, Took>): LibraryState['picks'] => {
     const sources = sourcesOf(speaking());
     const list = episodes.list();
     const liked = new Map<string, number>();
@@ -116,7 +121,7 @@ export function createLibrary(store: Store, deps: () => Deps, { get = fetch, pau
     const chosen = ranked.flatMap((r) => r.slice(0, 1)).slice(0, PICKS);
     const rest = ranked.flatMap((r) => r.slice(1)).sort((a, b) => b.score - a.score);
     return [...chosen, ...rest.slice(0, PICKS - chosen.length)].sort((a, b) => b.score - a.score).map(({ e, count }) => ({
-      ...card(e, mine), why: count ? `${count} of your words` : liked.has(e.topic ?? '') ? 'Like what you watched' : 'New',
+      ...card(e, mine, took), why: count ? `${count} of your words` : liked.has(e.topic ?? '') ? 'Like what you watched' : 'New',
     }));
   };
   const write = async (id: string) => {
@@ -155,11 +160,14 @@ export function createLibrary(store: Store, deps: () => Deps, { get = fetch, pau
       const sources = sourcesOf(learning);
       const list = episodes.list().filter((e) => sources.includes(e.source));
       const mine = mineIn();
+      const took = episodes.took();
+      const finished = opened().filter((e) => e.watchedAt !== null);
       const missing = sources.some((s) => !episodes.checkedAt(s));
       return {
         state: missing && working.has(learning) ? 'getting' : failed.has(learning) && !list.length ? 'failed' : 'ready', sources, total: list.length, topics: list.some((e) => e.topic),
-        series: [...new Set(list.flatMap((e) => e.series ?? []))], picks: picks(mine),
-        going: list.filter((e) => e.openedAt !== null && e.watchedAt === null).sort((a, b) => (b.openedAt ?? 0) - (a.openedAt ?? 0)).slice(0, 2).map((e) => card(e, mine)),
+        series: [...new Set(list.flatMap((e) => e.series ?? []))], picks: picks(mine, took),
+        finished: finished.slice(0, LAST).map((e) => card(e, mine, took)), done: finished.length,
+        going: list.filter((e) => e.openedAt !== null && e.watchedAt === null).sort((a, b) => (b.openedAt ?? 0) - (a.openedAt ?? 0)).slice(0, 2).map((e) => card(e, mine, took)),
       };
     },
     find({ source, topic, series, show, q, from }: EpisodeFilter): EpisodeList {
@@ -172,7 +180,26 @@ export function createLibrary(store: Store, deps: () => Deps, { get = fetch, pau
       // Newest first in each source; together, they take turns.
       const all = Array.from({ length: Math.max(0, ...lists.map((l) => l.length)) }, (_, i) => lists.flatMap((l) => l[i] ?? [])).flat();
       const mine = mineIn();
-      return { total: all.length, episodes: all.slice(from, from + PAGE).map((e) => card(e, mine)) };
+      const took = episodes.took();
+      return { total: all.length, episodes: all.slice(from, from + PAGE).map((e) => card(e, mine, took)) };
+    },
+    /** Every episode that was opened, with what was done with it. */
+    yours(): EpisodeCard[] {
+      const mine = mineIn();
+      const took = episodes.took();
+      return opened().map((e) => card(e, mine, took));
+    },
+    /** All that was done with one episode. */
+    record(id: string): EpisodeRecord {
+      const episode = episodes.get(id);
+      const { said, lines } = episodes.shadowed(id);
+      const { textId, stars } = episode;
+      const status = textId && store.structures.text(textId).status;
+      return {
+        episode: card(episode, mineIn(), episodes.took()), words: store.takenFrom(id), textId, reading: status === 'waiting' || status === 'reading',
+        structures: textId ? store.structures.of(textId).map(({ id: one, frame, line, right, cardId }) => ({ id: one, frame, line, right, cardId })) : [],
+        said, lines, stars: stars.flatMap((at) => episode.lines?.[at]?.text ?? []),
+      };
     },
     /** One episode. Its text is fetched when it is opened. */
     episode(id: string, provider: ProviderId): EpisodeState {
@@ -180,7 +207,7 @@ export function createLibrary(store: Store, deps: () => Deps, { get = fetch, pau
       if ((!episode.lines || (couldHaveTimes(episode) && !looked.has(id))) && !refused.has(id)) void getText(id);
       const reason = stopped.get(id);
       return {
-        episode, quiz, mine: episode.lines ? metIn(saidIn(episode.lines), words(), speaking()) : [],
+        episode, quiz, mine: episode.lines ? metIn(saidIn(episode.lines), words(), speaking()) : [], shadowed: episodes.shadowed(id).is,
         text: reading.has(id) ? 'getting' : episode.lines ? 'ready' : 'refused', writing: writing.has(id), stopped: reason ? { reason, provider } : null,
       };
     },

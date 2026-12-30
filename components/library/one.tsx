@@ -115,7 +115,7 @@ export function One({ id, path, learning, lines, terms: marks, player, ways, onW
     const key = `${p.line}:${p.from.toFixed(1)}:${p.text.length}`;
     const { from, to } = nudged(p, nudges[key]);
     const ms = filmed ? ((to - from) / pace) * 1000 : Math.max(1500, (p.text.split(/\s+/).length * WORD_MS) / pace);
-    void start({ phrase: key, rounds: ways.rounds, echo: ways.echo, ms, original: (done) => original(i, done), onSaid: () => void api('POST', path, { do: 'shadowed' }).catch(() => {}), onDone: () => { const to = beside(i, 1); if (ways.onward && to !== i) shadow(to); } });
+    void start({ phrase: key, rounds: ways.rounds, echo: ways.echo, ms, original: (done) => original(i, done), onSaid: () => void api('POST', path, { do: 'shadowed', line: p.line }).catch(() => {}), onDone: () => { const to = beside(i, 1); if (ways.onward && to !== i) shadow(to); } });
   };
   const go = (i: number) => {
     const to = Math.max(0, Math.min(last, i));

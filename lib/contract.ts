@@ -282,14 +282,33 @@ export interface Episode {
   stars: number[];
 }
 /** An episode among the others. `mine` counts the learner's words in it, and is null while its text was not read. */
-export type EpisodeCard = Pick<Episode, 'id' | 'source' | 'name' | 'speaker' | 'topic' | 'series' | 'seconds' | 'image' | 'at' | 'saved'> & { state: 'new' | 'started' | 'watched'; score: ChapterRow['score']; mine: number | null };
+export type EpisodeCard = Pick<Episode, 'id' | 'source' | 'name' | 'speaker' | 'topic' | 'series' | 'seconds' | 'image' | 'at' | 'saved'> & { state: 'new' | 'started' | 'watched'; score: ChapterRow['score']; mine: number | null; watchedAt: number | null; /** Null when it was never opened. */ took: Took | null };
+/** Said after the speaker: nothing yet, some sentences, or as good as all. The learner can also mark it by hand. */
+export type Shadowed = 'no' | 'some' | 'done';
+/** What the learner did with an episode, in short. */
+export interface Took { /** The words that were added from it. */ words: string[]; /** How many structures were found in it. */ structures: number; shadowed: Shadowed }
+/** A word that was added from an episode. Without a meaning while its card is being made. */
+export interface TakenWord { id: string; term: string; meaning: string | null; native: Native; status: 'making' | 'draft' | 'active'; strength: Strength; facts: WordFacts | null }
+/** The page about what the learner did with one episode. */
+export interface EpisodeRecord {
+  episode: EpisodeCard;
+  words: TakenWord[];
+  /** Null when its structures were never looked for. */
+  textId: string | null;
+  /** They are being looked for now. */
+  reading: boolean;
+  structures: Pick<StructureRow, 'id' | 'frame' | 'line' | 'right' | 'cardId'>[];
+  /** Sentences said after the speaker, out of how many. */
+  said: number; lines: number;
+  stars: string[];
+}
 export const SHOWN = ['all', 'new', 'watched', 'saved'] as const;
 export interface EpisodeFilter { source: SourceId | null; topic: Topic | null; series: SeriesId | null; show: (typeof SHOWN)[number]; q: string; from: number }
 export interface EpisodeList { total: number; episodes: EpisodeCard[] }
 /** What the library shows first. */
-export interface LibraryState { /** `getting` while the lists arrive for the first time. */ state: 'getting' | 'ready' | 'failed'; /** The ones in the language being learned. */ sources: SourceId[]; total: number; /** Whether the titles are sorted into topics. */ topics: boolean; /** The shows that have videos here. */ series: SeriesId[]; going: EpisodeCard[]; picks: (EpisodeCard & { why: string })[] }
+export interface LibraryState { /** `getting` while the lists arrive for the first time. */ state: 'getting' | 'ready' | 'failed'; /** The ones in the language being learned. */ sources: SourceId[]; total: number; /** Whether the titles are sorted into topics. */ topics: boolean; /** The shows that have videos here. */ series: SeriesId[]; going: EpisodeCard[]; /** The last ones finished. */ finished: EpisodeCard[]; /** How many were finished. */ done: number; picks: (EpisodeCard & { why: string })[] }
 /** What the page of one episode follows. */
-export interface EpisodeState { episode: Omit<Episode, 'quiz'>; quiz: EpisodeQuiz | null; /** The learner's words in it. */ mine: StoryWord[]; text: 'getting' | 'ready' | 'refused'; writing: boolean; stopped: { reason: Reason; provider: ProviderId } | null }
+export interface EpisodeState { episode: Omit<Episode, 'quiz'>; quiz: EpisodeQuiz | null; /** The learner's words in it. */ mine: StoryWord[]; shadowed: Shadowed; text: 'getting' | 'ready' | 'refused'; writing: boolean; stopped: { reason: Reason; provider: ProviderId } | null }
 
 /** The files of a song: as it was brought, and the voice alone. */
 export type SongFile = 'sound' | 'voice';

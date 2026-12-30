@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Fragment, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -12,6 +12,7 @@ import { findTerms } from '@/lib/core/words';
 import { explainsItself, NATIVE_INFO, tongueOf, type Learning, type Native, type Tongues } from '@/lib/languages';
 import { Icon } from './icon';
 import { useShell } from './shell';
+import { FromEpisode } from './library/from';
 import { Mixed, Own, useMedia } from './common';
 import { FactBadge, TypeBadge } from './words/fact-badge';
 import { WorthIt } from './words/worth';
@@ -279,6 +280,7 @@ function WordPopover({ word, sentence, find, onClose }: { word: string; sentence
 function WordBody({ word, sentence }: { word: string; sentence: string }) {
   const { say, refreshBatch, fresh, learning, native } = useShell();
   const itself = explainsItself({ learning, native });
+  const episode = useContext(FromEpisode);
   const [answer, setFound] = useState<Found | 'loading' | 'failed'>('loading');
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -299,14 +301,14 @@ function WordBody({ word, sentence }: { word: string; sentence: string }) {
   const add = async (replaced?: string) => {
     if (!data) return;
     // The other word takes the place of the tapped one, so that the sentence still tells which meaning is wanted.
-    const ok = await api('POST', 'words', replaced ? { word: replaced, context: sentence.replace(word, replaced).slice(0, 200) } : { word: data.term, context: sentence.slice(0, 200) }).then(() => true, () => false);
+    const ok = await api('POST', 'words', replaced ? { word: replaced, context: sentence.replace(word, replaced).slice(0, 200), episode } : { word: data.term, context: sentence.slice(0, 200), episode }).then(() => true, () => false);
     setOther(!!replaced);
     setFound(ok ? { ...data, state: 'waiting' } : 'failed');
     refreshBatch();
   };
   const addPhrase = async (phrase: Phrase) => {
     setWhole('adding');
-    setWhole(await api('POST', 'words', { word: phrase.term, context: sentence.slice(0, 200) }).then(() => 'waiting' as const, () => 'failed' as const));
+    setWhole(await api('POST', 'words', { word: phrase.term, context: sentence.slice(0, 200), episode }).then(() => 'waiting' as const, () => 'failed' as const));
     refreshBatch();
   };
   const phrase = data?.phrase;

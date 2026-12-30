@@ -9,7 +9,9 @@ import { body, route, type Params } from '@/lib/http';
 export const dynamic = 'force-dynamic';
 const Action = z.discriminatedUnion('do', [
   z.object({ do: z.literal('at'), at: z.number().min(0).max(36_000) }),
-  z.object({ do: z.enum(['watched', 'ask', 'again', 'structures', 'shadowed']) }),
+  z.object({ do: z.enum(['watched', 'ask', 'again', 'structures']) }),
+  z.object({ do: z.literal('shadowed'), line: z.number().int().min(0).max(5000) }),
+  z.object({ do: z.enum(['mark-finished', 'mark-shadowed']), on: z.boolean() }),
   z.object({ do: z.literal('save'), saved: z.boolean() }),
   z.object({ do: z.literal('stars'), stars: z.array(z.number().int().min(0).max(5000)).max(500) }),
   z.object({ do: z.literal('paste'), text: z.string().max(MAX_TEXT * 5) }),
@@ -28,7 +30,9 @@ export const POST = route(async (request, { params }: Params<'id'>) => {
     case 'at': return episodes.setAt(id, action.at);
     case 'watched': return episodes.setWatched(id);
     case 'score': return episodes.setScore(id, { right: action.right, of: action.of });
-    case 'shadowed': return store.game.count('shadowed');
+    case 'shadowed': episodes.addShadowed(id, action.line); return store.game.count('shadowed');
+    case 'mark-finished': return episodes.setFinished(id, action.on);
+    case 'mark-shadowed': return episodes.setShadowed(id, action.on);
     case 'save': return episodes.setSaved(id, action.saved);
     case 'stars': return episodes.setStars(id, action.stars);
     case 'ask': library.ask(id); return state(id);

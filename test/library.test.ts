@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { linesOfText, marked, matchFeed, metIn, nameOf, readPage, readPlaylist, tedNames, topicOf, type FeedItem } from '../lib/core/episodes';
 import { portionsOf, readScript, readShow, readable, withTimes } from '../lib/core/shows';
@@ -192,4 +196,64 @@ test('show videos are official YouTube ids, grouped by the show they come from',
   store.saveSettings({ learning: 'de' });
   assert.equal(library.state().total, 0);
   assert.deepEqual(library.state().series, []);
+});
+
+test('an episode remembers what was done with it', () => {
+  const store = openStore(':memory:');
+  const id = 'aaaaaaaaaaa';
+  store.episodes.add('bbc', [{ id, source: 'bbc', title: 'How to buy gifts', seconds: 370 }], 'last');
+  store.episodes.setLines(id, linesOfText(LINES.join('\n')));
+  const library = createLibrary(store, () => fake({}).deps);
+  assert.deepEqual(library.yours(), [], 'only what was opened');
+  store.episodes.setAt(id, 100);
+  assert.deepEqual(library.yours().map((e) => [e.state, e.took]), [['started', { words: [], structures: 0, shadowed: 'no' }]]);
+
+  assert.equal(store.enqueue([{ text: 'postpone', context: LINES[1], episode: id }, { text: 'patience' }]), 2);
+  const made = store.takeQueued();
+  assert.ok(made);
+  assert.equal(library.record(id).words[0]?.status, 'making');
+  store.setMade(made.id, card);
+  store.accept([made.id]);
+  assert.deepEqual(library.record(id).words.map((w) => [w.term, w.meaning, w.status]), [['postpone', 'يأجّل', 'active']]);
+
+  const text = library.toStructures(id);
+  assert.equal(library.record(id).reading, true);
+  store.structures.setFound(text, { title: 'Gifts', level: 'B1', known: [], structures: [{ frame: 'It takes [something]', line: LINES[2] } as never] });
+  assert.deepEqual(library.record(id).structures.map((s) => s.frame), ['It takes [something]']);
+
+  const { length } = store.episodes.get(id).lines ?? [];
+  store.episodes.addShadowed(id, 0);
+  store.episodes.addShadowed(id, 0);
+  assert.deepEqual([library.record(id).said, library.record(id).episode.took?.shadowed], [1, 'some'], 'the same sentence counts once');
+  for (let i = 1; i < length; i++) store.episodes.addShadowed(id, i);
+  assert.equal(store.episodes.shadowed(id).is, 'done');
+  store.episodes.setShadowed(id, false);
+  assert.equal(store.episodes.shadowed(id).is, 'some', 'the learner has the last word');
+  store.episodes.setShadowed(id, true);
+  assert.equal(store.episodes.shadowed(id).is, 'done');
+
+  store.episodes.setFinished(id, true);
+  assert.deepEqual([library.state().done, library.state().finished[0]?.took?.words], [1, ['postpone']]);
+  store.episodes.setFinished(id, false);
+  assert.equal(library.state().done, 0);
+  store.remove(made.id);
+  assert.deepEqual(library.record(id).words, [], 'a deleted word is gone here too');
+});
+
+test('words from before are found by the sentence they were added with', () => {
+  const file = join(mkdtempSync(join(tmpdir(), 'kiboweb-')), 'kiboweb.db');
+  const before = openStore(file);
+  const id = 'aaaaaaaaaaa';
+  before.episodes.add('bbc', [{ id, source: 'bbc', title: 'How to buy gifts', seconds: 370 }, { id: 'bbbbbbbbbbb', source: 'bbc', title: 'Never opened', seconds: 370 }], 'last');
+  for (const one of [id, 'bbbbbbbbbbb']) before.episodes.setLines(one, linesOfText(LINES.join('\n')));
+  before.episodes.setAt(id, 5);
+  before.enqueue([{ text: 'postpone', context: LINES[1] }, { text: 'umbrella', context: 'Take an umbrella with you.' }, { text: 'patience' }]);
+  before.close();
+  const old = new DatabaseSync(file);
+  old.exec('DROP TABLE episode_words; DROP TABLE episode_shadow; PRAGMA user_version = 20');
+  old.close();
+  const store = openStore(file);
+  assert.deepEqual(store.takenFrom(id).map((w) => w.term), ['postpone']);
+  assert.deepEqual(store.takenFrom('bbbbbbbbbbb'), []);
+  store.close();
 });

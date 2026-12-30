@@ -24,7 +24,9 @@ import { Gap, Hear, Key, Own, Segmented, Trouble } from '../common';
 import { Icon } from '../icon';
 import { useShell } from '../shell';
 import { MissedList, Questions, type Missed } from '../stories/questions';
+import { FromEpisode } from './from';
 import { Lines } from './lines';
+import { Marks } from './marks';
 import { One } from './one';
 import { Speed, useSpeedKey } from './speed';
 import { useHold } from './use-hold';
@@ -41,7 +43,11 @@ const JUST = 1.5;
 const JUMP = 10;
 
 /** One episode: watch it with its text, answer a few questions, then take its words and structures along. */
-export function EpisodePage({ initial, watching, provider }: { initial: EpisodeState; watching: Watching; provider: ProviderId }) {
+export function EpisodePage(props: { initial: EpisodeState; watching: Watching; provider: ProviderId }) {
+  return <FromEpisode value={props.initial.episode.id}><Watch {...props} /></FromEpisode>;
+}
+
+function Watch({ initial, watching, provider }: { initial: EpisodeState; watching: Watching; provider: ProviderId }) {
   const router = useRouter();
   const { toast, native } = useShell();
   const [state, setState] = useState(initial);
@@ -60,10 +66,11 @@ export function EpisodePage({ initial, watching, provider }: { initial: EpisodeS
   const { learning, rough } = SOURCE_INFO[source];
   const path = `library/${id}`;
   const watched = useRef(episode.watchedAt !== null);
+  const [finished, setFinished] = useState(episode.watchedAt !== null);
   const [first] = useState(episode.at < seconds * NEARLY ? episode.at : 0);
 
   const act = useCallback((body: { do: string }) => api<EpisodeState>('POST', path, body), [path]);
-  const setWatched = useCallback(() => { if (watched.current) return; watched.current = true; act({ do: 'watched' }).catch(() => { watched.current = false; }); }, [act]);
+  const setWatched = useCallback(() => { if (watched.current) return; watched.current = true; setFinished(true); act({ do: 'watched' }).catch(() => { watched.current = false; setFinished(false); }); }, [act]);
   const [ended, setEnded] = useState(false);
   const [missed, setMissed] = useState<Missed[]>([]);
   const player = usePlayer(id, first, ways.pace, () => { setWatched(); setEnded(true); }, { audio });
@@ -212,6 +219,10 @@ export function EpisodePage({ initial, watching, provider }: { initial: EpisodeS
             <Button type="button" variant={ended ? 'secondary' : 'default'} size="lg" disabled={!lines} onClick={questions}>{score ? 'Answer the questions again' : 'Answer the questions'}</Button>
             <Button type="button" variant="secondary" size="lg" disabled={!lines} onClick={structures}><Icon name="blocks" />{episode.textId ? 'Its structures' : 'Find its structures'}</Button>
           </div>
+          <div className="did">
+            <Marks id={id} finished={finished} shadowed={state.shadowed === 'done'} onFinished={(on) => { watched.current = on; setFinished(on); }} />
+            <Link className={buttonVariants({ variant: 'ghost' })} href={`/library/${id}`} prefetch={false} onClick={() => { pause(); hush(); flush(); }}><Icon name="flag" />What you did with it</Link>
+          </div>
         </div>
         {!hidden && !one && (
           <section className="said-in" aria-label="What is said">
@@ -286,7 +297,7 @@ function End({ episode, learning, quiz, score, missed, native, onBack, onStructu
   const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
   const add = async (words: EpisodeQuiz['words']) => {
     try {
-      for (const w of words) await api('POST', 'words', { word: w.term, context: w.line.slice(0, 200) });
+      for (const w of words) await api('POST', 'words', { word: w.term, context: w.line.slice(0, 200), episode: episode.id });
       setAdded(new Set([...added, ...words.map((w) => w.term)]));
       refreshBatch();
     } catch (e) {
@@ -314,6 +325,7 @@ function End({ episode, learning, quiz, score, missed, native, onBack, onStructu
       </section>
       <div className="acts">
         <Button type="button" variant="ghost" size="lg" onClick={onBack}>Back to the episode</Button>
+        <Link className={buttonVariants({ variant: 'ghost', size: 'lg' })} href={`/library/${episode.id}`} prefetch={false}>What you did with it</Link>
         <Button type="button" variant="secondary" size="lg" onClick={onLeave}>Done<Key>Esc</Key></Button>
         <Button type="button" size="lg" onClick={onStructures}><Icon name="blocks" />Practise its structures</Button>
       </div>

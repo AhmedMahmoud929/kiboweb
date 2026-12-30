@@ -210,6 +210,15 @@ Videos play in YouTube's own player, podcasts from their makers' own files. Show
 </tr>
 </table>
 
+**What you did with each one** is kept. *Your episodes* lists the ones you finished, each with five steps: finished, questions, words, structures and shadowing. Filter it by what is still missing, such as the ones you have not shadowed yet. Open one to see the words you added from it, its structures, how many sentences you shadowed and the lines you starred. *I finished it* and *I shadowed it* can also be ticked by hand.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/your-episodes.webp" alt="Finished episodes, each with its five steps"><br>What you finished, and what you did with it</td>
+<td width="50%" valign="top"><img src="docs/images/episode-record.webp" alt="The words and structures taken from one episode"><br>What you took from one episode</td>
+</tr>
+</table>
+
 **Podcasts** have a player of their own, with the parts of a long episode under it.
 
 <table>
