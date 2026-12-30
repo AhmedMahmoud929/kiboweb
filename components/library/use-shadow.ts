@@ -3,12 +3,14 @@ import { touch } from '@/lib/client/clock';
 import { closeMic, openMic, record, type MicTrouble } from '@/lib/client/record';
 
 export type Stage = 'listen' | 'echo' | 'speak' | 'yours';
-export interface Now { stage: Stage; /** About how long it takes, in milliseconds. */ ms: number; round: number; /** The microphone, while speaking. */ mic: MediaStream | null }
+export interface Now { stage: Stage; /** About how long it takes, in milliseconds. */ ms: number; round: number; /** How many rounds there are. */ of: number; /** The microphone, while speaking. */ mic: MediaStream | null }
 interface Turn { over: boolean; next: () => void }
 export interface Asked {
   /** Names the phrase. */
   phrase: string;
   rounds: number;
+  /** The first round begins with saying it. */
+  say: boolean;
   echo: boolean;
   /** How long the original takes, in milliseconds. */
   ms: number;
@@ -38,7 +40,7 @@ export function useShadow() {
   }, []);
   useEffect(() => () => { stop(); urls.current.forEach((u) => URL.revokeObjectURL(u)); }, [stop]);
 
-  const start = useCallback(async ({ phrase, rounds, echo, ms, original, onSaid, onDone }: Asked) => {
+  const start = useCallback(async ({ phrase, rounds, say, echo, ms, original, onSaid, onDone }: Asked) => {
     stop();
     setProblem(null);
     const mine: Turn = { over: false, next: () => {} };
@@ -55,7 +57,7 @@ export function useShadow() {
       };
       mine.next = done;
       touch();
-      setNow({ stage, ms: long, round, mic });
+      setNow({ stage, ms: long, round, of: rounds, mic });
       clean = begin(done);
       if (ended) clean();
     });
@@ -67,11 +69,12 @@ export function useShadow() {
     if (mine.over) return;
     let said = false;
     for (let round = 1; round <= rounds; round++) {
-      if (!(await step('listen', ms, round, original))) return;
+      const heard = !say || round > 1;
+      if (heard && !(await step('listen', ms, round, original))) return;
       // Closed again after speaking: headphones with a microphone sound worse while it is open.
       const opening = openMic();
       opening.catch(() => {});
-      if (echo && !(await step('echo', ms, round, wait(ms)))) return void opening.then(closeMic, () => {});
+      if (heard && echo && !(await step('echo', ms, round, wait(ms)))) return void opening.then(closeMic, () => {});
       let mic: MediaStream;
       try { mic = await opening; } catch (why) { return quit(why as MicTrouble); }
       if (mine.over) return closeMic(mic);

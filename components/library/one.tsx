@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -13,7 +13,7 @@ import { nudged, phraseAt, phrasesOf, type Nudge } from '@/lib/core/phrases';
 import type { Learning } from '@/lib/languages';
 import type { Watching } from '@/lib/core/watching';
 import { Key, Own, Segmented, Trouble } from '../common';
-import { Icon } from '../icon';
+import { Icon, type IconName } from '../icon';
 import { Bars } from '../review/listening';
 import { asksMeaning, Sentence } from '../sentence';
 import { useKnownTerms } from '../shell';
@@ -61,6 +61,10 @@ export function One({ id, path, learning, lines, terms: marks, player, ways, onW
   const { now, problem, voices, start, stop, next, forget } = useShadow();
   const heard = useRef<HTMLAudioElement | null>(null);
 
+  /** Shadowing goes from sentence to sentence until it is stopped. `now` is empty between two rounds. */
+  const [on, setOn] = useState(false);
+  /** This sentence again and again, until another one is gone to. */
+  const [loop, setLoop] = useState(false);
   const [starred, setStarred] = useState(false);
   /** Only the starred sentences are gone through. */
   const only = starred && phrases.some((p) => stars.has(p.line));
@@ -76,12 +80,14 @@ export function One({ id, path, learning, lines, terms: marks, player, ways, onW
   const name = phrase ? `${phrase.line}:${phrase.from.toFixed(1)}:${phrase.text.length}` : '';
   const nudge = nudges[name];
   const mine = voices.get(name);
-  const following = filmed && playing && after === 'on' && !now && !only;
+  const following = filmed && playing && after === 'on' && !on && !loop && !only;
 
   useEffect(() => {
     if (following) setAt(Math.max(0, phraseAt(phrases, time)));
   }, [following, phrases, time]);
   useEffect(() => { if (state === 'failed') stop(); }, [state, stop]);
+  // Without a microphone there is nothing to go on with; when nobody spoke, there is.
+  useEffect(() => { if (problem && problem !== 'silence') setOn(false); }, [problem]);
   useEffect(() => () => { hush(); heard.current?.pause(); }, []);
 
   const quiet = () => { hush(); setReading(false); heard.current?.pause(); };
@@ -99,40 +105,57 @@ export function One({ id, path, learning, lines, terms: marks, player, ways, onW
     speakAll([p.text], pace < 1 ? 'slow' : 'normal', learning, (index) => { if (index === null) { setReading(false); done(); } });
     return () => { setReading(false); hush(); };
   };
-  const again = (i: number) => void original(i, () => {
-    if (!filmed) return;
-    if (after === 'again') return again(i);
-    const to = beside(i, 1);
-    if (after === 'on' && only && to !== i) { setAt(to); again(to); }
-  });
-  const shadow = (i: number) => {
+  const again = (i: number) => void original(i, () => ended.current(i));
+  /** One sentence is shadowed. `say` goes straight to saying it, once. */
+  const shadow = (i: number, { say = false, speed = pace } = {}) => {
     const p = phrases[i];
     if (!p) return;
     quiet();
     free();
     pause();
     setAt(i);
+    setOn(true);
     const key = `${p.line}:${p.from.toFixed(1)}:${p.text.length}`;
     const { from, to } = nudged(p, nudges[key]);
-    const ms = filmed ? ((to - from) / pace) * 1000 : Math.max(1500, (p.text.split(/\s+/).length * WORD_MS) / pace);
-    void start({ phrase: key, rounds: ways.rounds, echo: ways.echo, ms, original: (done) => original(i, done), onSaid: () => void api('POST', path, { do: 'shadowed', line: p.line }).catch(() => {}), onDone: () => { const to = beside(i, 1); if (ways.onward && to !== i) shadow(to); } });
+    const ms = filmed ? ((to - from) / speed) * 1000 : Math.max(1500, (p.text.split(/\s+/).length * WORD_MS) / speed);
+    void start({ phrase: key, rounds: say ? 1 : ways.rounds, say, echo: ways.echo, ms, original: (done) => original(i, done), onSaid: () => void api('POST', path, { do: 'shadowed', line: p.line }).catch(() => {}), onDone: () => ended.current(i) });
   };
+  /** What comes after a sentence, as it is chosen when it ends and not when it began. */
+  const ended = useRef<(i: number) => void>(() => {});
+  useEffect(() => {
+    ended.current = (i) => {
+      const to = beside(i, 1);
+      if (on) return loop ? shadow(i) : ways.onward && to !== i ? shadow(to) : undefined;
+      if (loop || (filmed && after === 'again')) return again(i);
+      if (filmed && after === 'on' && only && to !== i) { setAt(to); again(to); }
+    };
+  });
+  /** Whether the video just plays on, from sentence to sentence. */
+  const flows = filmed && after === 'on' && !only;
   const go = (i: number) => {
     const to = Math.max(0, Math.min(last, i));
     forget();
-    if (now) return shadow(to);
+    if (to !== at) setLoop(false);
+    if (on) return shadow(to);
     quiet();
     setAt(to);
-    if (filmed && after === 'on' && !only) seek(phrases[to]?.from ?? 0);
+    if (flows && (to !== at || !loop)) seek(phrases[to]?.from ?? 0);
     else again(to);
   };
   const toggle = () => {
     if (playing || reading) { quiet(); return pause(); }
     quiet();
-    if (filmed && after === 'on' && !only) return play();
+    if (flows && !loop) return play();
     again(at);
   };
-  const toggleShadow = () => (now ? stop() : shadow(at));
+  const toggleLoop = () => {
+    setLoop(!loop);
+    if (on) return;
+    // What plays now goes on to its end, or past it.
+    if (loop) { if (flows) free(); } else again(at);
+  };
+  const leaveShadow = () => { stop(); quiet(); free(); pause(); setOn(false); setLoop(false); forget(); };
+  const toggleShadow = () => (on ? leaveShadow() : shadow(at));
   const hearMine = () => {
     if (!mine) return;
     quiet();
@@ -162,9 +185,18 @@ export function One({ id, path, learning, lines, terms: marks, player, ways, onW
 
   const meanings = useMeanings(phrases, at, ways.meaning);
   const turnMeaning = () => onWays({ meaning: !ways.meaning });
-  const changePace = useSpeedKey(pace, (next) => change({ pace: next }));
+  const changePace = useSpeedKey(pace, (next) => {
+    if (!on) return change({ pace: next });
+    onWays({ pace: next });
+    shadow(at, { speed: next });
+  });
+  const ahead = beside(at, 1);
+  /** After the last sentence come the questions, where there are some. */
+  const asks = ahead === at && onQuestions;
+  const forward = () => { if (ahead !== at) go(ahead); else if (asks) { leaveShadow(); asks(); } };
+  const turnOnward = () => onWays({ onward: !ways.onward });
   useKeys({
-    Escape: now ? stop : onLeave, Space: now ? next : toggle, ArrowLeft: () => go(beside(at, -1)), ArrowRight: () => go(beside(at, 1)), KeyB: () => phrase && onStar(phrase.line), KeyR: () => (now ? shadow(at) : go(at)), KeyD: toggleShadow,
+    Escape: on ? leaveShadow : onLeave, Space: now ? next : on ? forward : toggle, ArrowLeft: () => go(beside(at, -1)), ArrowRight: on ? forward : () => go(ahead), KeyB: () => phrase && onStar(phrase.line), KeyR: () => go(at), KeyE: on && (() => shadow(at, { say: true })), KeyL: toggleLoop, KeyA: on && turnOnward, KeyD: toggleShadow,
     KeyS: changePace, KeyM: hearMine, KeyT: turnMeaning,
   });
   if (!phrase) return null;
@@ -196,9 +228,9 @@ export function One({ id, path, learning, lines, terms: marks, player, ways, onW
             <ol className="stages" aria-hidden="true">
               {stages.map((s, i) => <li key={s.stage} className={i < stageAt ? 'past' : i === stageAt ? 'on' : undefined}><i><b key={`${now.round}${now.stage}`} style={i === stageAt ? { animationDuration: `${Math.round(now.ms)}ms` } : undefined} /></i>{s.name}</li>)}
             </ol>
-            <p className="live" role="status">{now.mic && <Bars sound={now.mic} />}{STAGES.find((s) => s.stage === now.stage)?.tell}{ways.rounds > 1 && <span className="num">Round {now.round} of {ways.rounds}</span>}</p>
+            <p className="live" role="status">{now.mic && <Bars sound={now.mic} />}{STAGES.find((s) => s.stage === now.stage)?.tell}{now.of > 1 && <span className="num">Round {now.round} of {now.of}</span>}<Button type="button" variant="ghost" onClick={next}>{now.stage === 'speak' ? 'I’m done' : 'Skip this step'}<Key>Space</Key></Button></p>
           </>
-        ) : problem === 'silence' ? <p className="live" role="status">Your voice wasn’t heard. Move closer to the microphone and press Shadow again.</p>
+        ) : problem === 'silence' ? <p className="live" role="status">Your voice wasn’t heard. Move closer to the microphone and press Again.</p>
           : problem ? <Trouble {...MIC[problem]} />
           : mine ? (
             <div className="compare"><span className="sm muted">Compare</span><Button type="button" variant="secondary" onClick={() => { quiet(); original(at, () => {}); }}><Icon name="sound" />Original</Button><Button type="button" variant="secondary" onClick={hearMine}><Icon name="lesson" />You<Key>M</Key></Button></div>
@@ -222,12 +254,34 @@ export function One({ id, path, learning, lines, terms: marks, player, ways, onW
           )}
         </Options>
   );
+  const tool = (icon: IconName, name: string, key: string, pressed: boolean, onClick: () => void, more?: string) => (
+        <Button type="button" variant="ghost" className="tool" aria-pressed={pressed} aria-label={name} title={`${name} (${key})`} onClick={onClick}><Icon name={icon} /><span className="t">{name}</span>{more && <span className="num">{more}</span>}<Key>{key}</Key></Button>
+  );
+  const slower = tool('slow', 'Slower', 'S', pace < 1, changePace, pace === 1 ? undefined : `${pace}×`);
+  const repeat = tool('repeat', 'Repeat', 'L', loop, toggleLoop);
   const starButton = (
         <Button type="button" variant="ghost" className={stars.has(phrase.line) ? 'starred' : undefined} aria-pressed={stars.has(phrase.line)} aria-label="Star this sentence" onClick={() => onStar(phrase.line)}><Icon name="star" /><span className="t">{stars.has(phrase.line) ? 'Starred' : 'Star'}</span><Key>B</Key></Button>
   );
   const shadowButton = (
-        <Button type="button" size="lg" variant={now ? 'secondary' : 'default'} disabled={state === 'loading'} onClick={toggleShadow}><Icon name={now ? 'x' : 'mic'} />{now ? 'Stop' : 'Shadow'}<Key>{now ? 'Esc' : 'D'}</Key></Button>
+        <Button type="button" size="lg" disabled={state === 'loading'} onClick={toggleShadow}><Icon name="mic" />Shadow<Key>D</Key></Button>
   );
+  /** Everything one does with a sentence while shadowing, in one place under it. */
+  const shadowDeck = (
+      <>
+        <div className="turns three">
+          <Button type="button" variant="ghost" size="icon" aria-label="Sentence before" title="Sentence before (←)" disabled={beside(at, -1) === at} onClick={() => go(beside(at, -1))}><Icon name="left" /></Button>
+          <Button type="button" variant="secondary" size="lg" onClick={() => go(at)}><Icon name="retry" />Again<Key>R</Key></Button>
+          <Button type="button" variant="secondary" size="lg" onClick={() => shadow(at, { say: true })}><Icon name="mic" />Just say it<Key>E</Key></Button>
+          <Button type="button" size="lg" disabled={ahead === at && !asks} onClick={forward}><Icon name="skip" />{asks ? 'Questions' : 'Next'}<Key>{now ? '→' : 'Space'}</Key></Button>
+        </div>
+        <div className="switches">
+          {slower}{repeat}{tool('right', 'Auto next', 'A', ways.onward, turnOnward)}{starButton}{options}
+          <Button type="button" variant="ghost" className="tool" aria-label="Stop shadowing" onClick={leaveShadow}><Icon name="x" /><span className="t">Stop</span><Key>Esc</Key></Button>
+        </div>
+      </>
+  );
+  /** A press leaves the focus alone, so that Space still goes on and does not press the same button again. */
+  const keepFocus = (e: MouseEvent) => { if (e.target instanceof Element && e.target.closest('button')) e.preventDefault(); };
   if (song) {
     /** The lines on one side, the nearest first. */
     const around = (by: -1 | 1) => {
@@ -247,15 +301,15 @@ export function One({ id, path, learning, lines, terms: marks, player, ways, onW
         {coach}
         <div className="player">
           {song.where}
-          <div className="deck">
+          {on ? <div className="shadowing" onMouseDown={keepFocus}>{shadowDeck}</div> : <div className="deck">
             <div className="left-of">{song.hear}{place}</div>
             <div className="play">
               <Button type="button" variant="ghost" size="icon" aria-label="Line before" title="Line before (←)" disabled={beside(at, -1) === at} onClick={() => go(beside(at, -1))}><Icon name="back" /></Button>
-              <PlayButton playing={playing || reading} loading={state === 'loading'} disabled={state === 'loading'} skip={now ? (now.stage === 'speak' ? 'Done' : 'Skip') : null} onClick={now ? next : toggle} />
+              <PlayButton playing={playing || reading} loading={state === 'loading'} disabled={state === 'loading'} onClick={toggle} />
               <Button type="button" variant="ghost" size="icon" aria-label="Next line" title="Next line (→)" disabled={beside(at, 1) === at} onClick={() => go(beside(at, 1))}><Icon name="skip" /></Button>
             </div>
             <div className="right-of">{starButton}{options}{shadowButton}</div>
-          </div>
+          </div>}
         </div>
       </section>
     );
@@ -267,32 +321,31 @@ export function One({ id, path, learning, lines, terms: marks, player, ways, onW
       {said}
       {meaning}
       {coach}
-      <div className="deck">
-        <div className="left-of">
-        {options}
-        {starButton}
+      {on ? <div className="shadowing" onMouseDown={keepFocus}>{shadowDeck}</div> : (
+        <div className="shadowing" onMouseDown={keepFocus}>
+          <div className="turns">
+            <Button type="button" variant="ghost" size="icon" aria-label="Sentence before" title="Sentence before (←)" disabled={beside(at, -1) === at} onClick={() => go(beside(at, -1))}><Icon name="left" /></Button>
+            <Button type="button" variant="secondary" size="lg" disabled={state === 'loading'} onClick={toggle}><Icon name={playing || reading ? 'pause' : 'play'} />{playing || reading ? 'Pause' : 'Play'}<Key>Space</Key></Button>
+            {asks ? <Button type="button" variant="secondary" onClick={asks}>Questions</Button> : <Button type="button" variant="ghost" size="icon" aria-label="Next sentence" title="Next sentence (→)" disabled={ahead === at} onClick={() => go(ahead)}><Icon name="right" /></Button>}
+            {shadowButton}
+          </div>
+          <div className="switches">{slower}{repeat}{starButton}{options}</div>
         </div>
-        <div className="play">
-          <Button type="button" variant="ghost" size="icon" aria-label="Sentence before" disabled={at === 0} onClick={() => go(beside(at, -1))}><Icon name="left" /></Button>
-          <Button type="button" variant="secondary" size="lg" disabled={state === 'loading'} onClick={now ? next : toggle}><Icon name={now ? 'skip' : playing || reading ? 'pause' : 'play'} />{now ? (now.stage === 'speak' ? 'Done' : 'Skip') : playing || reading ? 'Pause' : 'Play'}<Key>Space</Key></Button>
-          {onQuestions && beside(at, 1) === at && !now ? <Button type="button" variant="secondary" onClick={onQuestions}>Questions</Button> : <Button type="button" variant="ghost" size="icon" aria-label="Next sentence" disabled={beside(at, 1) === at} onClick={() => go(beside(at, 1))}><Icon name="right" /></Button>}
-        </div>
-        {shadowButton}
-      </div>
+      )}
     </section>
   );
 }
-/** The one round button of a song's bar. `skip` is what it does while a line is shadowed. */
-export const PlayButton = ({ playing, loading, disabled, skip = null, onClick }: { playing: boolean; loading: boolean; disabled: boolean; skip?: string | null; onClick: () => void }) => {
-  const name = skip ?? (playing ? 'Pause' : 'Play');
-  return <Button type="button" className="main-play" disabled={disabled} aria-label={name} title={`${name} (Space)`} onClick={onClick}>{loading ? <span className="spin" /> : <Icon name={skip ? (skip === 'Done' ? 'check' : 'right') : playing ? 'pause' : 'play'} />}</Button>;
+/** The one round button of a song's bar. */
+export const PlayButton = ({ playing, loading, disabled, onClick }: { playing: boolean; loading: boolean; disabled: boolean; onClick: () => void }) => {
+  const name = playing ? 'Pause' : 'Play';
+  return <Button type="button" className="main-play" disabled={disabled} aria-label={name} title={`${name} (Space)`} onClick={onClick}>{loading ? <span className="spin" /> : <Icon name={playing ? 'pause' : 'play'} />}</Button>;
 };
 const signed = (s: number) => (s === 0 ? 'on time' : `${Math.abs(s).toFixed(1)} s ${s < 0 ? 'earlier' : 'later'}`);
 
 function Options({ ways, onChange, onMeaning, filmed, children }: { ways: Watching; onChange: (some: Partial<Watching>) => void; onMeaning: () => void; filmed: boolean; children: ReactNode }) {
   return (
     <Popover>
-      <PopoverTrigger asChild><Button type="button" variant="ghost" aria-label="Options"><Icon name="sliders" /><span className="t">Options</span>{ways.pace !== 1 && <span className="num">{ways.pace}×</span>}</Button></PopoverTrigger>
+      <PopoverTrigger asChild><Button type="button" variant="ghost" aria-label="Options"><Icon name="sliders" /><span className="t">Options</span></Button></PopoverTrigger>
       <PopoverContent aria-label="Options" side="top" align="start" className="options">
         <SpeedSlider pace={ways.pace} onChange={(pace) => onChange({ pace })} />
         <div className="opt"><span>Show</span><Segmented label="Show" value={ways.size} options={[{ value: 'sentence', label: 'Sentences' }, { value: 'part', label: 'Short parts' }]} onChange={(size) => onChange({ size })} /></div>
@@ -301,7 +354,7 @@ function Options({ ways, onChange, onMeaning, filmed, children }: { ways: Watchi
         <h3>Shadowing</h3>
         <div className="opt"><span>Times each</span><Segmented label="Times each sentence" value={ways.rounds} options={[1, 2, 3, 5].map((n) => ({ value: n as Watching['rounds'], label: n }))} onChange={(rounds) => onChange({ rounds })} /></div>
         <label className="opt"><span>A silent moment before you speak</span><Checkbox checked={ways.echo} onCheckedChange={(on) => onChange({ echo: on === true })} /></label>
-        <label className="opt"><span>Go to the next sentence by itself</span><Checkbox checked={ways.onward} onCheckedChange={(on) => onChange({ onward: on === true })} /></label>
+        <label className="opt"><span>Auto next: go to the next sentence by itself</span><Checkbox checked={ways.onward} onCheckedChange={(on) => onChange({ onward: on === true })} /></label>
         {children}
       </PopoverContent>
     </Popover>

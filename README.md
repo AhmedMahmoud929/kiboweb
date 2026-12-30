@@ -243,6 +243,8 @@ Videos play in YouTube's own player, podcasts from their makers' own files. Show
 
 **Shadowing** is one button. You listen, hear it echo in your head, say it, then hear yourself next to the original. Your voice is never saved or sent, and there is no score.
 
+Everything you may want to do with a sentence is right under it. *Again* starts it over, *Just say it* skips the listening, and *Next* goes to the next sentence and shadows it. *Slower* and *Repeat* are one press each, and *Auto next* goes through the sentences without a touch. Each has its own key.
+
 ![The four steps of shadowing](docs/images/shadowing.webp)
 
 **Questions** at the end check what you understood. In an episode you finished, a button at the top takes you straight to them. *Find its structures* sends the text of the episode to Structures.

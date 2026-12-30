@@ -20,9 +20,9 @@
 /* An episode is full down to its corners; the free place is in the bar on top. */
 @media (min-width:761px){body:has(.episode) .meter:not(.at-top,.at-bottom){top:calc((var(--nav) - 56px)/2);bottom:auto;left:150px}}
 /* A song has its player at the bottom. */
-body:has(.song) .meter:not(.at-top,.at-bottom){bottom:150px}
+body:has(.song) .meter:not(.at-top,.at-bottom){bottom:150px}body:has(.sung .shadowing) .meter:not(.at-top,.at-bottom){bottom:176px}
 @media (max-width:760px){
- .meter:not(.at-top,.at-bottom){bottom:104px}body:has(.song) .meter:not(.at-top,.at-bottom){bottom:220px}
+ .meter:not(.at-top,.at-bottom){bottom:104px}body:has(.by-one) .meter:not(.at-top,.at-bottom){bottom:152px}body:has(.song) .meter:not(.at-top,.at-bottom){bottom:220px}body:has(.sung .shadowing) .meter:not(.at-top,.at-bottom){bottom:300px}
  .meter{left:var(--s3);padding-right:12px}.meter .of{display:none}
  body:has(.tabs) .meter:not(.at-top,.at-bottom){bottom:calc(76px + env(safe-area-inset-bottom))}
 }
