@@ -244,23 +244,34 @@ function WordTags({ term, pos, cefr, topic, facts }: { term: string; pos?: strin
   );
 }
 
+/** Less than this above and below the word, and its card opens in the middle of the window. */
+const ROOM = 380;
+/** Where the card has the most room. It is asked once: the card grows while its meaning comes in, and would stay in a corner that was large enough for its first line. */
+function placeFor(words: HTMLElement[]): 'bottom' | 'top' | 'middle' {
+  const { top, bottom } = spanOf(words).getBoundingClientRect();
+  const [above, below] = [top, window.innerHeight - bottom];
+  if (Math.max(above, below) < ROOM) return 'middle';
+  return below >= 600 || below >= above ? 'bottom' : 'top';
+}
+
 function WordPopover({ word, sentence, find, onClose }: { word: string; sentence: string; find: () => HTMLElement[]; onClose: () => void }) {
   const phone = useMedia('(max-width: 760px)');
   const latest = useRef(find);
   useEffect(() => { latest.current = find; });
+  const [place] = useState(() => placeFor(find()));
   const anchor = useRef({ getBoundingClientRect: () => spanOf(latest.current()).getBoundingClientRect() });
   const focusBack = (event: Event) => { event.preventDefault(); latest.current()[0]?.focus(); };
   const body = word.length > MAX_TERM ? <p>That is too long for one card. Select a shorter part.</p> : <WordBody word={word} sentence={sentence} />;
-  if (phone)
+  if (phone || place === 'middle')
     return (
       <Dialog open onOpenChange={(o) => !o && onClose()}>
-        <DialogContent onCloseAutoFocus={focusBack}><DialogTitle className="sr">{word}</DialogTitle>{body}</DialogContent>
+        <DialogContent className="word-card" onCloseAutoFocus={focusBack}><DialogTitle className="sr">{word}</DialogTitle>{body}</DialogContent>
       </Dialog>
     );
   return (
     <Popover open onOpenChange={(o) => !o && onClose()}>
       <PopoverAnchor virtualRef={anchor} />
-      <PopoverContent aria-label={word} sideOffset={10} onCloseAutoFocus={focusBack}>{body}</PopoverContent>
+      <PopoverContent aria-label={word} side={place} sideOffset={10} onCloseAutoFocus={focusBack}>{body}</PopoverContent>
     </Popover>
   );
 }

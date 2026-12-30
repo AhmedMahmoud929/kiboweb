@@ -114,6 +114,9 @@ textarea.field{resize:vertical;line-height:1.8}
 
 /* Popover, Dialog, Toast (sonner) */
 .pop{position:absolute;z-index:60;width:320px;padding:20px;border-radius:var(--r-panel);background:var(--panel);box-shadow:var(--shadow-float);text-align:left;font-size:var(--text-md);font-weight:var(--regular);animation:pop var(--base) var(--ease-out)}
+/* Never larger than the room beside what opened it; what doesn't fit is scrolled to. With hardly any room it moves to the other side. */
+.pop{max-width:calc(100vw - 24px);max-height:max(var(--radix-popover-content-available-height,100dvh),min(200px,40dvh));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+@media (min-width:761px){.dlg.word-card{max-width:400px;padding:20px}}
 @keyframes pop{from{opacity:0;transform:translateY(-6px)}}
 .over{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:var(--s5);background:var(--overlay);overflow:auto}
 .dlg{width:100%;max-width:480px;margin:auto;padding:28px;border-radius:var(--r-scene);background:var(--ground);box-shadow:var(--shadow-float);animation:pop var(--base) var(--ease-out)}
