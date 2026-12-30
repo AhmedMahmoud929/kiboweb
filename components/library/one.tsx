@@ -12,12 +12,13 @@ import { marked } from '@/lib/core/episodes';
 import { nudged, phraseAt, phrasesOf, type Nudge } from '@/lib/core/phrases';
 import type { Learning } from '@/lib/languages';
 import type { Watching } from '@/lib/core/watching';
-import { Key, Segmented, Trouble } from '../common';
+import { Key, Own, Segmented, Trouble } from '../common';
 import { Icon } from '../icon';
 import { Bars } from '../review/listening';
 import { asksMeaning, Sentence } from '../sentence';
 import { useKnownTerms } from '../shell';
 import { SpeedSlider, useSpeedKey } from './speed';
+import { useMeanings } from './use-meanings';
 import { useShadow, type Stage } from './use-shadow';
 import type { VideoPlayer } from './use-player';
 
@@ -159,10 +160,12 @@ export function One({ id, path, learning, lines, terms: marks, player, ways, onW
   };
   const reset = () => { const all = { ...nudges }; delete all[name]; setNudges(all); localStorage.setItem(store, JSON.stringify(all)); };
 
+  const meanings = useMeanings(phrases, at, ways.meaning);
+  const turnMeaning = () => onWays({ meaning: !ways.meaning });
   const changePace = useSpeedKey(pace, (next) => change({ pace: next }));
   useKeys({
     Escape: now ? stop : onLeave, Space: now ? next : toggle, ArrowLeft: () => go(beside(at, -1)), ArrowRight: () => go(beside(at, 1)), KeyB: () => phrase && onStar(phrase.line), KeyR: () => (now ? shadow(at) : go(at)), KeyD: toggleShadow,
-    KeyS: changePace, KeyM: hearMine,
+    KeyS: changePace, KeyM: hearMine, KeyT: turnMeaning,
   });
   if (!phrase) return null;
   const veiled = hidden && peek !== at;
@@ -176,6 +179,14 @@ export function One({ id, path, learning, lines, terms: marks, player, ways, onW
       <div className="phrase" onClickCapture={(e) => { if (!asksMeaning(e.target)) return; if (now) stop(); else onHold(); }}>
         <p className={veiled ? 'veiled' : undefined} aria-hidden={veiled || undefined} inert={veiled}><Sentence key={name} text={marked(phrase.text, terms, learning)} learning={learning} /></p>
         {veiled && <Button type="button" variant="secondary" onClick={() => setPeek(at)}><Icon name="show" />Show this one</Button>}
+      </div>
+  );
+  const known = meanings.of(phrase.text);
+  const meaning = ways.meaning && (
+      <div className="meaning">
+        {veiled ? null : known ? <Own still native={known.native}>{known.meaning}</Own>
+          : meanings.failed ? <p className="sm" role="status">The translation didn’t load. <button type="button" className="link" onClick={meanings.again}>Try again</button></p>
+          : <><span role="status" className="sr">Loading the translation</span><span className="sk" /></>}
       </div>
   );
   const coach = (
@@ -195,7 +206,7 @@ export function One({ id, path, learning, lines, terms: marks, player, ways, onW
       </div>
   );
   const options = (
-        <Options ways={ways} onChange={change} filmed={filmed}>
+        <Options ways={ways} onChange={change} onMeaning={turnMeaning} filmed={filmed}>
           {stars.size > 0 && <label className="opt"><span>Only the starred sentences</span><Checkbox checked={starred} onCheckedChange={(on) => { stop(); free(); pause(); setStarred(on === true); const first = phrases.findIndex((p) => stars.has(p.line)); if (on === true && !stars.has(phrase.line) && first >= 0) setAt(first); }} /></label>}
           {filmed && (
             <>
@@ -230,7 +241,7 @@ export function One({ id, path, learning, lines, terms: marks, player, ways, onW
       <section className="sung" aria-label="One line at a time">
         <div className={`verse${hidden ? ' covered' : ''}${long}`}>
           <div className="around before">{around(-1).map(line).reverse()}</div>
-          <div className="current" key={name}>{said}</div>
+          <div className="current" key={name}>{said}{meaning}</div>
           <div className="around after">{around(1).map(line)}</div>
         </div>
         {coach}
@@ -254,6 +265,7 @@ export function One({ id, path, learning, lines, terms: marks, player, ways, onW
     <section className="by-one" aria-label="One sentence at a time">
       {place}
       {said}
+      {meaning}
       {coach}
       <div className="deck">
         <div className="left-of">
@@ -277,7 +289,7 @@ export const PlayButton = ({ playing, loading, disabled, skip = null, onClick }:
 };
 const signed = (s: number) => (s === 0 ? 'on time' : `${Math.abs(s).toFixed(1)} s ${s < 0 ? 'earlier' : 'later'}`);
 
-function Options({ ways, onChange, filmed, children }: { ways: Watching; onChange: (some: Partial<Watching>) => void; filmed: boolean; children: ReactNode }) {
+function Options({ ways, onChange, onMeaning, filmed, children }: { ways: Watching; onChange: (some: Partial<Watching>) => void; onMeaning: () => void; filmed: boolean; children: ReactNode }) {
   return (
     <Popover>
       <PopoverTrigger asChild><Button type="button" variant="ghost" aria-label="Options"><Icon name="sliders" /><span className="t">Options</span>{ways.pace !== 1 && <span className="num">{ways.pace}×</span>}</Button></PopoverTrigger>
@@ -285,6 +297,7 @@ function Options({ ways, onChange, filmed, children }: { ways: Watching; onChang
         <SpeedSlider pace={ways.pace} onChange={(pace) => onChange({ pace })} />
         <div className="opt"><span>Show</span><Segmented label="Show" value={ways.size} options={[{ value: 'sentence', label: 'Sentences' }, { value: 'part', label: 'Short parts' }]} onChange={(size) => onChange({ size })} /></div>
         {filmed && <div className="opt"><span>At its end</span><Segmented label="At the end of a sentence" value={ways.after} options={[{ value: 'on', label: 'Go on' }, { value: 'stop', label: 'Stop' }, { value: 'again', label: 'Repeat' }]} onChange={(after) => onChange({ after })} /></div>}
+        <label className="opt"><span>Show the translation <Key>T</Key></span><Checkbox checked={ways.meaning} onCheckedChange={onMeaning} /></label>
         <h3>Shadowing</h3>
         <div className="opt"><span>Times each</span><Segmented label="Times each sentence" value={ways.rounds} options={[1, 2, 3, 5].map((n) => ({ value: n as Watching['rounds'], label: n }))} onChange={(rounds) => onChange({ rounds })} /></div>
         <label className="opt"><span>A silent moment before you speak</span><Checkbox checked={ways.echo} onCheckedChange={(on) => onChange({ echo: on === true })} /></label>

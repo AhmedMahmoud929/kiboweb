@@ -18,6 +18,8 @@ export type Plan = z.infer<typeof Plan>;
 
 export const Translated = z.object({ translation: z.string().min(1).max(900) });
 
+export const TranslatedLines = z.object({ lines: z.array(z.object({ number: z.number().int(), translation: z.string().min(1).max(900) })) });
+
 export const Queries = z.object({ queries: z.array(Query).min(3).max(5), emoji: z.array(z.string().max(16)).max(3) });
 
 export const MomentSearches = z.object({ moments: z.array(Queries.extend({ number: z.number().int() })) });

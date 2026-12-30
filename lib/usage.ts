@@ -4,7 +4,7 @@ import type { UsageRow } from './contract';
 const PURPOSES: Record<string, string> = {
   plan_card: 'Writing cards', write_card: 'Writing cards',
   photo_searches: 'Choosing photos', pick_photo: 'Choosing photos', draw_scenes: 'Choosing photos', moment_photos: 'Choosing photos',
-  translate: 'Translating sentences',
+  translate: 'Translating sentences', translate_lines: 'Translating sentences',
   describe_words: 'Word facts',
   check_sentence: 'Checking sentences', look_up: 'Explaining tapped words', answer_question: 'Questions about cards',
   find_structures: 'Structures', teach_structure: 'Structures',

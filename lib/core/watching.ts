@@ -9,6 +9,8 @@ const Watching = z.object({
   pace: z.number().min(PACE.min).max(PACE.max).catch(1),
   /** How loud a song is, from 0 to 100. */
   volume: z.number().int().min(0).max(100).catch(100),
+  /** The translation of the sentence stands under it. */
+  meaning: z.boolean().catch(false),
   size: z.enum(['sentence', 'part']).catch('sentence'),
   /** What happens at the end of a sentence. */
   after: z.enum(['on', 'stop', 'again']).catch('on'),

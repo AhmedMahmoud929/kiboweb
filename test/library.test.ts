@@ -5,7 +5,7 @@ import { portionsOf, readScript, readShow, readable, withTimes } from '../lib/co
 import { SHOW_VIDEOS } from '../lib/core/series';
 import { sourcesOf } from '../lib/core/sources';
 import { matchVideos } from '../lib/core/thumbs';
-import { translate } from '../lib/core/lookup';
+import { translate, translateLines } from '../lib/core/lookup';
 import { writeQuiz } from '../lib/core/quiz';
 import { createLibrary } from '../lib/library';
 import { fetchList } from '../lib/library-source';
@@ -77,6 +77,13 @@ test('the library keeps its lists, says when nothing came, and takes a pasted te
 test('a translation in the wrong language is asked for again', async () => {
   const w = fake({ translate: [{ translation: 'They had to delay it.' }, { translation: 'اضطروا يأجلوه.' }] });
   assert.equal(await translate(w.ai, { learning: 'en', native: 'arz' }, 'B1', 'They had to postpone it.'), 'اضطروا يأجلوه.');
+  assert.equal(w.calls.length, 2);
+});
+
+test('several lines are translated together, and none may be missing', async () => {
+  const line = (number: number, translation: string) => ({ number, translation });
+  const w = fake({ translate_lines: [{ lines: [line(1, 'الشباك بيعد المطر')] }, { lines: [line(2, 'Oh, oh'), line(1, 'الشباك بيعد المطر')] }] });
+  assert.deepEqual(await translateLines(w.ai, { learning: 'en', native: 'arz' }, 'B1', ['The window counts the rain', 'Oh, oh']), ['الشباك بيعد المطر', 'Oh, oh']);
   assert.equal(w.calls.length, 2);
 });
 

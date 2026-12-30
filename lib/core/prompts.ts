@@ -274,6 +274,10 @@ ${DATA_RULE}
 ${own} here means ${VOICE[tongues.native]}. The rule about addressing the learner and naming verbs does not matter here: speak to whoever the sentence speaks to.`;
 };
 
+/** Several lines that follow each other, so that each is understood from the others. */
+export const translateLinesSystem = (tongues: Tongues, level: Cefr) => `${translateSystem(tongues, level)}
+Here you get numbered lines of one song or talk, in their order. Read them all first: a sentence can go on in the next line, and a word can mean something else here than alone. Answer with lines: one for each number, in the same order, with the translation of that line only. Never join two lines, and move nothing from one to another. A line that is only a sound or a name stays as it is.`;
+
 export const extractSystem = (level: Cefr, learning: Learning) => {
   const { name } = LEARNING_INFO[learning];
   return `You find sentence structures worth learning in a text, for a ${level} learner of ${name} who wants to speak better. The text is often the transcript of a video, so it can miss punctuation and capital letters.

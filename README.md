@@ -219,7 +219,7 @@ Videos play in YouTube's own player, podcasts from their makers' own files. Show
 </tr>
 </table>
 
-**One by one** shows a single sentence at a time. You choose the speed on a slider, from 0.5× to 1.5×, whether to work with sentences or short parts, and whether it stops or repeats after each one.
+**One by one** shows a single sentence at a time. You choose the speed on a slider, from 0.5× to 1.5×, whether to work with sentences or short parts, and whether it stops or repeats after each one. The translation can stand under every sentence by itself: turn it on in *Options*, or press T.
 
 <table>
 <tr>
@@ -250,7 +250,7 @@ Learn from songs you love, with the music taken out. Drop a song file you have, 
 </table>
 
 - **Voice only** or **With music**: switch at any moment, and it goes on from the same place. The speaker button beside it turns the song up or down (or press ↑ and ↓).
-- *One by one*, shadowing, starred lines and *Find its structures* work as in the Library.
+- *One by one* (with the translation under each line, if you like), shadowing, starred lines and *Find its structures* work as in the Library.
 - Following line by line needs lyrics with times. When a song has none, *Find lyrics with times* looks again, and *Change the name* in **⋯** helps when the song and its artist were mixed up.
 - When the lyrics run ahead of the voice, open **⋯** and choose *Move the lyrics in time*. Each press moves them by a quarter of a second.
 - **Covers** come from the song file. When it has none, KiboWeb looks for the album's. *Change the cover* shows others, or takes a picture of your own.

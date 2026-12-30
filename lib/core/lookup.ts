@@ -4,8 +4,8 @@ import { ask, parseWith, type Parsed } from './ask';
 import type { Ai, AiCall } from './deps';
 import { AppError } from './errors';
 import { isFrame } from './frame';
-import { lookupSystem, tag, translateSystem } from './prompts';
-import { Looked, Meant, Translated } from './schemas';
+import { lookupSystem, tag, translateLinesSystem, translateSystem } from './prompts';
+import { Looked, Meant, Translated, TranslatedLines } from './schemas';
 import { dictionaryForm, normaliseInput } from './term';
 import { wrongLanguage } from './validate';
 import { revealsTerm } from './words';
@@ -73,4 +73,22 @@ export async function translate(ai: Ai, tongues: Tongues, level: Cefr, sentence:
   });
   if (!result.ok) throw new AppError('unavailable', 'the translation was not usable', 'bad_reply');
   return result.value.translation;
+}
+
+/** Lines that follow each other, each with its own translation, in the same order. */
+export async function translateLines(ai: Ai, tongues: Tongues, level: Cefr, lines: string[], signal?: AbortSignal): Promise<string[]> {
+  const { result } = await ask(ai, {
+    job: 'check', system: translateLinesSystem(tongues, level), content: [{ type: 'text', text: tag('lines', lines.map((line, i) => `${i + 1}. ${line}`).join('\n')) }], toolName: 'translate_lines', schema: TranslatedLines, maxTokens: 6000, urgent: true, signal,
+  }, (data): Parsed<string[]> => {
+    const said = parseWith(TranslatedLines, data);
+    if (!said.ok) return said;
+    const by = new Map(said.value.lines.map((l) => [l.number, l.translation.trim()]));
+    const missing = lines.flatMap((_, i) => (by.get(i + 1) ? [] : [i + 1]));
+    if (missing.length) return { ok: false, problems: [`lines: the translation of ${missing.join(', ')} is missing.`] };
+    const all = lines.map((_, i) => by.get(i + 1)!);
+    // One line may be only a name, so they are judged together.
+    return isIn(tongues.native, all.join(' ')) ? { ok: true, value: all } : { ok: false, problems: [wrongLanguage('translation', tongues)] };
+  });
+  if (!result.ok) throw new AppError('unavailable', 'the translation was not usable', 'bad_reply');
+  return result.value;
 }

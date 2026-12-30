@@ -41,5 +41,5 @@ test('a broken or old cookie gives the usual way', () => {
   assert.equal(readWatching('%').view, 'text');
   assert.equal(readWatching('{"pace":0.85}').pace, 0.85);
   assert.equal(readWatching('{"volume":30}').volume, 30);
-  assert.deepEqual(readWatching(encodeURIComponent('{"view":"one","pace":9}')), { view: 'one', pace: 1, volume: 100, size: 'sentence', after: 'on', rounds: 1, onward: false, echo: true });
+  assert.deepEqual(readWatching(encodeURIComponent('{"view":"one","pace":9}')), { view: 'one', pace: 1, volume: 100, meaning: false, size: 'sentence', after: 'on', rounds: 1, onward: false, echo: true });
 });
