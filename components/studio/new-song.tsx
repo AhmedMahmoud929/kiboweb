@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { api, messageOf } from '@/lib/client/api';
 import { readFile, sendFile, type FileFacts } from '@/lib/client/songs';
 import { videoId } from '@/lib/core/cues';
-import { lyricsId } from '@/lib/core/songs';
+import { lyricsId, rightWay } from '@/lib/core/songs';
 import { Icon } from '../icon';
 import { clockTime } from '../library/words';
 import { Cover } from './cover';
@@ -72,7 +72,8 @@ export function NewSong({ first = false }: { first?: boolean }) {
   const choose = useCallback((chosen: Chosen | null) => {
     setLyrics(chosen);
     if (chosen?.found && lyricsId(title)) { setTitle(chosen.found.title); setArtist(chosen.found.artist); }
-  }, [title]);
+    else if (chosen?.found) { const right = rightWay({ title, artist }, chosen.found); setTitle(right.title); setArtist(right.artist); }
+  }, [title, artist]);
 
   // The lyrics may still be on their way when a button is pressed: the song waits for them.
   useEffect(() => { if ((busy === 'out' || busy === 'keep') && !looking && !saving.current) { saving.current = true; void save(busy); } });
@@ -80,7 +81,7 @@ export function NewSong({ first = false }: { first?: boolean }) {
   const save = async (then: 'out' | 'keep') => {
     let id = '';
     try {
-      ({ id } = await api<{ id: string }>('POST', 'studio', { title, artist, seconds: file?.facts.seconds ?? lyrics?.found?.seconds ?? 0, video: file ? null : link, lyrics: lyrics?.text ?? '' }));
+      ({ id } = await api<{ id: string }>('POST', 'studio', { ...rightWay({ title, artist }, lyrics?.found), seconds: file?.facts.seconds ?? lyrics?.found?.seconds ?? 0, video: file ? null : link, lyrics: lyrics?.text ?? '' }));
       if (file) {
         await sendFile(id, 'sound', file.file, file.facts.type);
         // A song without its picture is still a song.

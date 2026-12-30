@@ -31,7 +31,7 @@ body:has(.song){background:linear-gradient(var(--glow),var(--ground) 78%) fixed 
 .song .said-in{display:flex;flex-direction:column;border-radius:0;background:none;-webkit-mask-image:linear-gradient(transparent,#000 9%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 9%,#000 88%,transparent)}.song .said-in:has(.bring){-webkit-mask-image:none;mask-image:none}
 .song .lines{padding:9vh 0 34vh;scrollbar-width:none}.song .lines li{gap:var(--s4);padding:10px 0;background:none}.song .lines li>button{width:44px;opacity:0;transition:opacity var(--fast) ease-out}.song .lines li:hover>button,.song .lines li>button:focus-visible{opacity:1}
 .song .lines p{color:color-mix(in oklab,var(--ink) 62%,transparent);font-size:1.625rem;font-weight:var(--medium);line-height:1.35;text-wrap:balance;transition:color var(--slow) ease-out}.song .lines li:hover p{color:var(--ink)}.song .lines .now p{color:var(--ink);font-weight:var(--semibold)}.song .lines .translate{opacity:0}.song .lines .now .translate,.song .lines li:hover .translate,.song .lines .translate:focus-visible{opacity:.8}.song .lines .now{--touch:var(--soft)}
-.no-times{padding:var(--s7) 0 0 60px}.no-times+.lines{padding-top:var(--s5)}.song .no-times+.lines p{color:var(--ink)}
+.no-times{display:grid;justify-items:start;gap:var(--s3);padding:var(--s7) 0 0}.no-times+.lines{padding-top:var(--s5)}.song .no-times+.lines p{color:var(--ink)}
 /* One line at a time, with its neighbors */
 .song .sing{grid-template-rows:auto minmax(0,1fr);justify-items:center;padding:0 var(--s6)}.sing .side{width:min(100%,calc(34vh*16/9))}.sing .side:empty{display:none}.sing .side:empty+.sung{grid-row:1/-1}
 .sung{display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;width:100%;min-height:0}

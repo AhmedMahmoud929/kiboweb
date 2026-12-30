@@ -1,6 +1,7 @@
 // Songs in the Studio: their lyrics with times, and which lyrics belong to a recording.
 import type { Lyrics } from '../contract';
 import { type Cue } from './cues';
+import { bareTitle, firstArtist, plain } from './covers';
 import { linesOfText } from './episodes';
 
 const STAMP = /\[(\d{1,3}):(\d{2}(?:[.:]\d{1,3})?)\]/g;
@@ -30,6 +31,8 @@ export const lyricsId = (text: string): number | null => Number(/^\s*(?:https?:\
 
 /** Seconds two versions of one recording may differ by. */
 export const SAME = 3;
+/** Whether lyrics follow a recording of this length. */
+export const fits = (l: Lyrics, seconds: number | null) => l.timed && (seconds === null || Math.abs(l.seconds - seconds) <= SAME);
 /** Those of this recording first: with times, and as long as it is. */
 export function rankLyrics(found: Lyrics[], seconds: number | null): Lyrics[] {
   const away = (l: Lyrics) => (seconds === null ? 0 : Math.abs(l.seconds - seconds));
@@ -42,8 +45,17 @@ export function rankLyrics(found: Lyrics[], seconds: number | null): Lyrics[] {
 export function nameOfFile(file: string): { title: string; artist: string } {
   const name = file.replace(/\.[a-z0-9]{2,5}$/i, '').replaceAll('_', ' ')
     .replace(/\s*[([](?:official|lyrics?|audio|video|hd|hq|explicit|remaster(?:ed)?|visuali[sz]er|music video|\d{2,3} ?k(?:bps)?)[^)\]]*[)\]]/gi, '').replace(/^\d{1,3}\s*[-.]\s*/, '').replace(/\s+/g, ' ').trim();
-  const [first = '', ...rest] = name.split(/\s+[-–—]\s+/);
-  return rest.length ? { artist: first, title: rest.join(' - ') } : { artist: '', title: name };
+  // "Artist - Title Lyrics", as videos are often called.
+  const [first = '', ...rest] = name.split(/\s+[-–—]\s+/).map((part) => part.replace(/(?<=\S)\s+(?:with\s+)?(?:lyrics?(?:\s+video)?|official\s+(?:(?:music|lyrics?)\s+)?(?:video|audio))$/i, ''));
+  return rest.length ? { artist: first, title: rest.join(' - ') } : { artist: '', title: first };
+}
+
+/** "Title - Artist" is read the wrong way round. The lyrics that were found under it tell which is which. */
+export function rightWay<T extends { title: string; artist: string }>(named: T, found: Pick<Lyrics, 'title' | 'artist'> | null | undefined): Pick<T, 'title' | 'artist'> {
+  const { title, artist } = named;
+  const same = (a: string, b: string) => a !== '' && plain(a) === plain(b);
+  const swapped = found && same(bareTitle(artist), bareTitle(found.title)) && same(firstArtist(title), firstArtist(found.artist)) && !same(bareTitle(title), bareTitle(found.title));
+  return swapped ? { title: artist, artist: title } : { title, artist };
 }
 
 /** What the title of a video says about its song. The channel is the singer when the title names none. */

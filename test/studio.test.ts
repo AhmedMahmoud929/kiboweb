@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import type { Lyrics } from '../lib/contract';
 import { bareTitle, coversIn, firstArtist } from '../lib/core/covers';
-import { linesOfLyrics, lyricsId, nameOfFile, nameOfVideo, rankLyrics, readLrc, shifted } from '../lib/core/songs';
+import { linesOfLyrics, lyricsId, nameOfFile, nameOfVideo, rankLyrics, readLrc, rightWay, shifted } from '../lib/core/songs';
 import { PIECE, soundOf, spectrumOf, voiceOf, type Stereo } from '../lib/core/voice';
 import { openStore } from '../lib/store';
 import { createStudio } from '../lib/studio';
@@ -32,8 +32,18 @@ test('names of files and links to lyrics are read', () => {
   assert.deepEqual(nameOfFile('Paper_Morning.m4a'), { artist: '', title: 'Paper Morning' });
   assert.deepEqual(nameOfVideo('The Lamps - Paper Morning (Official Video)', 'Some Label'), { artist: 'The Lamps', title: 'Paper Morning' });
   assert.deepEqual(nameOfVideo('Paper Morning', 'The Lamps - Topic'), { artist: 'The Lamps', title: 'Paper Morning' });
+  assert.deepEqual(nameOfVideo('The Lamps - Paper Morning Lyrics', 'Some Label'), { artist: 'The Lamps', title: 'Paper Morning' });
+  assert.deepEqual(nameOfFile('Lyrics.mp3'), { artist: '', title: 'Lyrics' });
   assert.equal(lyricsId('https://lrclib.net/tracks/42103065'), 42103065);
   assert.equal(lyricsId('Paper Morning'), null);
+});
+
+test('a name that was read the wrong way round is turned', () => {
+  const found = { title: 'Paper Morning', artist: 'The Lamps' };
+  assert.deepEqual(rightWay({ title: 'The Lamps feat. Nina Vale', artist: 'Paper Morning' }, found), { title: 'Paper Morning', artist: 'The Lamps feat. Nina Vale' });
+  assert.deepEqual(rightWay({ title: 'Paper Morning (Live)', artist: 'The Lamps' }, found), { title: 'Paper Morning (Live)', artist: 'The Lamps' });
+  assert.deepEqual(rightWay({ title: 'Lamps', artist: 'Lamps' }, { title: 'Lamps', artist: 'Lamps' }), { title: 'Lamps', artist: 'Lamps' });
+  assert.deepEqual(rightWay({ title: 'x', artist: '' }, null), { title: 'x', artist: '' });
 });
 
 const lyrics = (id: number, seconds: number, timed: boolean): Lyrics => ({ id, title: 'x', artist: 'y', album: '', seconds, timed, text: `text ${id}` });
@@ -110,12 +120,15 @@ test('the Studio keeps files, sends parts of them and forgets them with the song
     asked.push(url);
     if (url.includes('npmjs')) return Promise.resolve(new Response(new Uint8Array(tgz)));
     if (url.includes('/get/')) return Promise.resolve(Response.json({ id: 7, trackName: 'Paper Morning', artistName: 'The Lamps', duration: 100, plainLyrics: 'x', syncedLyrics: LRC }));
+    // Under the name the wrong way round there are only words.
+    if (url.includes('track_name=The+Lamps')) return Promise.resolve(Response.json([{ id: 5, trackName: 'The Lamps', artistName: 'Paper Morning', duration: 100, plainLyrics: 'words' }]));
     return Promise.resolve(Response.json([{ id: 1, trackName: 'Paper Morning', duration: 300, plainLyrics: 'words' }, { id: 2, trackName: 'Paper Morning', duration: 100, syncedLyrics: LRC }]));
   }) as typeof fetch;
   const pack = { url: 'https://registry.npmjs.org/x.tgz', sha512: createHash('sha512').update(tgz).digest('base64'), bytes: tgz.length, file: 'package/htdemucs.onnx' };
   const studio = createStudio(store, dir, { get, pack });
 
   assert.deepEqual((await studio.lyrics({ title: 'Paper Morning', artist: 'The Lamps', seconds: 100 })).map((l) => l.id), [2, 1]);
+  assert.deepEqual((await studio.lyrics({ title: 'The Lamps feat. Nina Vale', artist: 'Paper Morning', seconds: 100 })).map((l) => l.id), [2, 5]);
   assert.equal((await studio.lyrics({ title: 'https://lrclib.net/tracks/7', artist: '', seconds: null }))[0]?.artist, 'The Lamps');
 
   const id = store.songs.add({ title: 'Paper Morning', artist: 'The Lamps', seconds: 100, video: null, lines: linesOfLyrics(LRC) });

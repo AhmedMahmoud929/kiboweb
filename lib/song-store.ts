@@ -41,6 +41,7 @@ export function songStore({ all, one, run, now, learning }: Tables) {
     setSeconds: (id: string, seconds: number) => set(id, 'seconds', seconds),
     /** Other lyrics: what was starred and taken from the old ones is not in them. */
     setLines(id: string, lines: Cue[]) { run("UPDATE songs SET lines = ?, stars = '[]', shift = 0, text_id = NULL WHERE id = ?", JSON.stringify(lines), id); },
+    setName(id: string, title: string, artist: string) { set(id, 'title', title); set(id, 'artist', artist); },
     setShift: (id: string, shift: number) => set(id, 'shift', shift),
     setStars: (id: string, stars: number[]) => set(id, 'stars', JSON.stringify(stars)),
     setText: (id: string, textId: string) => set(id, 'text_id', textId),

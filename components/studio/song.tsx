@@ -23,6 +23,7 @@ import { usePlayer } from '../library/use-player';
 import { clockTime } from '../library/words';
 import { useShell } from '../shell';
 import { Cover } from './cover';
+import { NameForm } from './name-form';
 import { useTint } from './use-tint';
 import { Volume } from './volume';
 import { ChooseCover, findCover } from './covers';
@@ -44,7 +45,7 @@ export function SongPage({ initial, terms, watching }: { initial: Song; terms: s
   const [ways, setWays] = useState(watching);
   const [music, setMusic] = useState(!initial.voice);
   const [hidden, setHidden] = useState(false);
-  const [asking, setAsking] = useState<'lyrics' | 'cover' | 'remove' | null>(null);
+  const [asking, setAsking] = useState<'lyrics' | 'name' | 'cover' | 'remove' | null>(null);
   const [shift, setShift] = useState(initial.shift);
   const [stars, setStars] = useState<ReadonlySet<number>>(new Set(initial.stars));
   const [drag, setDrag] = useState<number | null>(null);
@@ -61,7 +62,9 @@ export function SongPage({ initial, terms, watching }: { initial: Song; terms: s
   const lines = useMemo(() => song.lines && shifted(song.lines, shift), [song.lines, shift]);
   const timed = lines?.some((l) => l.to > 0) ?? false;
   const now = useMemo(() => (timed && lines && state !== 'poster' ? lines.findLastIndex((l) => l.from <= time + 0.15) : -1), [timed, lines, time, state]);
-  const one = ways.view === 'one' && lines !== null && here;
+  /** Without times nobody knows where a line is sung, so there is no going line by line. */
+  const follows = timed && here && state !== 'failed';
+  const one = ways.view === 'one' && follows;
 
   const change = (some: Partial<Watching>) => {
     const next = { ...ways, ...some };
@@ -91,7 +94,7 @@ export function SongPage({ initial, terms, watching }: { initial: Song; terms: s
   };
   const { cover } = song;
   const setCover = (next: string) => setSong((was) => ({ ...was, cover: next }));
-  useEffect(() => { if (!cover && !video) void findCover(id).then((next) => next && setCover(next)); }, [id, cover, video]);
+  useEffect(() => { if (!cover && !video) void findCover(id).then((next) => next && setCover(next)); }, [id, cover, video, title, artist]);
   const leave = () => { pause(); hush(); flush(); router.push('/studio'); router.refresh(); };
   const step = (by: -1 | 0 | 1) => {
     if (state !== 'ready') return;
@@ -109,7 +112,8 @@ export function SongPage({ initial, terms, watching }: { initial: Song; terms: s
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   };
   const structures = () => void api<{ id: string }>('POST', path, { do: 'structures' }).then(({ id: at }) => { pause(); router.push(`/structures/${at}`); }, (e: unknown) => toast(messageOf(e)));
-  const lyrics = (text: string) => void api<Song>('POST', path, { do: 'lyrics', lyrics: text }).then((next) => { setSong(next); setShift(0); setStars(new Set()); setAsking(null); }, (e: unknown) => toast(messageOf(e)));
+  const lyrics = (text: string, name: { title: string; artist: string }) => void api<Song>('POST', path, { do: 'lyrics', lyrics: text, name }).then((next) => { setSong(next); setShift(0); setStars(new Set()); setAsking(null); }, (e: unknown) => toast(messageOf(e)));
+  const rename = (name: { title: string; artist: string }) => void api('POST', path, { do: 'name', ...name }).then(() => { setSong((was) => ({ ...was, ...name })); setAsking(null); router.refresh(); }, (e: unknown) => toast(messageOf(e)));
   const remove = () => void api('DELETE', path).then(() => { pause(); router.push('/studio'); router.refresh(); }, (e: unknown) => toast(messageOf(e)));
   const bring = async (file: File | undefined) => {
     if (!file) return;
@@ -123,7 +127,7 @@ export function SongPage({ initial, terms, watching }: { initial: Song; terms: s
   };
 
   const setVolume = (volume: number) => change({ volume: Math.max(0, Math.min(100, volume)) });
-  const common = { ArrowUp: here && (() => setVolume(ways.volume + LOUDER)), ArrowDown: here && (() => setVolume(ways.volume - LOUDER)), KeyH: () => setHidden(!hidden), KeyV: lines && here && (() => show(one ? 'text' : 'one')) };
+  const common = { ArrowUp: here && (() => setVolume(ways.volume + LOUDER)), ArrowDown: here && (() => setVolume(ways.volume - LOUDER)), KeyH: () => setHidden(!hidden), KeyV: follows && (() => show(one ? 'text' : 'one')) };
   useKeys(asking ? {} : one ? common : { ...common, Escape: leave, ...(here && { Space: toggle, ArrowLeft: () => step(-1), ArrowRight: () => step(1), KeyR: () => step(0), KeyS: changePace }) });
 
   const at = drag ?? time;
@@ -167,7 +171,7 @@ export function SongPage({ initial, terms, watching }: { initial: Song; terms: s
           <Cover song={song} />
           <div><h1 lang={learning}>{title}</h1>{artist && <p className="sm muted">{artist}</p>}</div>
         </div>
-        {lines && here ? <Segmented label="What to show" className="views" value={one ? 'one' : 'text'} options={[{ value: 'text', label: 'Full lyrics' }, { value: 'one', label: 'One by one' }]} onChange={show} /> : <span />}
+        {follows ? <Segmented label="What to show" className="views" value={one ? 'one' : 'text'} options={[{ value: 'text', label: 'Full lyrics' }, { value: 'one', label: 'One by one' }]} onChange={show} /> : <span />}
         <div className="more">
           {lines && <Button type="button" variant="ghost" aria-label={song.textId ? 'Its structures' : 'Find its structures'} onClick={structures}><Icon name="blocks" /><span className="t">{song.textId ? 'Its structures' : 'Find its structures'}</span></Button>}
           {lines && <Button type="button" variant="ghost" size="icon" aria-pressed={hidden} aria-label={hidden ? 'Show the lyrics' : 'Hide the lyrics'} title={hidden ? 'Show the lyrics (H)' : 'Hide the lyrics (H)'} onClick={() => setHidden(!hidden)}><Icon name={hidden ? 'show' : 'hide'} /></Button>}
@@ -176,6 +180,7 @@ export function SongPage({ initial, terms, watching }: { initial: Song; terms: s
             <DropdownMenuContent align="end">
               {timed && here && <DropdownMenuItem onSelect={() => setTiming(true)}><Icon name="clock" />Move the lyrics in time</DropdownMenuItem>}
               {lines && <DropdownMenuItem onSelect={() => { pause(); setAsking('lyrics'); }}><Icon name="edit" />Change the lyrics</DropdownMenuItem>}
+              <DropdownMenuItem onSelect={() => { pause(); setAsking('name'); }}><Icon name="music" />Change the name</DropdownMenuItem>
               {!video && <DropdownMenuItem onSelect={() => { pause(); setAsking('cover'); }}><Icon name="photo" />Change the cover</DropdownMenuItem>}
               <DropdownMenuItem onSelect={() => { pause(); setAsking('remove'); }}><Icon name="trash" />Remove this song</DropdownMenuItem>
             </DropdownMenuContent>
@@ -187,7 +192,7 @@ export function SongPage({ initial, terms, watching }: { initial: Song; terms: s
         {one && lines ? <One id={id} path={path} learning={learning} lines={lines} terms={terms} player={player} ways={ways} onWays={change} hidden={hidden} stars={stars} onStar={star} onHold={hold} onLeave={leave} song={{ where, hear }} />
           : !(hidden && lines) && (
             <section className="said-in" aria-label="Lyrics">
-              {lines ? <>{!timed && <p className="sm muted no-times">These lyrics come without times, so they don’t follow the song.</p>}<Lines lines={lines} learning={learning} terms={terms} now={now} onPlay={timed && here && state !== 'failed' ? seek : null} onWord={hold} /></>
+              {lines ? <>{!timed && <div className="no-times"><p className="sm muted">These lyrics come without times, so they don’t follow the song, and there is no going line by line.</p><Button type="button" variant="secondary" onClick={() => { pause(); setAsking('lyrics'); }}><Icon name="search" />Find lyrics with times</Button></div>}<Lines lines={lines} learning={learning} terms={terms} now={now} onPlay={timed && here && state !== 'failed' ? seek : null} onWord={hold} /></>
                 : <div className="bring"><h2>Lyrics</h2><OtherLyrics title={title} artist={artist} seconds={seconds || null} onUse={lyrics} /></div>}
             </section>
           )}
@@ -207,6 +212,7 @@ export function SongPage({ initial, terms, watching }: { initial: Song; terms: s
         )}
       </main>
       {asking === 'lyrics' && <Modal wide title="Change the lyrics" onClose={() => setAsking(null)}><p className="sm muted mb-4">Starred lines belong to the old lyrics, so they go with them.</p><OtherLyrics title={title} artist={artist} seconds={seconds || null} onUse={lyrics} onCancel={() => setAsking(null)} /></Modal>}
+      {asking === 'name' && <Modal title="Change the name" onClose={() => setAsking(null)}><NameForm title={title} artist={artist} onUse={rename} onCancel={() => setAsking(null)} /></Modal>}
       {asking === 'cover' && <Modal wide title="Change the cover" onClose={() => setAsking(null)}><ChooseCover song={song} onDone={(next) => { setCover(next); setAsking(null); }} /></Modal>}
       {asking === 'remove' && (
         <Modal alert title="Remove this song?" onClose={() => setAsking(null)}>

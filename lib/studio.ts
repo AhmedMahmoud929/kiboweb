@@ -9,7 +9,7 @@ import type { CoverFound, EngineState, Lyrics, Song, SongFile } from './contract
 import { bareTitle, coverAt, coversIn, firstArtist } from './core/covers';
 import { cueText } from './core/cues';
 import { AppError, isAppError } from './core/errors';
-import { lyricsId, nameOfVideo, rankLyrics, readLrc, shifted } from './core/songs';
+import { fits, lyricsId, nameOfVideo, rankLyrics, readLrc, shifted } from './core/songs';
 import type { Store } from './store';
 
 const LYRICS = 'https://lrclib.net/api';
@@ -156,7 +156,13 @@ export function createStudio(store: Store, dataDir: string, { get = fetch, pack 
       let found = await ask(`search?${query}`);
       // A name written in another way is still found by its words.
       if (artist && (!Array.isArray(found) || !found.length)) found = await ask(`search?${new URLSearchParams({ q: `${artist} ${title}` })}`);
-      return rankLyrics(Array.isArray(found) ? found.flatMap(toLyrics) : [], seconds).slice(0, 6);
+      const lyrics = Array.isArray(found) ? found.flatMap(toLyrics) : [];
+      // The name may be the wrong way round: then only lyrics that surely belong to this recording count.
+      if (artist && !lyrics.some((l) => fits(l, seconds))) {
+        const other = await ask(`search?${new URLSearchParams({ track_name: bareTitle(artist), artist_name: firstArtist(title) })}`).catch(() => null);
+        if (Array.isArray(other)) lyrics.push(...other.flatMap(toLyrics).filter((l) => fits(l, seconds)));
+      }
+      return rankLyrics(lyrics, seconds).slice(0, 6);
     },
     /** The song and singer of a YouTube video, as far as its title tells. */
     async video(id: string): Promise<{ title: string; artist: string }> {
@@ -176,6 +182,11 @@ export function createStudio(store: Store, dataDir: string, { get = fetch, pack 
       const search = covers({ title, artist, seconds }).then((found) => songs.get(id).cover ?? saveCover(id, found.slice(0, 3)));
       looked.set(id, search);
       return search.catch(() => { looked.delete(id); return null; });
+    },
+    /** Another name can lead to another cover. */
+    rename(id: string, title: string, artist: string) {
+      songs.setName(id, title, artist);
+      looked.delete(id);
     },
     async useCover(id: string, chosen: Pick<CoverFound, 'release' | 'group'>): Promise<string> {
       songs.get(id);

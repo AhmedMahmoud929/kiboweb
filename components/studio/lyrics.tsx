@@ -5,7 +5,7 @@ import { RadioCard, RadioGroup } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
 import { api, messageOf } from '@/lib/client/api';
 import type { Lyrics } from '@/lib/contract';
-import { SAME } from '@/lib/core/songs';
+import { fits as belongs, rightWay } from '@/lib/core/songs';
 import { Icon } from '../icon';
 import { clockTime } from '../library/words';
 import { useShell } from '../shell';
@@ -49,8 +49,8 @@ export function FindLyrics({ title, artist, seconds, onChoose, onLooking }: { ti
     tell.current(picked === PASTED ? (pasted.trim() ? { text: pasted, found: null } : null) : one ? { text: one.text, found: one } : null);
   }, [found, picked, pasted]);
 
-  const fits = (l: Lyrics) => seconds === null || Math.abs(l.seconds - seconds) <= SAME;
-  const about = (l: Lyrics) => [l.album, clockTime(l.seconds), l.timed ? (fits(l) ? null : 'another length, so its times may not fit') : 'without times'].filter(Boolean).join(', ');
+  const fits = (l: Lyrics) => belongs(l, seconds);
+  const about = (l: Lyrics) => [l.album, clockTime(l.seconds), l.timed ? (fits(l) ? null : 'another length, so its times may not fit') : 'without times, so they can’t follow the song'].filter(Boolean).join(', ');
   return (
     <div className="find-lyrics">
       {!title.trim() ? <p className="sm muted">Write the name of the song, and its lyrics are looked for.</p>
@@ -63,7 +63,7 @@ export function FindLyrics({ title, artist, seconds, onChoose, onLooking }: { ti
               {found.map((l, i) => (
                 <RadioCard key={l.id} value={String(l.id)} className="lyric">
                   <span><b lang={learning}>{l.title}</b><span className="sm muted num">{[l.artist, about(l)].filter(Boolean).join(', ')}</span></span>
-                  {i === 0 && l.timed && fits(l) && <span className="standing on"><Icon name="check" />Best match</span>}
+                  {i === 0 && fits(l) && <span className="standing on"><Icon name="check" />Best match</span>}
                 </RadioCard>
               ))}
               <RadioCard value={PASTED} className="lyric"><span><b>Paste them myself</b><span className="sm muted">With times like [01:23.45] they follow the song</span></span></RadioCard>
@@ -76,12 +76,12 @@ export function FindLyrics({ title, artist, seconds, onChoose, onLooking }: { ti
 }
 
 /** Choosing other lyrics for a song that is already here. */
-export function OtherLyrics({ title, artist, seconds, onUse, onCancel }: { title: string; artist: string; seconds: number | null; onUse: (text: string) => void; onCancel?: () => void }) {
+export function OtherLyrics({ title, artist, seconds, onUse, onCancel }: { title: string; artist: string; seconds: number | null; onUse: (text: string, name: { title: string; artist: string }) => void; onCancel?: () => void }) {
   const [chosen, setChosen] = useState<Chosen | null>(null);
   return (
     <>
       <FindLyrics title={title} artist={artist} seconds={seconds} onChoose={setChosen} />
-      <div className="acts">{onCancel && <Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button>}<Button type="button" disabled={!chosen} onClick={() => chosen && onUse(chosen.text)}>Use these lyrics</Button></div>
+      <div className="acts">{onCancel && <Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button>}<Button type="button" disabled={!chosen} onClick={() => chosen && onUse(chosen.text, rightWay({ title, artist }, chosen.found))}>Use these lyrics</Button></div>
     </>
   );
 }

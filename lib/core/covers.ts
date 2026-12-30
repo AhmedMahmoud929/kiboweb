@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import type { CoverFound } from '../contract';
 
-const plain = (text: string) => text.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+/** Letters and numbers only, to compare names. */
+export const plain = (text: string) => text.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 /** "Name (feat. X) [Explicit]" and "Name FT. X" are both "Name". */
 export const bareTitle = (title: string) => title.replace(/\s*[([][^)\]]*[)\]]/g, '').replace(/\s+(?:ft|feat|featuring)\b.*$/i, '').replace(/\s+-\s+(?:\d{4}\s+)?remaster.*$/i, '').trim() || title.trim();
 /** The first of several artists. */
