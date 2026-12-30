@@ -1,8 +1,9 @@
-import { TALK_KINDS, type ProviderId, type TalkHome, type TalkKind, type TalkRound, type TalkRow, type TalkScene } from './contract';
+import { TALK_KINDS, type ProviderId, type TalkHome, type TalkIdeal, type TalkKind, type TalkRound, type TalkRow, type TalkScene } from './contract';
 import { pictureOfScene } from './core/card';
 import type { Deps } from './core/deps';
 import { AppError, isAppError, type Reason } from './core/errors';
-import { answerLine, howToSay, reviewTalk, writeScenes, type How } from './core/talk';
+import { offerManners } from './core/manners';
+import { answerLine, howToSay, idealTalk, reviewTalk, writeScenes, type How } from './core/talk';
 import { pickWords } from './core/taste';
 import type { Store } from './store';
 
@@ -14,6 +15,7 @@ const FRAMES = 3;
 const LOOKING = 3;
 const REMEMBERED = 12;
 const SHOWN = 12;
+const IDEAL_MS = 150_000;
 
 /** What one's own text is called: its first words. */
 const titleOf = (text: string) => { const words = text.trim().split(/\s+/); return words.slice(0, 6).join(' ').slice(0, 60) + (words.length > 6 ? ' …' : ''); };
@@ -22,6 +24,8 @@ const titleOf = (text: string) => { const words = text.trim().split(/\s+/); retu
 export function createTalks(store: Store, deps: () => Deps) {
   const { talks, stories, game } = store;
   const making = new Set<TalkKind>();
+  /** By round: ideal conversations that are being written. */
+  const ideals = new Map<string, Promise<TalkIdeal>>();
   let stopped: Reason | null = null;
   let looking = false;
 
@@ -54,7 +58,7 @@ export function createTalks(store: Store, deps: () => Deps) {
     const [last] = before;
     const words = pickWords(stories.candidates(), { now: Date.now(), size: OFFERED, frames: FRAMES, recent: { terms: before.slice(0, 3).flatMap((b) => b.words), at: last?.at ?? 0 } })
       .map(({ cardId, term, gloss, native: meaning }) => ({ cardId, term, gloss, native: meaning }));
-    const scenes = await writeScenes(deps().ai, { ...learner, kind, count, words, slips: talks.recent(6), before: before.map((b) => b.title), likes: stories.chosen()?.likes ?? '', wish }, signal);
+    const scenes = await writeScenes(deps().ai, { ...learner, kind, count, words, slips: talks.recent(6), before: before.map((b) => b.title), manners: kind === 'chat' ? offerManners(count, before.map((b) => b.manner)) : [], likes: stories.chosen()?.likes ?? '', wish }, signal);
     if (instead) talks.clear(kind);
     const ids = talks.add({ ...learner, kind, own: wish !== null }, scenes);
     void findPhotos();
@@ -133,6 +137,17 @@ export function createTalks(store: Store, deps: () => Deps) {
       if (!talk.scene.place && text && round.number === 1) talks.rename(id, titleOf(text));
       if (aloud && talk.kind === 'tell') game.count('aloud');
       return talks.get(id).rounds.find((r) => r.id === round.id) ?? round;
+    },
+    /** The conversation of a finished round as it should have gone. It is written once, also when the page is left meanwhile. */
+    ideal(id: string, roundId: string): Promise<TalkIdeal> {
+      const talk = talks.get(id);
+      const round = talk.rounds.find((r) => r.id === roundId);
+      if (!round?.review || talk.kind !== 'chat') throw new AppError('bad_request', 'This one has no feedback to build on.');
+      if (round.review.ideal) return Promise.resolve(round.review.ideal);
+      const writing = ideals.get(roundId) ?? idealTalk(deps().ai, { ...talk, turns: round.turns }, AbortSignal.timeout(IDEAL_MS))
+        .then((ideal) => { talks.addIdeal(roundId, ideal); return ideal; }).finally(() => ideals.delete(roundId));
+      ideals.set(roundId, writing);
+      return writing;
     },
     how(meaning: string, talkId: string, signal?: AbortSignal): Promise<How> {
       const talk = talks.get(talkId);

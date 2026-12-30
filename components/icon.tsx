@@ -30,6 +30,8 @@ const PATHS = {
   hide: <path d="M4 4l16 16M9.9 5.8A9.6 9.6 0 0 1 12 5.5c4.5 0 7.5 3.5 9 6.5a14 14 0 0 1-2.6 3.5M6.3 7.8A13.5 13.5 0 0 0 3 12c1.5 3 4.5 6.5 9 6.5 1.5 0 2.9-.4 4-1M10.2 10.2a2.6 2.6 0 0 0 3.6 3.6" />,
   show: <><path d="M3 12c1.5-3 4.5-6.5 9-6.5s7.5 3.5 9 6.5c-1.5 3-4.5 6.5-9 6.5S4.5 15 3 12z" /><circle cx="12" cy="12" r="2.6" /></>,
   blocks: <><rect x="3.5" y="5" width="9" height="6" rx="2" /><rect x="15.5" y="5" width="5" height="6" rx="2" strokeDasharray="2.6 2.2" /><rect x="3.5" y="14" width="5" height="6" rx="2" strokeDasharray="2.6 2.2" /><rect x="11.5" y="14" width="9" height="6" rx="2" /></>,
+  copy: <><rect x="8.5" y="8.5" width="11" height="11" rx="2.5" /><path d="M15.5 8.5V7A2.5 2.5 0 0 0 13 4.5H7A2.5 2.5 0 0 0 4.5 7v6A2.5 2.5 0 0 0 7 15.5h1.5" /></>,
+  save: <path d="M12 4v10.5M7.5 10.5 12 15l4.5-4.5M5 19.5h14" />,
   file: <path d="M7 3.5h7l4 4v13H7zM13.5 3.5V8H18M10 12.5h5M10 16h5" />,
   trash: <path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13" />,
   watching: <><rect x="3.5" y="5" width="17" height="12" rx="2" /><path d="M9 20.5h6M10.5 8.5v5l4-2.5z" /></>,

@@ -1,9 +1,9 @@
-import type { Cefr, Phrase } from '../contract';
+import type { Around, Cefr, Phrase } from '../contract';
 import { explainsItself, isIn, type Tongues } from '../languages';
 import { ask, parseWith, type Parsed } from './ask';
 import type { Ai, AiCall } from './deps';
 import { AppError } from './errors';
-import { isFrame } from './frame';
+import { frameKey, isFrame } from './frame';
 import { lookupSystem, tag, translateLinesSystem, translateSystem } from './prompts';
 import { Looked, Meant, Translated, TranslatedLines } from './schemas';
 import { dictionaryForm, normaliseInput } from './term';
@@ -13,7 +13,7 @@ import { tidyWorth } from './worth';
 
 /** The question without its word: also used to get the AI ready for it. */
 export const lookupCall = (tongues: Tongues, level: Cefr): AiCall =>
-  ({ job: 'check', system: lookupSystem(tongues, level), content: [], toolName: 'look_up', schema: Looked, maxTokens: 600, urgent: true });
+  ({ job: 'check', system: lookupSystem(tongues, level), content: [], toolName: 'look_up', schema: Looked, maxTokens: 800, urgent: true });
 
 /** What an unfinished answer already tells: everything before the verdict, which comes last. */
 function meantIn(text: string): unknown {
@@ -29,8 +29,14 @@ function tidyPhrase(phrase: Phrase | null, term: string, tongues: Tongues): Phra
   return /\s/.test(whole) && normaliseInput(whole) !== normaliseInput(term) ? { term: whole, meaning: phrase.meaning } : null;
 }
 
+function tidyAround(around: Around | null, tongues: Tongues): Around | null {
+  const frame = around?.frame.trim().replace(/\s+/g, ' ').replace(/[.…]+$/, '').trim() ?? '';
+  const whole = /^[^[\]]*(\[[^[\]]+\][^[\]]*)+$/.test(frame) && frameKey(frame);
+  return around && whole && isIn(tongues.native, around.meaning) ? { ...around, frame } : null;
+}
+
 /** `word` is one tapped word or several selected ones. `onMeant` is called once, with the meaning, when that arrives before the verdict. */
-export async function lookUp(ai: Ai, tongues: Tongues, level: Cefr, word: string, sentence: string, signal?: AbortSignal, onMeant?: (meant: Meant) => void): Promise<Looked> {
+export async function lookUp(ai: Ai, tongues: Tongues, level: Cefr, word: string, sentence: string, signal?: AbortSignal, onMeant?: (meant: Meant) => void, /** What was said before the sentence. */ before = ''): Promise<Looked> {
   // One tapped word never has a space in it.
   const selected = /\s/.test(word.trim());
   const meantOf = (data: unknown): Parsed<Meant> => {
@@ -50,14 +56,14 @@ export async function lookUp(ai: Ai, tongues: Tongues, level: Cefr, word: string
     const meant = meantOf(data);
     if (meant.ok) onMeant?.(meant.value);
   };
-  const { result } = await ask(ai, { ...lookupCall(tongues, level), content: [{ type: 'text', text: `${tag(selected ? 'selection' : 'word', word)}\n${tag('sentence', sentence)}` }], signal, onText }, (data): Parsed<Looked> => {
+  const { result } = await ask(ai, { ...lookupCall(tongues, level), content: [{ type: 'text', text: `${tag(selected ? 'selection' : 'word', word)}\n${before ? `${tag('before', before)}\n` : ''}${tag('sentence', sentence)}` }], signal, onText }, (data): Parsed<Looked> => {
     const looked = parseWith(Looked, data);
     if (!looked.ok) return looked;
-    const { worth, phrase } = looked.value;
+    const { worth, phrase, structure } = looked.value;
     const meant = meantOf(data);
     if (!meant.ok) return meant;
     if (!isIn(tongues.native, worth.why)) return { ok: false, problems: [wrongLanguage('worth.why', tongues)] };
-    return { ok: true, value: { ...meant.value, worth: tidyWorth(worth, meant.value.term, tongues.learning), phrase: selected ? null : tidyPhrase(phrase, meant.value.term, tongues) } };
+    return { ok: true, value: { ...meant.value, worth: tidyWorth(worth, meant.value.term, tongues.learning), phrase: selected ? null : tidyPhrase(phrase, meant.value.term, tongues), structure: selected ? null : tidyAround(structure, tongues) } };
   });
   if (!result.ok) throw new AppError('unavailable', 'the AI reply for the word was not usable', 'bad_reply');
   return result.value;

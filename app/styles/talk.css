@@ -82,3 +82,15 @@
  .tk .acts:has(>:nth-child(3)){flex-wrap:wrap}.tk .acts:has(>:nth-child(3))>.pri{flex:1 0 100%;order:-1}
  .habits li{grid-template-columns:minmax(0,1fr) auto;gap:2px var(--s3)}.habits p{grid-column:1/-1;grid-row:2}.wish .seg{justify-self:stretch}
 }
+/* Who one talks with */
+.face[class*=is-]{background:var(--tone-soft);color:var(--tone)}
+.manner{display:flex;align-items:center;justify-content:center;gap:var(--s2);margin-top:var(--s2)}.manner .face{align-self:center;margin:0}
+/* After a conversation: repairs, the ideal one, and what was said */
+.after .parts{margin-top:var(--s6)}.after .part{display:flex;flex-direction:column;align-items:center;width:100%}.after .part[hidden]{display:none}.after .part>.mend-head:first-child{margin-top:var(--s4)}
+.after .top>:last-child{display:flex;align-items:center;justify-content:flex-end;gap:var(--s3)}.after .bubbles{width:100%}
+.ideal{width:100%;margin-top:var(--s5)}.ideal .way{padding:var(--s4) var(--s5);border-radius:var(--r-panel);background:var(--panel)}.ideal>.row{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s4)}
+.ideal-wait{display:flex;flex-direction:column;align-items:center;gap:var(--s4);margin-top:var(--s7);text-align:center}
+.ideal .bubbles .now>p{box-shadow:0 0 0 2px var(--green)}.mine-was{grid-column:1/-1;justify-self:end;display:grid;gap:2px;max-width:100%;margin-top:var(--s2);padding-right:var(--s2);text-align:right}.mine-was .own[dir=rtl]{text-align:right}
+@media (max-width:760px){
+ .after .parts{display:flex;width:100%;margin-top:var(--s5)}.after .parts .more{display:none}.after .parts button{flex:1;padding:0 6px;line-height:1.2}.after .top .time{display:none}.ideal .way{padding:var(--s4)}
+}

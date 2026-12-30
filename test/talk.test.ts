@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TalkFix } from '../lib/contract';
-import { answerLine, howToSay, isMended, isRepaired, perMinute, reviewTalk, usedIn, veiled, writeScenes } from '../lib/core/talk';
+import { cueOf, echoes, MANNERS, offerManners, withoutEcho } from '../lib/core/manners';
+import { reportOf } from '../lib/core/report';
+import { near } from '../lib/core/term';
+import { answerLine, howToSay, idealTalk, isMended, isRepaired, perMinute, reviewTalk, usedIn, veiled, writeScenes } from '../lib/core/talk';
 import { timeOf } from '../lib/core/talk-sizes';
 import { openStore } from '../lib/store';
 import { createTalks } from '../lib/talks';
@@ -10,7 +13,7 @@ import { fake } from './helpers';
 const learner = { learning: 'en', native: 'arz', level: 'B1' } as const;
 const idea = { native: 'قولها إمتى', start: 'I bought these' };
 const written = {
-  title: 'The shoes that fell apart', place: 'الجزمة اتقطعت من أول يوم، والبياعة قدامك.', partner: { name: 'Dana', who: 'the shop assistant' },
+  title: 'The shoes that fell apart', place: 'الجزمة اتقطعت من أول يوم، والبياعة قدامك.', partner: { name: 'Dana', who: 'the shop assistant', voice: 'woman' as const }, manner: 'blunt',
   goals: ['احكي اللي حصل', 'اطلب فلوسك', 'اتفقوا على ميعاد'], opener: 'Hi, how can I help?', plan: 'She offers a new pair first.', ideas: [idea, idea], words: ['refund', 'made up'], queries: ['shoe shop', 'shop counter'],
 };
 const scene = { ...written, words: [], image: null };
@@ -20,7 +23,7 @@ const line = (say: string, more = {}) => ({ say, reached: [0], over: false, idea
 
 test('a scene keeps only words that are the learner’s, and one without a partner is asked for again', async () => {
   const { ai, calls } = fake({ write_scenes: [{ scenes: [{ ...written, partner: null }] }, { scenes: [written] }] });
-  const [made] = await writeScenes(ai, { ...learner, kind: 'chat', count: 1, words: [{ cardId: 'a', term: 'refund', gloss: 'money back', native: 'فلوس بترجع' }], slips: [], before: [], likes: '', wish: null });
+  const [made] = await writeScenes(ai, { ...learner, kind: 'chat', count: 1, words: [{ cardId: 'a', term: 'refund', gloss: 'money back', native: 'فلوس بترجع' }], slips: [], before: [], manners: ['blunt', 'dry'], likes: '', wish: null });
   assert.deepEqual(made?.words.map((w) => w.term), ['refund']);
   assert.equal(calls.length, 2);
 });
@@ -30,6 +33,57 @@ test('the partner’s line is only what is spoken', async () => {
   const got = await answerLine(ai, { ...learner, scene, turns: [{ by: 'me', text: 'They broke.' }], toUse: null });
   assert.equal(got.say, 'Oh no. Really?');
   assert.deepEqual(got.reached, [1]);
+});
+
+test('a line does not begin with the learner’s words as a question', () => {
+  const said: [string, string, string][] = [
+    ['I think we should take the last train home.', 'The last train? Then I miss dinner and still get home late.', 'Then I miss dinner and still get home late.'],
+    ["No, I didn't see it.", "Didn't see it? But you were standing right next to the door!", 'But you were standing right next to the door!'],
+    ['Leave the boxes in the hall and just go.', 'Leave the boxes? The landlord would be furious!', 'The landlord would be furious!'],
+    ['Have to be patient.', 'Patient? I waited two hours at that desk.', 'I waited two hours at that desk.'],
+  ];
+  for (const [heard, line, left] of said) assert.equal(withoutEcho(line, heard), left);
+  // Real questions, and lines of which nothing would be left.
+  for (const [heard, line] of [['I have the receipt.', 'Do you have the receipt with you? I need the number.'], ['My train was late.', 'How late was the train? I waited an hour.'], ['Coffee helps.', 'Coffee? Really?'], ['Call me on Monday.', 'I am away then. Is Monday fine for you?']] as const) assert.equal(withoutEcho(line, heard), line);
+});
+
+test('only someone who is easily surprised says things back, and not twice running', async () => {
+  const turns = [{ by: 'them' as const, text: 'Hi.' }, { by: 'me' as const, text: 'I sold the car.' }];
+  const ask = async (manner: string, before = turns) => (await answerLine(fake({ answer_line: [line('Sold the car? But we need it on Friday.')] }).ai, { ...learner, scene: { ...scene, manner }, turns: before, toUse: null })).say;
+  assert.equal(await ask('blunt'), 'But we need it on Friday.');
+  assert.equal(await ask('lively'), 'Sold the car? But we need it on Friday.');
+  const twice = [turns[0]!, { by: 'me' as const, text: 'I lost the keys.' }, { by: 'them' as const, text: 'Lost the keys? And you tell me now.' }, turns[1]!];
+  assert.ok(echoes(twice[2]!.text, twice[1]!.text));
+  assert.equal(await ask('lively', twice), 'But we need it on Friday.');
+});
+
+test('the people of new scenes talk differently, and not like the last ones', async () => {
+  assert.ok(!offerManners(3, ['blunt', 'dry', undefined]).some((k) => k === 'blunt' || k === 'dry'));
+  assert.ok(offerManners(3, Object.keys(MANNERS)).length >= 3);
+  const { ai } = fake({ write_scenes: [{ scenes: [written, written] }] });
+  const made = await writeScenes(ai, { ...learner, kind: 'chat', count: 2, words: [], slips: [], before: [], manners: ['blunt', 'dry'], likes: '', wish: null });
+  assert.deepEqual(made.map((s) => s.manner), ['blunt', 'dry']);
+});
+
+test('after a question the partner is told to make a statement', () => {
+  const cue = cueOf([{ by: 'them', text: 'Okay, when was that?' }, { by: 'me', text: 'Monday' }], MANNERS.blunt!, 'x');
+  assert.match(cue, /does not ask anything/);
+  assert.match(cue, /"Okay, when"/);
+});
+
+const ideal = { way: 'ابدأ بالمشكلة وبعدين اطلب فلوسك.', turns: [{ by: 'them', text: 'Hello!', instead: null, why: null }, { by: 'me', text: 'I bought these two weeks ago, and the sole came off.', instead: 1, why: 'قلت المشكلة في جملة واحدة.' }, { by: 'them', text: 'I can give you a new pair.', instead: null, why: null }, { by: 'me', text: 'I would rather have a refund.', instead: 9, why: null }] };
+test('the ideal conversation begins with what was really said, and stands beside the learner’s lines', async () => {
+  const { ai, calls } = fake({ ideal_talk: [{ ...ideal, way: 'Start with the problem.' }, ideal] });
+  const got = await idealTalk(ai, { ...learner, scene, turns: [{ by: 'them', text: 'Hi, how can I help?' }, { by: 'me', text: 'I buyed these shoes' }] });
+  assert.equal(calls.length, 2);
+  assert.deepEqual(got.turns.map((t) => t.said), [null, 'I buyed these shoes', null, null]);
+  assert.equal(got.turns[0]?.text, 'Hi, how can I help?');
+});
+
+test('a long text is cut around the word that was tapped', () => {
+  const long = `${'one two three '.repeat(30)}run out of milk ${'four five six '.repeat(30)}`;
+  assert.ok(near(long, 'run', 200).includes('run out of milk') && near(long, 'run', 200).length <= 200);
+  assert.equal(near('short run', 'run', 200), 'short run');
 });
 
 test('feedback about something that was never said is asked for again, and left out in the end', async () => {
@@ -70,7 +124,7 @@ const open = (replies: Record<string, unknown[]>, now?: () => number) => {
 };
 
 test('a conversation: a line can be said anew, a failed answer keeps nothing, and the second time gets the repairs', async () => {
-  const { store, talks, calls } = open({ write_scenes: [{ scenes: [written] }], review_talk: [review], answer_line: [line('A new pair?'), new Error('down'), line('Fine.', { reached: [1] }), line('Bye!', { over: true })] });
+  const { store, talks, calls } = open({ write_scenes: [{ scenes: [written] }], review_talk: [review], ideal_talk: [ideal], answer_line: [line('A new pair?'), new Error('down'), line('Fine.', { reached: [1] }), line('Bye!', { over: true })] });
   const id = await talks.wish('chat', 'giving shoes back');
   assert.equal(store.talks.begin(id).turns.length, 1);
   await talks.say(id, { at: 1, text: 'I buyed these shoes', aloud: true });
@@ -83,6 +137,13 @@ test('a conversation: a line can be said anew, a failed answer keeps nothing, an
   assert.equal(anew.turns.length, 3);
   const done = await talks.finish(id, { text: null, seconds: 0, check: true, aloud: false });
   assert.equal(done.review?.fixes.length, 1);
+  // Two pages ask at once, and it is written one time.
+  await Promise.all([talks.ideal(id, done.id), talks.ideal(id, done.id)]);
+  await talks.ideal(id, done.id);
+  assert.equal(calls.filter((c) => c.toolName === 'ideal_talk').length, 1);
+  const report = reportOf(store.talks.get(id));
+  for (const part of ['**Learner (typed):** I buyed these shoes, sorry', '**Dana:** Fine.', '- [x] اطلب فلوسك', '- Right: I bought these shoes', 'How the conversation should have gone', 'I would rather have a refund.', 'Dana, the shop assistant (']) assert.ok(report.includes(part), part);
+  assert.ok(!/undefined|null/.test(report));
   assert.equal(store.talks.ready().length, 0);
   assert.equal(store.talks.done(5)[0]?.times, 1);
   assert.equal(store.talks.finishedAt(0).length, 1);

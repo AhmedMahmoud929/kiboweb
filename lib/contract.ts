@@ -71,6 +71,9 @@ export type Worth = z.infer<typeof Worth>;
 /** The expression a tapped word stands in: "be over a cold" around "cold". */
 export const Phrase = z.object({ term: z.string().min(1).max(MAX_TERM), meaning: z.string().min(1).max(120) });
 export type Phrase = z.infer<typeof Phrase>;
+/** A reusable structure a tapped word belongs to: "The thing about [topic] is that [what you think]". `gloss` says in English what it does. */
+export const Around = z.object({ frame: z.string().min(3).max(MAX_TERM), meaning: z.string().min(1).max(160), gloss: z.string().min(1).max(80) });
+export type Around = z.infer<typeof Around>;
 
 export const CardData = z.object({
   /** Fixed when the card is made, so it stays readable after the settings change. */
@@ -500,7 +503,9 @@ export const TalkScene = z.object({
   /** In the language that explains: where they are and what they want. */
   place: z.string(),
   /** Who they talk or write to. Talking alone has nobody. */
-  partner: z.object({ name: z.string(), who: z.string() }).nullable(),
+  partner: z.object({ name: z.string(), who: z.string(), /** Which voice reads their lines. */ voice: z.enum(['woman', 'man']).optional() }).nullable(),
+  /** How the partner talks, one of MANNERS. Scenes from before have none. */
+  manner: z.string().optional(),
   /** In the language that explains: what to get done, or what to mention. */
   goals: z.array(z.string()),
   /** What the partner says first, the question to talk about, or the message to answer. */
@@ -519,6 +524,13 @@ export type TalkTurn = z.infer<typeof TalkTurn>;
 /** One mistake, with the sentence it was in. `id` is its place among the sentences to say right. */
 export const TalkFix = z.object({ id: z.string(), kind: z.enum(SLIP_KINDS), said: z.string(), better: z.string(), from: z.string(), to: z.string(), why: z.string() });
 export type TalkFix = z.infer<typeof TalkFix>;
+/** The same conversation as it should have gone, to compare with what was said. */
+export const TalkIdeal = z.object({
+  /** In the language that explains: what to do differently, and in which order. */
+  way: z.string(),
+  turns: z.array(z.object({ by: z.enum(['me', 'them']), text: z.string(), /** What the learner said at this point, and why this is better. */ said: z.string().nullable(), why: z.string().nullable() })),
+});
+export type TalkIdeal = z.infer<typeof TalkIdeal>;
 export const TalkReview = z.object({
   /** One thing that worked, in the language that explains. */
   praise: z.string(),
@@ -529,6 +541,8 @@ export const TalkReview = z.object({
   goals: z.array(z.number()),
   /** The same talk or text as a native speaker might have it. */
   model: z.string().nullable(),
+  /** Written after the feedback, for a conversation. */
+  ideal: TalkIdeal.optional(),
 });
 export type TalkReview = z.infer<typeof TalkReview>;
 /** Doing a scene once. Doing it again makes another round. */
@@ -536,7 +550,7 @@ export interface TalkRound { id: string; number: number; turns: TalkTurn[]; reac
 export interface TalkRow { id: string; learning: Learning; native: Native; level: Cefr; kind: TalkKind; /** The learner's own idea. */ own: boolean; scene: TalkScene; createdAt: number; rounds: TalkRound[] }
 /** A mistake to say right from memory. It is gone after three times on different days. */
 export interface Slip extends TalkFix { learning: Learning; native: Native; right: number }
-export type TalkCard = Pick<TalkRow, 'id' | 'kind' | 'own' | 'level'> & Pick<TalkScene, 'title' | 'place' | 'partner' | 'goals'> & { image: string | null; /** Finished rounds. */ times: number; /** Begun and not finished. */ open: boolean };
+export type TalkCard = Pick<TalkRow, 'id' | 'kind' | 'own' | 'level'> & Pick<TalkScene, 'title' | 'place' | 'partner' | 'manner' | 'goals'> & { image: string | null; /** Finished rounds. */ times: number; /** Begun and not finished. */ open: boolean };
 export interface TalkHome { ready: TalkCard[]; done: TalkCard[]; making: TalkKind[]; /** Mistakes that wait to be said right. */ slips: number; habits: { kind: SlipKind; times: number; from: string; to: string }[]; stopped: { reason: Reason; provider: ProviderId } | null }
 
 /** The study of one day so far and the minutes planned for it, beside all the study towards the hours goal of the language being learned. */

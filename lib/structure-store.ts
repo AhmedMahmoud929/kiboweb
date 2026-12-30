@@ -1,6 +1,6 @@
 import { Lesson, Video, type CardData, type StructureRow, type TextRow } from './contract';
 import { AppError } from './core/errors';
-import { markFrame } from './core/frame';
+import { frameKey, markFrame } from './core/frame';
 import type { FoundStructure, FoundText, Judgement } from './core/structures';
 import type { Learning } from './languages';
 
@@ -24,6 +24,8 @@ const toText = (r: Row): TextRow => ({
   status: r.status as TextRow['status'], createdAt: Number(r.created_at), known: JSON.parse(String(r.known)) as string[],
   video: r.video === null ? null : Video.parse(JSON.parse(String(r.video))),
 });
+/** What the text is called that holds structures met one by one. */
+const MET = 'Structures I met';
 const DAY = 86_400_000;
 const lineOf = (r: Row) => {
   const { line } = JSON.parse(String(r.found)) as FoundStructure;
@@ -53,6 +55,21 @@ export function structureStore({ all, one, run, together, now, learning, addCard
       const title = video?.title || text.replace(/\s+/g, ' ').slice(0, 60).trim();
       run("INSERT INTO texts (id, learning, title, text, status, created_at, video) VALUES (?, ?, ?, ?, 'waiting', ?, ?)", id, learning(), title, text, now(), video ? JSON.stringify(video) : null);
       return id;
+    },
+    /** One structure met in a conversation, a story or an episode. They gather in a text of their own, and its lesson is written like the others. */
+    addMet({ frame, line, gloss }: FoundStructure, level: TextRow['level']): string {
+      return together(() => {
+        const language = learning();
+        const same = all('SELECT id, frame, text_id, removed FROM structures WHERE learning = ?', language).find((r) => frameKey(String(r.frame)) === frameKey(frame));
+        if (same) { run('UPDATE structures SET removed = 0 WHERE id = ?', String(same.id)); return String(same.text_id); }
+        const row = one('SELECT id, text FROM texts WHERE learning = ? AND title = ? ORDER BY created_at DESC LIMIT 1', language, MET);
+        const id = row ? String(row.id) : crypto.randomUUID();
+        if (row) run('UPDATE texts SET text = ? WHERE id = ?', `${String(row.text)}\n${line}`, id);
+        else run("INSERT INTO texts (id, learning, title, text, status, level, created_at) VALUES (?, ?, ?, ?, 'ready', ?, ?)", id, language, MET, line, level, now());
+        run("INSERT INTO structures (id, text_id, learning, position, frame, found, status, created_at) SELECT ?, id, ?, (SELECT coalesce(max(position), 0) + 1 FROM structures WHERE text_id = texts.id), ?, ?, 'waiting', created_at FROM texts WHERE id = ?",
+          crypto.randomUUID(), language, frame, JSON.stringify({ frame, line, gloss }), id);
+        return id;
+      });
     },
     text(id: string): TextRow {
       const row = one('SELECT * FROM texts WHERE id = ?', id);

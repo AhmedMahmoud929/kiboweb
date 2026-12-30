@@ -19,7 +19,8 @@ import { Sentence } from '../sentence';
 import { useShell } from '../shell';
 import { Place } from '../structures/place';
 import { Help } from './help';
-import { Goals, lessonsOf, mineOf, needsProvider, picturesOf, Top, ToUse } from './parts';
+import { SaidBefore } from '../said-before';
+import { Face, Goals, lessonsOf, mineOf, needsProvider, picturesOf, speakerOf, Top, ToUse } from './parts';
 
 type Phase = { at: 'turn' | 'listen' | 'silence' | 'waiting' } | { at: 'failed'; reason: Reason | undefined };
 const GIVE_UP = 45_000;
@@ -90,8 +91,8 @@ export function Chat({ talk, round: first, quiet, provider, onLeave, onOver }: {
     setSpeaking(true);
     clearTimeout(timer.current);
     timer.current = setTimeout(after, longest(line));
-    speakAll([line], voice, learning, (i, cut) => i === null && after(cut));
-  }, [voice, learning]);
+    speakAll([line], voice, learning, (i, cut) => i === null && after(cut), () => speakerOf(scene));
+  }, [voice, learning, scene]);
   /** Whatever is touched among the lines may speak: the microphone does not listen to it. What was said so far stays. */
   const pause = () => {
     if (phase.at !== 'listen') return;
@@ -211,12 +212,12 @@ export function Chat({ talk, round: first, quiet, provider, onLeave, onOver }: {
           <ol className="bubbles" aria-label="The conversation">
             {turns.map((t, i) => (
               <li key={i} className={t.by}>
-                {t.by === 'them' ? <><span className="face" aria-hidden="true">{partner.name.slice(0, 1)}</span><span className="who">{partner.name}{speaking && i === turns.length - 1 && <span className="lv" role="img" aria-label="is speaking"><i /><i /><i /><i /><i /></span>}</span><p><Sentence text={t.text} learning={learning} /></p><Button type="button" variant="ghost" size="icon" aria-label="Hear it again" onClick={() => { silent(); read(t.text, over || phase.at === 'waiting' || phase.at === 'failed'); }}><Icon name="sound" /></Button></>
-                  : <><span className="sr">You</span><p lang={learning} dir="ltr">{t.text}</p>{i === lastMine && my && redo === null && <Button type="button" variant="ghost" size="icon" aria-label="Change what I said" title="Change what I said" onClick={sayAnew}><Icon name="edit" /></Button>}</>}
+                {t.by === 'them' ? <><Face name={partner.name} /><span className="who">{partner.name}{speaking && i === turns.length - 1 && <span className="lv" role="img" aria-label="is speaking"><i /><i /><i /><i /><i /></span>}</span><p><SaidBefore value={turns[i - 1]?.text ?? ''}><Sentence text={t.text} learning={learning} /></SaidBefore></p><Button type="button" variant="ghost" size="icon" aria-label="Hear it again" onClick={() => { silent(); read(t.text, over || phase.at === 'waiting' || phase.at === 'failed'); }}><Icon name="sound" /></Button></>
+                  : <><span className="sr">You</span><p><SaidBefore value={turns[i - 1]?.text ?? ''}><Sentence bare text={t.text} learning={learning} /></SaidBefore></p>{i === lastMine && my && redo === null && <Button type="button" variant="ghost" size="icon" aria-label="Change what I said" title="Change what I said" onClick={sayAnew}><Icon name="edit" /></Button>}</>}
               </li>
             ))}
             {mine && <li className="me"><span className="sr">You</span><p lang={learning} dir="ltr">{mine.text}</p></li>}
-            {phase.at === 'waiting' && <li className="them"><span className="face" aria-hidden="true">{partner.name.slice(0, 1)}</span><span className="who">{partner.name}</span><p className="dots" role="status"><span className="sr">{partner.name} is thinking</span><i /><i /><i /></p></li>}
+            {phase.at === 'waiting' && <li className="them"><Face name={partner.name} /><span className="who">{partner.name}</span><p className="dots" role="status"><span className="sr">{partner.name} is thinking</span><i /><i /><i /></p></li>}
           </ol>
         </div>
       </main>

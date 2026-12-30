@@ -5,14 +5,16 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { api, apiInPieces, readyForWords } from '@/lib/client/api';
-import { MAX_TERM, type CardData, type Phrase, type Situation, type WordFacts, type Worth } from '@/lib/contract';
+import { MAX_CONTEXT, MAX_TERM, type Around, type CardData, type Phrase, type Situation, type WordFacts, type Worth } from '@/lib/contract';
 import { isFrame } from '@/lib/core/frame';
-import { headword, normaliseInput } from '@/lib/core/term';
+import { headword, near, normaliseInput } from '@/lib/core/term';
 import { findTerms } from '@/lib/core/words';
 import { explainsItself, NATIVE_INFO, tongueOf, type Learning, type Native, type Tongues } from '@/lib/languages';
+import { Frame } from './frame';
 import { Icon } from './icon';
 import { useShell } from './shell';
 import { FromEpisode } from './library/from';
+import { SaidBefore } from './said-before';
 import { Mixed, Own, useMedia } from './common';
 import { FactBadge, TypeBadge } from './words/fact-badge';
 import { WorthBadge, WorthWhy } from './words/worth';
@@ -64,8 +66,8 @@ function runsOf(text: string, fresh: readonly string[], learning: Learning): Run
   return runs;
 }
 
-/** Text in the learned language whose words can be tapped for their meaning, or several selected to get them as one, with a button that translates all of it. `*word*` is highlighted, and words the learner has just added are purple. The words are one Tab stop. `bare` leaves the button out: for single words. `explains`: it is an explanation in the learned language, so the button gives the learner's own; `known` is that text when a card has it, and `whole` what to translate when this is only its end. */
-export function Sentence({ text, learning: given, bare, explains, known, whole }: { text: string; learning?: Learning; bare?: boolean; explains?: boolean; known?: string | undefined; whole?: string }) {
+/** Text in the learned language whose words can be tapped for their meaning, or several selected to get them as one, with a button that translates all of it. `*word*` is highlighted, and words the learner has just added are purple. The words are one Tab stop. `bare` leaves the button out: for single words. `explains`: it is an explanation in the learned language, so the button gives the learner's own; `known` is that text when a card has it, `whole` what to translate when this is only its end, and `within` the sentence this is a part of, for the meaning of its words. */
+export function Sentence({ text, learning: given, bare, explains, known, whole, within }: { text: string; learning?: Learning; bare?: boolean; explains?: boolean; known?: string | undefined; whole?: string; within?: string }) {
   const shell = useShell();
   const learning = given ?? shell.learning;
   const [current, setCurrent] = useState(0);
@@ -150,7 +152,7 @@ export function Sentence({ text, learning: given, bare, explains, known, whole }
   return (
     <span lang={learning} dir="ltr" className="sentence" ref={root} onKeyDown={move} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setHeld(null); }} onPointerDown={(event) => event.pointerType === 'mouse' && event.button === 0 && select()} onPointerEnter={readyForWords}>
       {runs.map((run, i) => (run.kind !== 'plain' ? <span key={i} className={run.kind === 'mark' ? 'mark in' : 'just-added'}>{words(run.text)}</span> : <Fragment key={i}>{translated && i === runs.length - 1 ? ending(run.text) : words(run.text)}</Fragment>))}
-      {open && <WordPopover word={open.word} sentence={plain} find={() => allWords().slice(open.from, open.to + 1)} onClose={() => setOpen(null)} />}
+      {open && <WordPopover word={open.word} sentence={within ?? plain} find={() => allWords().slice(open.from, open.to + 1)} onClose={() => setOpen(null)} />}
     </span>
   );
 }
@@ -228,7 +230,7 @@ export const HelpWords = ({ situation, data }: { situation: Situation; data: Ton
   </div>
 );
 
-interface Found { term: string; meaning: string; native: Native; state: 'new' | 'saved' | 'waiting'; id: string | null; pos?: string | null; cefr?: string | null; topic?: string | null; facts?: WordFacts | null; worth?: (Worth & { have: boolean }) | null; /** The expression around the word, which can be a card too. */ phrase?: (Phrase & { have: boolean }) | null; /** The verdict is still being written. */ pending?: boolean }
+interface Found { term: string; meaning: string; native: Native; state: 'new' | 'saved' | 'waiting'; id: string | null; pos?: string | null; cefr?: string | null; topic?: string | null; facts?: WordFacts | null; worth?: (Worth & { have: boolean }) | null; /** The expression around the word, which can be a card too. */ phrase?: (Phrase & { have: boolean }) | null; /** The structure whose fixed words it belongs to, which is learned with a lesson. */ structure?: (Around & { have: boolean }) | null; /** The verdict is still being written. */ pending?: boolean }
 
 /** The same type, level and topic labels as on a saved word. A lookup can carry them too. */
 function WordTags({ term, pos, cefr, topic, facts, worth, pending }: { term: string; pos?: string | null; cefr?: string | null; topic?: string | null; facts?: WordFacts | null; worth?: Worth | null | undefined; /** The verdict is still being written. */ pending?: boolean | undefined }) {
@@ -282,14 +284,15 @@ function WordBody({ word, sentence }: { word: string; sentence: string }) {
   const { say, refreshBatch, fresh, learning, native } = useShell();
   const itself = explainsItself({ learning, native });
   const episode = useContext(FromEpisode);
+  const before = useContext(SaidBefore);
   const [answer, setFound] = useState<Found | 'loading' | 'failed'>('loading');
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const stop = new AbortController();
     // A meaning that is there already stays when the rest fails.
-    apiInPieces<Found>('lookup', { word, sentence }, stop.signal, setFound).then(setFound, () => !stop.signal.aborted && setFound((f) => (typeof f === 'object' ? { ...f, pending: false } : 'failed')));
+    apiInPieces<Found>('lookup', { word, sentence, before }, stop.signal, setFound).then(setFound, () => !stop.signal.aborted && setFound((f) => (typeof f === 'object' ? { ...f, pending: false } : 'failed')));
     return () => stop.abort();
-  }, [word, sentence, attempt]);
+  }, [word, sentence, before, attempt]);
 
   const isAdded = (term: string) => fresh.some((one) => normaliseInput(one) === normaliseInput(term));
   // A word whose card is still being made has been added too.
@@ -298,20 +301,26 @@ function WordBody({ word, sentence }: { word: string; sentence: string }) {
   const worth = data?.state === 'new' ? data.worth : null;
   const instead = worth && !worth.have ? worth.instead : null;
   const [other, setOther] = useState(false);
+  const [met, setMet] = useState<{ at: 'adding' | 'failed' } | { at: 'there'; id: string } | null>(null);
   const [whole, setWhole] = useState<'adding' | 'waiting' | 'failed' | null>(null);
   const add = async (replaced?: string) => {
     if (!data) return;
     // The other word takes the place of the tapped one, so that the sentence still tells which meaning is wanted.
-    const ok = await api('POST', 'words', replaced ? { word: replaced, context: sentence.replace(word, replaced).slice(0, 200), episode } : { word: data.term, context: sentence.slice(0, 200), episode }).then(() => true, () => false);
+    const ok = await api('POST', 'words', replaced ? { word: replaced, context: near(sentence.replace(word, replaced), replaced, MAX_CONTEXT), episode } : { word: data.term, context: near(sentence, word, MAX_CONTEXT), episode }).then(() => true, () => false);
     setOther(!!replaced);
     setFound(ok ? { ...data, state: 'waiting' } : 'failed');
     refreshBatch();
   };
   const addPhrase = async (phrase: Phrase) => {
     setWhole('adding');
-    setWhole(await api('POST', 'words', { word: phrase.term, context: sentence.slice(0, 200), episode }).then(() => 'waiting' as const, () => 'failed' as const));
+    setWhole(await api('POST', 'words', { word: phrase.term, context: near(sentence, word, MAX_CONTEXT), episode }).then(() => 'waiting' as const, () => 'failed' as const));
     refreshBatch();
   };
+  const learn = async ({ frame, gloss }: Around) => {
+    setMet({ at: 'adding' });
+    setMet(await api<{ id: string }>('POST', 'structures', { do: 'meet', frame, gloss, line: near(sentence, word, 400) }).then(({ id }) => ({ at: 'there' as const, id }), () => ({ at: 'failed' as const })));
+  };
+  const structure = data?.structure;
   const phrase = data?.phrase;
   const shown = data ? headword(data.term, data.facts?.type ?? data.pos, learning) : word;
   return (
@@ -329,17 +338,18 @@ function WordBody({ word, sentence }: { word: string; sentence: string }) {
       )}
       {data && (
         <>
-          <WordTags term={data.term} pos={data.pos} cefr={data.cefr} topic={data.topic} facts={data.facts} worth={worth} pending={data.pending} />
+          <WordTags term={data.term} pos={data.pos} cefr={data.cefr} topic={data.topic} facts={data.facts} worth={worth} pending={data.pending && data.state === 'new'} />
           <Own still native={data.native} className={!isFrame(data.term) && (data.facts || data.pos || data.cefr || data.topic) ? 'text-xl mt-2' : 'text-xl'}>{data.meaning}</Own>
           {itself && <InOwn ask={(signal) => apiInPieces<Meaning>('lookup', { word, sentence, own: true }, signal)} />}
           {worth && <WorthWhy worth={worth} have={worth.have} native={data.native} learning={learning} />}
-          {data.pending && <><span role="status" className="sr">Checking whether it is worth learning</span><span className="sk mt-2" style={{ width: '85%', height: 20 }} /></>}
+          {data.pending && data.state === 'new' && <><span role="status" className="sr">Checking whether it is worth learning</span><span className="sk mt-2" style={{ width: '85%', height: 20 }} /></>}
           {data.state === 'new' && !data.pending && (
             <div className="mt-4 flex flex-wrap gap-2">
               {instead && <Button type="button" onClick={() => add(instead)}><Icon name="plus" />Add “{instead}”</Button>}
               <Button type="button" variant={worth && worth.verdict !== 'learn' ? 'secondary' : 'default'} onClick={() => add()}>{worth && worth.verdict !== 'learn' ? 'Add it anyway' : <><Icon name="plus" />{/\s/.test(word) ? 'Add as one card' : 'Add to my words'}</>}</Button>
             </div>
           )}
+          {data.pending && data.state !== 'new' && <p className="sm muted mt-1.5" role="status">Checking it in this sentence…</p>}
           {data.state === 'saved' && <Link className={buttonVariants({ variant: 'secondary', className: 'mt-4' })} href={`/words/${data.id}`}>Open the word page</Link>}
           {data.state === 'waiting' && <p className="sm muted mt-1.5" role="status">Making the card{other && data.worth?.instead ? ` for “${data.worth.instead}”` : ''}. It will wait on Today for your check.</p>}
           {phrase && (
@@ -351,6 +361,17 @@ function WordBody({ word, sentence }: { word: string; sentence: string }) {
                 : whole === 'waiting' ? <p className="sm muted" role="status">Making one card for all of it. It will wait on Today for your check.</p>
                 : <Button type="button" variant="secondary" disabled={whole === 'adding'} onClick={() => addPhrase(phrase)}><Icon name="plus" />Add all of it as one card</Button>}
               {whole === 'failed' && <p className="sm" role="status">It wasn’t added. Try again.</p>}
+            </div>
+          )}
+          {structure && (
+            <div className="whole">
+              <p className="sm muted">The structure around it</p>
+              <b lang={learning} dir="ltr"><Frame term={structure.frame} /></b>
+              <Own still native={data.native}>{structure.meaning}</Own>
+              {met?.at === 'there' ? <p className="sm muted" role="status">Its lesson is being written. <Link className="underline" href={`/structures/${met.id}`}>Open it in Structures</Link></p>
+                : structure.have ? <p className="sm muted">You already have this one.</p>
+                : <Button type="button" variant="secondary" disabled={met?.at === 'adding'} onClick={() => learn(structure)}><Icon name="blocks" />Learn this structure</Button>}
+              {met?.at === 'failed' && <p className="sm" role="status">It wasn’t added. Try again.</p>}
             </div>
           )}
         </>

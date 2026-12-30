@@ -163,7 +163,7 @@ Scenes made for you, with your own words in them. You can also describe somethin
 
 ![The Speak page with a scene of the day and six more](docs/images/speak.webp)
 
-**A conversation.** You get a place, a person and three things to achieve. The AI plays the other person and talks back. Nobody corrects you while you talk.
+**A conversation.** You get a place, a person and three things to achieve. The AI plays the other person and talks back. Nobody corrects you while you talk. People differ: one is blunt, one is chatty, one hides behind the rules, and each has a voice of their own.
 
 <table>
 <tr>
@@ -175,6 +175,10 @@ Scenes made for you, with your own words in them. You can also describe somethin
 **The feedback comes at the end**: what you achieved, a few mistakes worth repairing, and what people would really say. Say each one right, then play the scene again.
 
 ![Feedback after the conversation](docs/images/speak-feedback.webp)
+
+After it you also get the **ideal conversation**: the same scene as it should have gone, with what you said under each line and why the other way works better. **Report** copies everything (what was said, the mistakes, the ideal version) or saves it as a Markdown file, for your notes or another AI. A tapped word brings its whole phrasal verb, and the sentence structure around it.
+
+![The ideal conversation, with what was said under each line](docs/images/speak-ideal.webp)
 
 **Talk alone.** Answer the same question three times, each time in less time. It is a known way to become more fluent.
 
@@ -483,7 +487,7 @@ On Windows there is also an optional desktop widget, `widget/app/KiboWeb.exe`. A
 | `lib/store.ts`, `lib/days.ts` | The SQLite file, reviews, study time |
 | `lib/game-store.ts`, `lib/core/streak.ts`, `lib/core/goals.ts` | The streak and its freezes, the tasks of the day, the badges |
 | `lib/maker.ts` | Makes waiting cards in the background, four at a time |
-| `lib/talks.ts`, `lib/talk-store.ts`, `lib/core/talk*.ts` | Speaking and writing: scenes, the partner's lines, feedback, and the mistakes to say right |
+| `lib/talks.ts`, `lib/talk-store.ts`, `lib/core/talk*.ts`, `lib/core/manners.ts`, `lib/core/report.ts` | Speaking and writing: scenes, how each person talks, the partner's lines, feedback, the ideal conversation, the report, and the mistakes to say right |
 | `lib/studio.ts`, `lib/song-store.ts`, `lib/core/songs.ts` | The Studio: songs, their files and lyrics |
 | `lib/core/voice.ts`, `lib/client/voice.worker.ts` | Takes the music out of a song, in the browser |
 | `lib/structures.ts`, `lib/structure-store.ts` | Finds structures in a text and explains them in the background; where they are kept |

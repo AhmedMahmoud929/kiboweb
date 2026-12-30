@@ -39,6 +39,15 @@ export function letters(text: string): string {
   return text.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 }
 
+/** The part of a long text that stands around `word`, cut between words: what gives the word its meaning is beside it. */
+export function near(text: string, word: string, most: number): string {
+  if (text.length <= most) return text;
+  const at = Math.max(0, text.indexOf(word));
+  const from = Math.max(0, Math.min(at - Math.floor((most - word.length) / 2), text.length - most));
+  const part = text.slice(from, from + most);
+  return part.slice(from > 0 ? part.indexOf(' ') + 1 : 0, from + most < text.length ? part.lastIndexOf(' ') : undefined).trim();
+}
+
 export function slug(text: string): string {
   return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60);
 }

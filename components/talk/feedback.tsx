@@ -4,23 +4,27 @@ import { Button } from '@/components/ui/button';
 import { api, messageOf } from '@/lib/client/api';
 import { count } from '@/lib/client/format';
 import { useKeys } from '@/lib/client/use-keys';
-import type { TalkFix, TalkRound, TalkRow } from '@/lib/contract';
+import type { TalkFix, TalkIdeal, TalkRound, TalkRow } from '@/lib/contract';
 import { diffWords } from '@/lib/core/diff';
 import { isMended, isRepaired, perMinute, usedIn, wordCount } from '@/lib/core/talk';
 import { timeOf, TELL_ROUNDS } from '@/lib/core/talk-sizes';
 import { frameText } from '@/lib/core/frame';
-import { Hear, Key, Mixed, Own } from '../common';
+import type { Learning } from '@/lib/languages';
+import { Hear, Key, Mixed, Own, Segmented } from '../common';
 import { Icon } from '../icon';
 import { SayAgain } from '../review/say-again';
 import { Repair } from '../repair';
 import { Sentence } from '../sentence';
 import { useShell } from '../shell';
-import { bySentence, Goals, lessonsOf, mineOf, Missing, Top } from './parts';
+import { Ideal } from './ideal';
+import { Report } from './report';
+import { SaidBefore } from '../said-before';
+import { bySentence, Face, Goals, lessonsOf, mineOf, Missing, Top } from './parts';
 import { clockOf, KIND } from './words';
 
 /** The learner's sentence with its repair laid over it. */
-export const Repaired = ({ said, better }: Pick<TalkFix, 'said' | 'better'>) => (
-  <Repair parts={diffWords(said, better)} />
+export const Repaired = ({ said, better, learning }: Pick<TalkFix, 'said' | 'better'> & { /** Its words can then be tapped. */ learning?: Learning }) => (
+  <Repair parts={diffWords(said, better)} {...(learning && { within: better, learning })} />
 );
 
 /** After a press by mistake, or one that came late, nothing starts by itself. */
@@ -29,7 +33,7 @@ const CALM_MS = 800;
 const UNDO_MS = 6000;
 
 /** After a round: what worked, what to repair, and the same again. */
-export function Feedback({ talk, round, onAgain, onDone, onCheck, onDropped }: { talk: TalkRow; round: TalkRound; onAgain: () => void; onDone: () => void; /** Reads a version that was only saved. */ onCheck: () => void; onDropped: (ids: string[]) => void }) {
+export function Feedback({ talk, round, onAgain, onDone, onCheck, onDropped, onIdeal }: { talk: TalkRow; round: TalkRound; onAgain: () => void; onDone: () => void; /** Reads a version that was only saved. */ onCheck: () => void; onDropped: (ids: string[]) => void; onIdeal: (ideal: TalkIdeal) => void }) {
   const { learning, native, kind, scene } = talk;
   const { toast } = useShell();
   const { review } = round;
@@ -44,6 +48,19 @@ export function Feedback({ talk, round, onAgain, onDone, onCheck, onDropped }: {
   // The second time is where it gets fluent, so it is offered first until it was done.
   const again = kind === 'tell' ? turn < TELL_ROUNDS : kind === 'write' ? round.number === 1 && Boolean(review?.fixes.length) : round.number === 1;
   const [open, setOpen] = useState(false);
+  /** A conversation has three things to look at. The ideal one is written while the repairs are read. */
+  const [part, setPart] = useState<'mend' | 'ideal' | 'said'>('mend');
+  const wants = kind === 'chat' && Boolean(review);
+  const [noIdeal, setNoIdeal] = useState(false);
+  const told = useRef(onIdeal);
+  useEffect(() => void (told.current = onIdeal));
+  const waits = wants && !review?.ideal;
+  useEffect(() => {
+    if (!waits || noIdeal) return;
+    let here = true;
+    api<TalkIdeal>('POST', `talk/${talk.id}/ideal`, { round: round.id }).then((ideal) => { if (here) told.current(ideal); }, () => { if (here) setNoIdeal(true); });
+    return () => { here = false; };
+  }, [waits, noIdeal, talk.id, round.id]);
   const model = review?.model ?? talk.rounds.findLast((r) => r.review?.model)?.review?.model ?? null;
 
   const [saying, setSaying] = useState<string | null>(null);
@@ -92,7 +109,7 @@ export function Feedback({ talk, round, onAgain, onDone, onCheck, onDropped }: {
   const mine = kind === 'write' && !again;
   return (
     <div className="rv nofoot tk after">
-      <Top label="Done" onEnd={onDone} esc={!saying} middle={<span className="sm muted" lang={learning}>{scene.title}</span>} right={round.number > 1 ? `Time ${round.number}` : ''} />
+      <Top label="Done" onEnd={onDone} esc={!saying} middle={<span className="sm muted" lang={learning}>{scene.title}</span>} right={<>{round.number > 1 && <span className="time">Time {round.number}</span>}<Report talk={talk} waits={waits && !noIdeal} /></>} />
       <main>
         <h1>{title}</h1>
         {review && <Own native={native} className="praise"><Mixed text={review.praise} card={talk} /></Own>}
@@ -114,6 +131,11 @@ export function Feedback({ talk, round, onAgain, onDone, onCheck, onDropped }: {
         {mine && !review && <Missing talk={talk} before={round.number} label="Missing last time" />}
         {mine && <Version title="Your version" text={text} learning={learning} />}
         {mine && !review && <div className="check-too"><Button type="button" variant="secondary" onClick={onCheck}>Check this one too</Button></div>}
+        {wants && <Segmented className="parts" label="What to look at" value={part} onChange={setPart} options={[{ value: 'mend', label: 'Your repairs' }, { value: 'ideal', label: <>Ideal<span className="more"> conversation</span></> }, { value: 'said', label: 'What was said' }]} />}
+        {part === 'ideal' && <Ideal talk={talk} ideal={review?.ideal} failed={noIdeal} onAgain={() => setNoIdeal(false)} />}
+        {part === 'said' && <Lines talk={talk} round={round} />}
+        {/* It stays there while another part is looked at: a sentence said right is not forgotten. */}
+        <div className="part" hidden={part !== 'mend'}>
         {left.length > 0 && <div className="mend-head"><h2>{count(left.reduce((n, g) => n + g.length, 0), 'thing')} to repair</h2>{kind !== 'write' && said.size > 0 && <p className="sm muted num" role="status">{left.filter(([f]) => said.has(f.id)).length} of {left.length} said right</p>}</div>}
         {review && !cards.length && <p className="muted none">Nothing to repair this time.</p>}
         {cards.length > 0 && (
@@ -124,7 +146,7 @@ export function Feedback({ talk, round, onAgain, onDone, onCheck, onDropped }: {
               const ok = said.has(f.id);
               return (
                 <li key={f.id} className={ok ? 'ok' : undefined}>
-                  <p className="its" lang={learning} dir="ltr">{ok && <Icon name="check" />}<Repaired {...f} /></p>
+                  <p className="its" lang={learning} dir="ltr">{ok && <Icon name="check" />}<Repaired {...f} learning={learning} /></p>
                   {!ok && fixes.map((one) => <Own key={one.id} native={native}><Mixed text={one.why} card={talk} /></Own>)}
                   <div className="repair">
                     {/* It stays there while another one listens, with what it has to say. */}
@@ -146,10 +168,11 @@ export function Feedback({ talk, round, onAgain, onDone, onCheck, onDropped }: {
         {again && used.length < scene.words.length && <p className="sm muted unused">Not used yet: {scene.words.filter((w) => !used.includes(w)).map((w, i) => <span key={w.term} lang={learning}>{i > 0 && ', '}{frameText(w.term)}</span>)}</p>}
         {/* It would only be copied before the second try. */}
         {model && !again && <Version title={kind === 'write' ? 'How a native speaker might write it' : 'How a native speaker might say it'} text={model} learning={learning} hear />}
-        {!mine && (
+        </div>
+        {!mine && !wants && (
           <section className="whole">
             <Button type="button" variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="reading" />{open ? 'Hide' : kind === 'chat' ? 'Read the conversation' : kind === 'tell' ? 'Read what I said' : 'Read what I wrote'}</Button>
-            {open && (kind === 'chat' ? <ol className="bubbles">{round.turns.map((t, i) => <li key={i} className={t.by}>{t.by === 'them' && <><span className="face" aria-hidden="true">{scene.partner?.name.slice(0, 1)}</span><span className="who">{scene.partner?.name}</span></>}<p>{t.by === 'them' ? <Sentence text={t.text} learning={learning} /> : <span lang={learning}>{t.text}</span>}</p></li>)}</ol>
+            {open && (kind === 'chat' ? <Lines talk={talk} round={round} />
               : <p className="mine-text" lang={learning} dir="ltr">{text}</p>)}
           </section>
         )}
@@ -162,6 +185,21 @@ export function Feedback({ talk, round, onAgain, onDone, onCheck, onDropped }: {
         </div>
       </div>
     </div>
+  );
+}
+
+/** The conversation as it was, its words ready to be tapped. */
+function Lines({ talk: { learning, scene }, round: { turns } }: { talk: TalkRow; round: TalkRound }) {
+  const name = scene.partner?.name ?? 'Sam';
+  return (
+    <ol className="bubbles">
+      {turns.map((t, i) => (
+        <li key={i} className={t.by}>
+          {t.by === 'them' ? <><Face name={name} /><span className="who">{name}</span></> : <span className="sr">You</span>}
+          <p><SaidBefore value={turns[i - 1]?.text ?? ''}><Sentence bare={t.by === 'me'} text={t.text} learning={learning} /></SaidBefore></p>
+        </li>
+      ))}
+    </ol>
   );
 }
 

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_LINE, SLIP_KINDS, type Cefr, type Slip, type StoryWord, type TalkFix, type TalkIdea, type TalkKind, type TalkReview, type TalkScene, type TalkTurn } from '../contract';
+import { MAX_LINE, SLIP_KINDS, type Cefr, type Slip, type StoryWord, type TalkFix, type TalkIdea, type TalkIdeal, type TalkKind, type TalkReview, type TalkScene, type TalkTurn } from '../contract';
 import { isIn, LEARNING_INFO, type Learning, type Tongues } from '../languages';
 import { ask, parseWith, type Parsed } from './ask';
 import { has, strayLatin } from './check';
@@ -7,7 +7,8 @@ import type { Ai } from './deps';
 import { AppError } from './errors';
 import { frameParts, isFrame } from './frame';
 import { tag } from './prompts';
-import { howSystem, partnerSystem, reviewSystem, scenesSystem } from './talk-prompts';
+import { cueOf, echoes, mannerOf, withoutEcho } from './manners';
+import { howSystem, idealSystem, mannersFor, partnerSystem, reviewSystem, scenesSystem } from './talk-prompts';
 import { letters } from './term';
 import { revealsTerm, tokens, usesTerm } from './words';
 import { wrongLanguage } from './validate';
@@ -18,10 +19,11 @@ const Idea = z.object({ native: z.string().min(1).max(120), start: z.string().mi
 export const Scenes = z.object({ scenes: z.array(z.object({
   title: z.string().min(1).max(80),
   place: z.string().min(1).max(500),
-  partner: z.object({ name: z.string().min(1).max(40), who: z.string().min(1).max(60) }).nullable(),
+  partner: z.object({ name: z.string().min(1).max(40), who: z.string().min(1).max(60), voice: z.enum(['woman', 'man']) }).nullable(),
+  manner: z.string().max(40),
   goals: z.array(z.string().min(1).max(120)).length(3),
   opener: z.string().max(700),
-  plan: z.string().max(900),
+  plan: z.string().max(1400),
   ideas: z.array(Idea).length(2),
   words: z.array(z.string().max(120)).max(6),
   queries: z.array(z.string().min(1).max(60)).min(2).max(5),
@@ -39,25 +41,30 @@ export type How = z.infer<typeof How>;
 const unusable = (what: string) => new AppError('unavailable', `the AI reply for ${what} was not usable`, 'bad_reply');
 const lines = (texts: string[]) => texts.join('\n');
 
-export interface SceneOrder extends Learner { kind: TalkKind; count: number; words: StoryWord[]; slips: Pick<Slip, 'kind' | 'from' | 'to'>[]; before: string[]; likes: string; wish: string | null }
+export interface SceneOrder extends Learner { kind: TalkKind; count: number; words: StoryWord[]; slips: Pick<Slip, 'kind' | 'from' | 'to'>[]; before: string[]; /** Ways of talking to choose from. */ manners: string[]; likes: string; wish: string | null }
 
 export async function writeScenes(ai: Ai, order: SceneOrder, signal?: AbortSignal): Promise<TalkScene[]> {
-  const { kind, count, words, slips, before, likes, wish, native, level } = order;
+  const { kind, count, words, slips, before, manners, likes, wish, native, level } = order;
   const parse = (data: unknown): Parsed<TalkScene[]> => {
     const parsed = parseWith(Scenes, data);
     if (!parsed.ok) return parsed;
     const problems: string[] = [];
+    const left = [...manners];
+    /** Two people of one batch never talk alike. */
+    const mannerFor = (wanted: string) => left.splice(Math.max(0, left.indexOf(wanted)), 1)[0];
     const scenes = parsed.value.scenes.slice(0, count).map((s, i): TalkScene => {
       if (!isIn(native, s.place)) problems.push(wrongLanguage(`scenes[${i}].place`, order));
       if (!s.goals.every((g) => isIn(native, g))) problems.push(wrongLanguage(`scenes[${i}].goals`, order));
       if (kind !== 'tell' && !s.partner) problems.push(`scenes[${i}].partner is missing.`);
       if (kind !== 'write' && !letters(s.opener)) problems.push(`scenes[${i}].opener is empty.`);
-      return { ...s, partner: kind === 'tell' ? null : s.partner, words: words.filter((w) => s.words.some((t) => letters(t) === letters(w.term))).slice(0, 4), image: null };
+      const { manner, ...rest } = s;
+      return { ...rest, partner: kind === 'tell' ? null : s.partner, ...(kind === 'chat' && { manner: mannerFor(manner.trim()) }), words: words.filter((w) => s.words.some((t) => letters(t) === letters(w.term))).slice(0, 4), image: null };
     });
     return problems.length ? { ok: false, problems } : { ok: true, value: scenes };
   };
   const content = lines([
     tag('words', lines(words.map((w) => `${w.term}: ${w.gloss}`))),
+    ...(manners.length ? [tag('manners', mannersFor(manners))] : []),
     ...(slips.length ? [tag('mistakes', lines(slips.map((s) => `${s.kind}: ${s.from} > ${s.to}`)))] : []),
     ...(before.length ? [tag('done_before', lines(before))] : []),
     ...(likes ? [tag('likes', likes)] : []),
@@ -76,10 +83,16 @@ const script = (turns: TalkTurn[], name: string) => lines(turns.map((t) => `${t.
 /** The partner's next line. */
 export async function answerLine(ai: Ai, { scene, turns, toUse, ...learner }: Line, signal?: AbortSignal): Promise<{ say: string; reached: number[]; over: boolean; ideas: TalkIdea[] }> {
   const partner = scene.partner ?? { name: 'Sam', who: 'a friend' };
+  const manner = mannerOf(scene);
+  const heard = turns.at(-1)?.text ?? '';
+  const [mine, theirs] = [turns.filter((t) => t.by === 'me'), turns.filter((t) => t.by === 'them')];
+  /** Said back in surprise only by someone who does that, and not twice running. */
+  const surprised = manner.echoes && !echoes(theirs.at(-1)?.text ?? '', mine.at(-2)?.text ?? '');
   const content = lines([
     tag('scene', scene.place), tag('plan', scene.plan), tag('goals', lines(scene.goals.map((g, i) => `${i}: ${g}`))),
     ...(toUse?.length ? [tag('to_use', lines(toUse))] : []),
     tag('conversation', script(turns, partner.name)),
+    tag('this_line', cueOf(turns, manner, scene.title)),
     `Say the next line of ${partner.name}.`,
   ]);
   const parse = (data: unknown) => {
@@ -87,9 +100,9 @@ export async function answerLine(ai: Ai, { scene, turns, toUse, ...learner }: Li
     if (!parsed.ok) return parsed;
     // Without the name in front, and without what cannot be said aloud.
     const say = parsed.value.say.replace(new RegExp(`^\\s*${partner.name.replace(/[^\p{L}\p{N} ]/gu, '.')}\\s*:\\s*`, 'iu'), '').replace(/\*[^*]*\*|\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
-    return letters(say) ? { ok: true as const, value: { ...parsed.value, say } } : { ok: false as const, problems: ['say has to be a spoken line.'] };
+    return letters(say) ? { ok: true as const, value: { ...parsed.value, say: surprised ? say : withoutEcho(say, heard) } } : { ok: false as const, problems: ['say has to be a spoken line.'] };
   };
-  const { result } = await ask(ai, { job: 'check', system: partnerSystem(learner.level, learner, partner, toUse !== null), content: [{ type: 'text', text: content }], toolName: 'answer_line', schema: Answered, maxTokens: 700, urgent: true, signal }, parse);
+  const { result } = await ask(ai, { job: 'check', system: partnerSystem(learner.level, learner, partner, manner, toUse !== null), content: [{ type: 'text', text: content }], toolName: 'answer_line', schema: Answered, maxTokens: 700, urgent: true, signal }, parse);
   if (!result.ok) throw unusable('the next line');
   const { say, reached, over, ideas } = result.value;
   return { say, reached: placesIn(reached, scene.goals), over, ideas: ideas.slice(0, 2) };
@@ -131,6 +144,44 @@ export async function reviewTalk(ai: Ai, { kind, scene, turns, ...learner }: Lea
     fixes: fixes.filter((f) => !wrong(f)).map((f): TalkFix => ({ id: crypto.randomUUID(), ...f })),
     nicer: nicer.filter((n) => mine.some((line) => has(line, n.said)) && letters(n.said) !== letters(n.better)).slice(0, 2),
   };
+}
+
+export const Ideal = z.object({
+  way: z.string().min(1).max(700),
+  turns: z.array(z.object({ by: z.enum(['me', 'them']), text: z.string().min(1).max(MAX_LINE), instead: z.number().int().nullable(), why: z.string().max(240).nullable() })).min(3).max(30),
+});
+/** A conversation as it should have gone, each line of the learner beside the one it replaces. */
+export async function idealTalk(ai: Ai, { scene, turns, ...learner }: Learner & { scene: TalkScene; turns: TalkTurn[] }, signal?: AbortSignal): Promise<TalkIdeal> {
+  const partner = scene.partner ?? { name: 'Sam', who: 'a friend' };
+  const mine = turns.filter((t) => t.by === 'me').map((t) => t.text);
+  let n = 0;
+  const content = lines([
+    tag('situation', scene.place), tag('plan', scene.plan), tag('goals', lines(scene.goals)), tag('partner_is', `${partner.name}, ${partner.who}. ${mannerOf(scene).how}`),
+    ...turns.map((t) => (t.by === 'me' ? tag('learner', `${++n}: ${t.text}`) : tag('partner', t.text))),
+    'Write how it should have gone.',
+  ]);
+  const { result } = await ask(ai, { job: 'write', system: idealSystem(learner.level, learner), content: [{ type: 'text', text: content }], toolName: 'ideal_talk', schema: Ideal, maxTokens: 5000, urgent: true, signal }, (data): Parsed<TalkIdeal> => {
+    const parsed = parseWith(Ideal, data);
+    if (!parsed.ok) return parsed;
+    const problems: string[] = [];
+    const { way } = parsed.value;
+    if (!isIn(learner.native, way)) problems.push(wrongLanguage('way', learner));
+    const opener = turns[0]?.by === 'them' ? turns[0].text : scene.opener;
+    // The first line is the one that was really said, whatever was made of it.
+    const rest = parsed.value.turns[0]?.by === 'them' ? parsed.value.turns.slice(1) : parsed.value.turns;
+    if (rest.some((t, i) => t.by !== (i % 2 ? 'them' : 'me'))) problems.push('turns: "them" and "me" have to take turns, beginning with "them".');
+    if (rest.some((t) => t.by === 'me' && !isIn(learner.learning, t.text))) problems.push(`every text must be in ${LEARNING_INFO[learner.learning].name}.`);
+    if (problems.length) return { ok: false, problems };
+    let last = 0;
+    return { ok: true, value: { way, turns: [{ by: 'them', text: opener, said: null, why: null }, ...rest.map(({ by, text, instead, why }) => {
+      // A number that is not there, or goes back, is left out: the line is still good.
+      const said = by === 'me' && instead !== null && instead > last ? mine[instead - 1] : undefined;
+      if (said !== undefined && instead !== null) last = instead;
+      return { by, text, said: said ?? null, why: by === 'me' && why && isIn(learner.native, why) ? why : null };
+    })] } };
+  });
+  if (!result.ok) throw unusable('the ideal conversation');
+  return result.value;
 }
 
 /** How to say what the learner has in mind. */

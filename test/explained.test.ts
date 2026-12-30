@@ -76,7 +76,7 @@ test('new situations for a card from before are in the learned language too', as
 });
 
 test('a tapped word is explained with other words', async () => {
-  const about = { type: 'noun' as const, cefr: 'B1' as const, topic: 'work' as const, phrase: null, worth: { verdict: 'learn' as const, why: 'People use it at work.', instead: 'seller' } };
+  const about = { type: 'noun' as const, cefr: 'B1' as const, topic: 'work' as const, phrase: null, structure: null, worth: { verdict: 'learn' as const, why: 'People use it at work.', instead: 'seller' } };
   const w = fake({ look_up: [{ term: 'supplier', meaning: 'a supplier of things', ...about }, { term: 'supplier', meaning: 'a company that sells you things', ...about }] });
   const looked = await lookUp(w.ai, { learning: 'en', native: 'en' }, 'B1', 'suppliers', 'We changed suppliers.');
   assert.equal(looked.meaning, 'a company that sells you things');
@@ -85,7 +85,7 @@ test('a tapped word is explained with other words', async () => {
 });
 
 test('a tapped word comes with whether it is worth learning', async () => {
-  const groovy = { term: 'groovy', meaning: 'حلو أوي', type: 'adjective' as const, cefr: 'C1' as const, topic: 'culture' as const, phrase: null };
+  const groovy = { term: 'groovy', meaning: 'حلو أوي', type: 'adjective' as const, cefr: 'C1' as const, topic: 'culture' as const, phrase: null, structure: null };
   const look = async (...worth: object[]) => {
     const w = fake({ look_up: worth.map((one) => ({ ...groovy, worth: one })) });
     return { calls: w.calls, worth: (await lookUp(w.ai, { learning: 'en', native: 'arz' }, 'B1', 'groovy', 'What a groovy party!')).worth };
@@ -106,7 +106,7 @@ test('a text says itself which language it is in', () => {
 });
 
 test('the meaning of a tapped word is told before the verdict', async () => {
-  const answer = { term: 'leash', meaning: 'حبل الكلب', type: 'noun', cefr: 'B1', topic: 'daily life', worth: { verdict: 'learn', why: 'ده اسمه العادي.', instead: null }, phrase: null };
+  const answer = { term: 'leash', meaning: 'حبل الكلب', type: 'noun', cefr: 'B1', topic: 'daily life', worth: { verdict: 'learn', why: 'ده اسمه العادي.', instead: null }, phrase: null, structure: null };
   const told: string[] = [];
   const looked = await lookUp(async (call) => {
     const text = JSON.stringify(answer);
@@ -119,7 +119,7 @@ test('the meaning of a tapped word is told before the verdict', async () => {
 });
 
 test('a tapped word can bring the expression it stands in, and selected words are one expression', async () => {
-  const cold = { term: 'cold', meaning: 'برد', type: 'noun' as const, cefr: 'A2' as const, topic: 'health' as const, worth: { verdict: 'learn' as const, why: 'الكل بيقولها.', instead: null } };
+  const cold = { term: 'cold', meaning: 'برد', type: 'noun' as const, cefr: 'A2' as const, topic: 'health' as const, phrase: null, structure: null, worth: { verdict: 'learn' as const, why: 'الكل بيقولها.', instead: null } };
   const look = async (word: string, answer: object) => {
     const w = fake({ look_up: [{ ...cold, ...answer }] });
     return { calls: w.calls, looked: await lookUp(w.ai, { learning: 'en', native: 'arz' }, 'B1', word, "I'm over my cold.") };
@@ -133,6 +133,23 @@ test('a tapped word can bring the expression it stands in, and selected words ar
   const { calls, looked } = await look('over my cold', { ...whole, type: 'phrase', phrase: whole });
   assert.deepEqual([looked.term, looked.phrase], ['be over a cold', null]);
   assert.match(JSON.stringify(calls[0]?.content), /<selection>over my cold/);
+});
+
+test('a tapped word can bring the structure around it, and is looked up with what was said before', async () => {
+  const thing = { term: 'thing', meaning: 'حاجة', type: 'noun' as const, cefr: 'A1' as const, topic: 'ideas' as const, phrase: null, worth: { verdict: 'learn' as const, why: 'الكل بيقولها.', instead: null } };
+  const frame = { frame: 'The thing about [topic] is that [what you think].', meaning: 'بتقدّم بيها رأيك', gloss: 'giving your main point' };
+  const look = async (word: string, structure: object | null) => {
+    const w = fake({ look_up: [{ ...thing, structure }] });
+    return { calls: w.calls, looked: await lookUp(w.ai, { learning: 'en', native: 'arz' }, 'B1', word, 'The thing about trains is that they are late.', undefined, undefined, 'Why do you drive?') };
+  };
+  const { calls, looked } = await look('thing', frame);
+  assert.equal(looked.structure?.frame, 'The thing about [topic] is that [what you think]');
+  assert.match(JSON.stringify(calls[0]?.content), /<before>Why do you drive\?/);
+  for (const bad of [{ ...frame, frame: 'the thing about trains' }, { ...frame, frame: '[one] [two]' }, { ...frame, meaning: 'your opinion' }]) {
+    const one = await look('thing', bad);
+    assert.deepEqual([one.looked.structure, one.calls.length], [null, 1], 'left out without asking again');
+  }
+  assert.equal((await look('The thing about trains', frame)).looked.structure, null);
 });
 
 test('a phrase keeps its own words', () => {

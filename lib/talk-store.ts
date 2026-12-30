@@ -1,4 +1,4 @@
-import { TalkReview, TalkScene, TalkTurn, type Slip, type SlipKind, type TalkCard, type TalkFix, type TalkIdea, type TalkKind, type TalkRound, type TalkRow } from './contract';
+import { TalkReview, TalkScene, TalkTurn, type Slip, type SlipKind, type TalkCard, type TalkFix, type TalkIdea, type TalkIdeal, type TalkKind, type TalkRound, type TalkRow } from './contract';
 import { AppError } from './core/errors';
 import { letters } from './core/term';
 import type { Learning } from './languages';
@@ -44,7 +44,7 @@ export function talkStore({ all, one, run, together, now, learning }: Tables) {
     return toTalk(row);
   };
   const toCard = ({ id, kind, own, level, scene, rounds }: TalkRow): TalkCard => ({
-    id, kind, own, level, title: scene.title, place: scene.place, partner: scene.partner, goals: scene.goals, image: scene.image?.url ?? null,
+    id, kind, own, level, title: scene.title, place: scene.place, partner: scene.partner, manner: scene.manner, goals: scene.goals, image: scene.image?.url ?? null,
     times: rounds.filter((r) => r.doneAt !== null).length, open: rounds.some((r) => r.doneAt === null && r.turns.some((t) => t.by === 'me')),
   });
   /** Never finished once. The blank page has its own button. */
@@ -67,8 +67,8 @@ export function talkStore({ all, one, run, together, now, learning }: Tables) {
     ready: (): TalkCard[] => all(`SELECT * FROM talks WHERE learning = ? AND ${READY} ORDER BY own DESC, created_at, rowid`, learning()).map(toTalk).map(toCard),
     done: (limit: number): TalkCard[] => all(`SELECT * FROM talks WHERE learning = ? AND ${DONE} ORDER BY (SELECT max(done_at) FROM talk_rounds WHERE talk_id = talks.id) DESC LIMIT ?`, learning(), limit).map(toTalk).map(toCard),
     /** The newest scenes, for not writing them again. */
-    before: (kind: TalkKind, limit: number): { title: string; words: string[]; at: number }[] => all('SELECT scene, created_at FROM talks WHERE learning = ? AND kind = ? ORDER BY created_at DESC, rowid DESC LIMIT ?', learning(), kind, limit)
-      .map((r) => { const scene = TalkScene.parse(parse(r.scene)); return { title: scene.title, words: scene.words.map((w) => w.term), at: Number(r.created_at) }; }),
+    before: (kind: TalkKind, limit: number): { title: string; manner: string | undefined; words: string[]; at: number }[] => all('SELECT scene, created_at FROM talks WHERE learning = ? AND kind = ? ORDER BY created_at DESC, rowid DESC LIMIT ?', learning(), kind, limit)
+      .map((r) => { const scene = TalkScene.parse(parse(r.scene)); return { title: scene.title, manner: scene.manner, words: scene.words.map((w) => w.term), at: Number(r.created_at) }; }),
     /** Takes away what nobody has begun, to make room for other ideas. */
     clear: (kind: TalkKind) => void run('DELETE FROM talks WHERE learning = ? AND kind = ? AND own = 0 AND NOT EXISTS (SELECT 1 FROM talk_rounds WHERE talk_id = talks.id)', learning(), kind),
     withoutPhoto: (): TalkRow[] => all("SELECT * FROM talks WHERE json_extract(scene, '$.image') IS NULL AND json_array_length(scene, '$.queries') > 0 ORDER BY kind <> 'chat', created_at, rowid").map(toTalk),
@@ -101,6 +101,7 @@ export function talkStore({ all, one, run, together, now, learning }: Tables) {
         }
       });
     },
+    addIdeal: (roundId: string, ideal: TalkIdeal) => void run("UPDATE talk_rounds SET review = json_set(review, '$.ideal', json(?)) WHERE id = ? AND review IS NOT NULL", JSON.stringify(ideal), roundId),
     /** It was heard wrong, or the AI was: takes a mistake out of the feedback, and out of what is asked again. */
     dropFix(id: string) {
       together(() => {

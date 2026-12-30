@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import { app } from '@/lib/app';
+import { MAX_TERM } from '@/lib/contract';
 import { body, route } from '@/lib/http';
 
 const Action = z.discriminatedUnion('do', [
+  z.object({ do: z.literal('meet'), frame: z.string().min(3).max(MAX_TERM).includes('['), line: z.string().trim().min(1).max(400), gloss: z.string().min(1).max(80) }),
   z.object({ do: z.literal('add'), ids: z.array(z.string()).min(1).max(500) }),
   z.object({ do: z.literal('leave'), id: z.string() }),
   z.object({ do: z.literal('remove'), id: z.string() }),
@@ -12,6 +14,12 @@ const Action = z.discriminatedUnion('do', [
 export const POST = route(async (request) => {
   const { structures } = app().store;
   const action = await body(request, Action);
+  if (action.do === 'meet') {
+    const { do: _, ...met } = action;
+    const id = structures.addMet(met, app().store.settings().level);
+    app().structures.start();
+    return { id };
+  }
   if (action.do === 'add') return { added: structures.addToCards(action.ids) };
   if (action.do === 'leave') {
     structures.leaveReviews(action.id);

@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { Card } from 'ts-fsrs';
-import { CardData, EASY_AFTER, SETUP_STEPS, Settings, type CardImage, type Activity, type Counted, type CardError, type CardRow, type CheckResult, type Phrase, type QueueItem, type Rating, type Said, type SetupStep, type Situation, type Strength, type StudyToday, type TakenWord, type Usage, type UsageRow, type WordFacts, type Worth } from './contract';
+import { CardData, EASY_AFTER, SETUP_STEPS, Settings, type Around, type CardImage, type Activity, type Counted, type CardError, type CardRow, type CheckResult, type Phrase, type QueueItem, type Rating, type Said, type SetupStep, type Situation, type Strength, type StudyToday, type TakenWord, type Usage, type UsageRow, type WordFacts, type Worth } from './contract';
 import { minutesFor, shareOf, USUAL, type Cards } from './core/limits';
 import { AppError } from './core/errors';
 import type { Photo } from './core/deps';
@@ -529,7 +529,7 @@ export function openStore(file: string, now: () => number = Date.now) {
     },
     getLookup: (native: Native, word: string, sentence: string) =>
       one('SELECT term, meaning, pos, cefr, topic, worth FROM lookups WHERE learning = ? AND native = ? AND word = ? AND sentence = ?', learning(), native, word, sentence) as { term: string; meaning: string; pos: string | null; cefr: string | null; topic: string | null; worth: string | null } | undefined,
-    putLookup: (native: Native, word: string, sentence: string, term: string, meaning: string, about: { pos?: string | null; cefr?: string | null; topic?: string | null; /** With the expression around the word. */ worth?: (Worth & { phrase?: Phrase | null }) | null } = {}) =>
+    putLookup: (native: Native, word: string, sentence: string, term: string, meaning: string, about: { pos?: string | null; cefr?: string | null; topic?: string | null; /** With the expression around the word. */ worth?: (Worth & { phrase?: Phrase | null; structure?: Around | null }) | null } = {}) =>
       void run('INSERT OR REPLACE INTO lookups (learning, native, word, sentence, term, meaning, pos, cefr, topic, worth) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', learning(), native, word, sentence, term, meaning, about.pos ?? null, about.cefr ?? null, about.topic ?? null, about.worth ? JSON.stringify(about.worth) : null),
 
     /** What today brings: overdue first, then due today, then new words, each within its limit. */

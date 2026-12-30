@@ -1,7 +1,7 @@
 // Shapes asked from the model.
 import { z } from 'zod';
 import { OFFERED } from './photos';
-import { CardData, CEFR, CheckPoint, Heard, Lesson, MAX_POINTS, MAX_TERM, NativeWay, Phrase, PromptKind, Situation, WORD_TOPICS, WORD_TYPES, WordFacts, Worth } from '../contract';
+import { Around, CardData, CEFR, CheckPoint, Heard, Lesson, MAX_POINTS, MAX_TERM, NativeWay, Phrase, PromptKind, Situation, WORD_TOPICS, WORD_TYPES, WordFacts, Worth } from '../contract';
 
 const Query = z.string().min(1).max(60);
 
@@ -60,7 +60,7 @@ export const Meant = z.object({
 });
 export type Meant = z.infer<typeof Meant>;
 /** The verdict and the expression are last, so that the meaning can be shown before them. */
-export const Looked = Meant.extend({ worth: Worth, phrase: Phrase.nullable() });
+export const Looked = Meant.extend({ worth: Worth, phrase: Phrase.nullable(), structure: Around.nullable() });
 export type Looked = z.infer<typeof Looked>;
 
 /** The structures found in a text. */

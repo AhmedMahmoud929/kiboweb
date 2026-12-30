@@ -84,9 +84,11 @@ export function TalkHomePage({ initial, provider }: { initial: TalkHome; provide
   );
 }
 
+/** A conversation is chosen by who is in it. */
+const withWhom = (t: TalkCard) => (t.kind === 'chat' && t.partner ? `With ${t.partner.name}, ${t.partner.who}` : KIND[t.kind].name);
 /** What it is, or how far it got. */
-const doneOf = (t: TalkCard) => t.open ? `${KIND[t.kind].name}, go on` : !t.times ? sizeOf(t)
-  : t.kind === 'tell' && t.times % TELL_ROUNDS ? `${KIND.tell.name}, ${t.times % TELL_ROUNDS} of ${TELL_ROUNDS} tries, go on` : `${KIND[t.kind].name}, ${t.times === 1 ? 'once' : `${t.times} times`}`;
+const doneOf = (t: TalkCard) => t.open ? `${withWhom(t)}, go on` : !t.times ? (t.kind === 'chat' ? withWhom(t) : sizeOf(t))
+  : t.kind === 'tell' && t.times % TELL_ROUNDS ? `${KIND.tell.name}, ${t.times % TELL_ROUNDS} of ${TELL_ROUNDS} tries, go on` : `${withWhom(t)}, ${t.times === 1 ? 'once' : `${t.times} times`}`;
 
 const Cards = ({ cards }: { cards: TalkCard[] }) => {
   const { learning } = useShell();

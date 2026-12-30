@@ -170,3 +170,18 @@ test('a structure gets a picture of its situation, and joins the reviews for tom
   assert.equal(store.words().length, 0);
   assert.equal(store.structures.get(first.id).cardId, null);
 });
+
+test('structures met one by one gather in one text, each only once, and get their lessons', async () => {
+  const store = openStore(':memory:');
+  const { deps } = fake({ teach_structure: [taught] }, false);
+  const id = store.structures.addMet({ frame, line, gloss: 'main point' }, 'B1');
+  assert.equal(store.structures.addMet({ frame: 'the thing about [x] is that [y]', line, gloss: 'the same' }, 'B1'), id);
+  assert.equal(store.structures.addMet({ frame: '[something] comes down to [what matters]', line: 'It comes down to trust.', gloss: 'what matters' }, 'B1'), id);
+  assert.equal(store.structures.texts().length, 1);
+  assert.equal(store.structures.of(id).length, 2);
+  const structures = createStructures(store, () => deps);
+  structures.start();
+  for (let i = 0; i < 50 && store.structures.of(id).some((s) => s.status !== 'ready' && s.status !== 'failed'); i++) await new Promise((r) => setTimeout(r, 5));
+  assert.equal(store.structures.of(id)[0]?.status, 'ready');
+  store.close();
+});

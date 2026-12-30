@@ -1,9 +1,11 @@
 'use client';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import type { TalkFix, TalkRound, TalkRow } from '@/lib/contract';
+import type { TalkFix, TalkRound, TalkRow, TalkScene } from '@/lib/contract';
 import { draw } from '@/lib/core/drawing';
+import type { Speaker } from '@/lib/client/voice';
 import type { Reason } from '@/lib/core/errors';
+import { mannerOf } from '@/lib/core/manners';
 import { frameText } from '@/lib/core/frame';
 import { isMended, usedIn } from '@/lib/core/talk';
 import { letters } from '@/lib/core/term';
@@ -31,6 +33,13 @@ export const bySentence = (fixes: TalkFix[]): [TalkFix, ...TalkFix[]][] => {
   }
   return [...groups.values()];
 };
+
+/** Whose voice reads the partner's lines. */
+export const speakerOf = (scene: TalkScene): Speaker => ({ name: scene.partner?.name ?? 'Sam', voice: scene.partner?.voice, pace: mannerOf(scene).pace });
+
+const TONES = ['is-noun', 'is-verb', 'is-adjective', 'is-idiom', 'is-phrase'];
+/** The partner's first letter, in a color of their own. */
+export const Face = ({ name }: { name: string }) => <span className={`face ${TONES[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % TONES.length]}`} aria-hidden="true">{name.slice(0, 1)}</span>;
 
 export function Top({ label = 'End', onEnd, middle, right, esc = true }: { label?: string; onEnd: () => void; middle?: ReactNode; right?: ReactNode; /** Whether Esc does this now. */ esc?: boolean }) {
   return (
