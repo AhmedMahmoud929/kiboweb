@@ -46,6 +46,7 @@
 .gapped{margin-top:var(--s5);font-size:var(--text-xl);font-weight:var(--light);line-height:1.8;text-wrap:balance}.gapped input{padding:0 4px;border:0;border-bottom:2px solid var(--green);border-radius:0;background:none;font:inherit;text-align:center;max-width:100%}.gapped input:focus-visible{outline:0;border-bottom-width:3px}.hint-line{margin-top:var(--s4);font-size:var(--text-lg)}
 .told-you{width:100%;margin-top:var(--s5)}.told-you .verdict{justify-content:center;margin:0 0 4px;color:var(--ink)}.told-you.yes .verdict{color:var(--green)}.told-you .own{text-align:center}
 .quiz .alert{margin-top:var(--s4)}
+.where-said{width:100%;margin-top:var(--s5);padding-top:var(--s5);border-top:1px solid var(--line);text-align:left}.where-said .moment{max-width:520px;margin:0 auto}.where-said .moment-open{display:flex;width:max-content;margin:0 auto}.where-said .spots{display:flex;width:max-content;max-width:100%;margin:0 auto var(--s4)}.where-said .lines{padding:var(--s3) 0}.where-said>.own{padding:0 12px}
 .met{width:100%;max-width:640px;margin-top:var(--s6);text-align:left}.met h2{margin-bottom:var(--s3);font-size:var(--text-md)}.met li>*{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s4);padding:12px 4px;color:var(--ink);text-decoration:none}.met li>a:hover b{color:var(--green)}.met b{font-weight:var(--medium)}
 @media (max-width:760px){
  .storyrow{flex-wrap:wrap;padding:14px}.storyrow>p{flex-basis:calc(100% - 80px)!important}.storyrow.big{gap:var(--s4);padding:16px;align-items:flex-start}.storyrow.big .book{width:76px}.acts-of{width:100%}.acts-of .btn:first-child{flex:1}
@@ -53,5 +54,5 @@
  .shelf{grid-template-columns:1fr 1fr;gap:var(--s5) var(--s4)}
  .hear-it{position:static;display:inline-grid;width:32px;height:32px;margin:-6px 0 -6px 2px;vertical-align:middle;opacity:1}.hear-it::before{content:"";position:absolute;inset:-6px}.hear-it.btn{position:relative}
  .reader main{padding:var(--s5) var(--s4) var(--s7)}.reader main>h1{font-size:2rem}.tale{font-size:1.125rem;margin-top:var(--s5)}.reader .acts .pri{flex:1 1 100%;order:-1}
- .quiz .col{padding-top:var(--s5)}.quiz .segs{width:120px}
+ .quiz .acts .to-look{width:56px}.quiz .to-look .t{display:none}.quiz .acts .btn.to-look>.ic:not(:only-child){display:block}.quiz .col{padding-top:var(--s5)}.quiz .segs{width:120px}
 }

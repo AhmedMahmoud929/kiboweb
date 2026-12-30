@@ -18,7 +18,7 @@ import { FactBadge } from '../words/fact-badge';
 import { STRENGTH_NAMES, StrengthBar } from '../words/strength';
 import { Mark } from './marks';
 import { Shot } from './shot';
-import { Trail } from './trail';
+import { questionsOf, Trail } from './trail';
 
 /** What the learner did with one episode: not what it is about, but what was taken from it. */
 export function Record({ record: { episode, words, textId, reading, structures, said, lines, stars } }: { record: EpisodeRecord }) {
@@ -49,7 +49,7 @@ export function Record({ record: { episode, words, textId, reading, structures, 
 
       <div className="parts-of">
         <section id="finished"><h2>Watching</h2><p>{state === 'watched' ? 'You finished this episode.' : state === 'started' ? 'You began it and didn’t reach the end.' : 'You haven’t opened it yet.'}</p><Mark id={id} what="finished" on={state === 'watched'} onChange={again} /></section>
-        <section id="questions"><h2>Questions</h2><p>{score ? `You had ${score.right} of ${score.of} right the last time.` : 'You haven’t answered its questions.'}</p></section>
+        <section id="questions"><h2>Questions</h2><p>{score ? `You had ${score.right} of ${score.of} right the last time.` : 'You haven’t answered its questions.'}</p><Link className={buttonVariants({ variant: score ? 'ghost' : 'default', className: 'to-ask' })} href={questionsOf(id)} prefetch={false}>{score ? 'Answer them again' : 'Answer the questions'}</Link></section>
         <section id="shadowing"><h2>Shadowing</h2><p>{said > 0 ? `You said ${said} of ${count(lines, 'sentence')} after the speaker.` : took?.shadowed === 'done' ? 'You marked it as shadowed.' : 'You haven’t shadowed it here. If you did it before or somewhere else, mark it.'}</p><Mark id={id} what="shadowed" on={took?.shadowed === 'done'} onChange={again} /></section>
       </div>
 

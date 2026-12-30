@@ -21,15 +21,15 @@ export function YourEpisode({ episode }: { episode: EpisodeCard }) {
   const words = took?.words ?? [];
   const { learning } = SOURCE_INFO[source];
   return (
-    <Link className="yours" href={`/library/${id}`} prefetch={false}>
+    <div className="yours">
       <Shot episode={episode} />
       <span className="told-of">
-        <b lang={learning}>{name}</b>
+        <b lang={learning}><Link href={`/library/${id}`} prefetch={false}>{name}</Link></b>
         <span className="sm muted">{series ? SERIES_INFO[series].name : SOURCE_INFO[source].name}{watchedAt !== null && `, finished ${dayLabel(watchedAt).replace('Today', 'today')}`}</span>
         <Trail episode={episode} />
         {words.length > 0 && <span className="sm"><span className="muted">Words: </span><span lang={learning}>{words.slice(0, SOME).join(', ')}</span>{words.length > SOME && <span className="muted"> and {words.length - SOME} more</span>}</span>}
       </span>
-    </Link>
+    </div>
   );
 }
 

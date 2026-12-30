@@ -10,7 +10,7 @@ import { SHOW_VIDEOS } from '../lib/core/series';
 import { sourcesOf } from '../lib/core/sources';
 import { matchVideos } from '../lib/core/thumbs';
 import { translate, translateLines } from '../lib/core/lookup';
-import { writeQuiz } from '../lib/core/quiz';
+import { findAnswer, writeQuiz } from '../lib/core/quiz';
 import { createLibrary } from '../lib/library';
 import { fetchList } from '../lib/library-source';
 import { openStore } from '../lib/store';
@@ -51,6 +51,18 @@ test('questions are only kept with words that were really said', async () => {
   const w = fake({ write_quiz: [quiz] });
   const made = await writeQuiz(w.ai, { said: LINES.join('\n'), known: [], level: 'B1', learning: 'en', native: 'arz' });
   assert.deepEqual(made.words.map((x) => x.term), ['hesitate', 'patience', 'umbrella']);
+});
+
+test('the answer of a question is found in the lines, and only where they are', async () => {
+  const lines = LINES.map((text, i) => ({ from: i * 3, to: i * 3 + 3, text }));
+  const about = { lines, question: 'What makes people happier?', answers: ['Practical things'], level: 'B1' as const, learning: 'en' as const, native: 'arz' as const };
+  const good = { spots: [{ first: 5, last: 6 }], explained: 'بيقول إن الحاجات العملية بتفرّح الناس أكتر.' };
+  const w = fake({ find_answer: [{ ...good, spots: [{ first: 9, last: 40 }] }, good] });
+  assert.deepEqual(await findAnswer(w.ai, about), { spots: [{ first: 4, last: 5 }], explained: good.explained });
+  assert.equal(w.calls.length, 2);
+  // Four events need four places, and the explanation is in the learner's language.
+  await assert.rejects(findAnswer(fake({ find_answer: [good] }).ai, { ...about, answers: ['a', 'b', 'c', 'd'] }));
+  await assert.rejects(findAnswer(fake({ find_answer: [{ ...good, explained: 'Practical things.' }] }).ai, about));
 });
 
 test('the library keeps its lists, says when nothing came, and takes a pasted text', async () => {

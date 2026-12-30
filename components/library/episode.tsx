@@ -31,6 +31,7 @@ import { One } from './one';
 import { Speed, useSpeedKey } from './speed';
 import { useHold } from './use-hold';
 import { usePlayer, type VideoPlayer } from './use-player';
+import { Where } from './where';
 import { clockTime, TOPIC_NAMES } from './words';
 
 const POLL_MS = 1500;
@@ -43,11 +44,11 @@ const JUST = 1.5;
 const JUMP = 10;
 
 /** One episode: watch it with its text, answer a few questions, then take its words and structures along. */
-export function EpisodePage(props: { initial: EpisodeState; watching: Watching; provider: ProviderId }) {
+export function EpisodePage(props: { initial: EpisodeState; watching: Watching; provider: ProviderId; /** Someone came for its questions. */ ask: boolean }) {
   return <FromEpisode value={props.initial.episode.id}><Watch {...props} /></FromEpisode>;
 }
 
-function Watch({ initial, watching, provider }: { initial: EpisodeState; watching: Watching; provider: ProviderId }) {
+function Watch({ initial, watching, provider, ask }: { initial: EpisodeState; watching: Watching; provider: ProviderId; ask: boolean }) {
   const router = useRouter();
   const { toast, native } = useShell();
   const [state, setState] = useState(initial);
@@ -151,6 +152,15 @@ function Watch({ initial, watching, provider }: { initial: EpisodeState; watchin
     if (!writing) void act({ do: 'ask' }).then(setState, (e: unknown) => toast(messageOf(e)));
     setMode('wait');
   };
+  // They are made from the text, so they wait until it is here. Without it, the page itself says what to do.
+  const came = useRef(ask);
+  useEffect(() => {
+    if (!came.current || text === 'getting') return;
+    came.current = false;
+    window.history.replaceState(null, '', `/episode/${id}`);
+    if (lines) questions();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text, lines, id]);
   const structures = () => void api<{ id: string }>('POST', path, { do: 'structures' }).then(({ id: at }) => { pause(); router.push(`/structures/${at}`); }, (e: unknown) => toast(messageOf(e)));
   const done = (result: { right: number; of: number }, wrong: Missed[]) => {
     setMissed(wrong);
@@ -164,7 +174,8 @@ function Watch({ initial, watching, provider }: { initial: EpisodeState; watchin
   useKeys(mode === 'watch' ? (one ? common : { ...common, Escape: leave, Space: toggle, ArrowLeft: () => step(-1), ArrowRight: () => step(1), KeyR: () => step(0), KeyS: changePace }) : mode === 'wait' ? { Escape: () => setMode('watch') } : {});
 
   if (mode === 'ask' && chapter && lines)
-    return <Questions path={`${path}/check`} chapter={chapter} story={{ learning, native }} noun="episode" look={<Lines lines={lines} learning={learning} terms={terms} now={-1} onPlay={null} />} provider={provider} onBack={() => setMode('watch')} onDone={done} />;
+    return <Questions path={`${path}/check`} chapter={chapter} story={{ learning, native }} noun="episode" look={<Lines lines={lines} learning={learning} terms={terms} now={-1} onPlay={null} />}
+      where={(asked) => <Where episode={episode} lines={lines} asked={asked} learning={learning} native={native} terms={terms} provider={provider} />} provider={provider} onBack={() => setMode('watch')} onDone={done} />;
   if (mode === 'end' && quiz) return <End episode={episode} learning={learning} quiz={quiz} score={score} missed={missed} native={native} onBack={() => setMode('watch')} onStructures={structures} onLeave={leave} />;
   const problem = stopped && problemOf(stopped.reason, stopped.provider);
   if (mode === 'wait')
@@ -183,7 +194,10 @@ function Watch({ initial, watching, provider }: { initial: EpisodeState; watchin
       <header className="top">
         <Button type="button" variant="ghost" aria-label="Close" onClick={leave}><Icon name="x" /><span className="t">Close</span><Key>Esc</Key></Button>
         {lines ? <Segmented label="What to show" className="views" value={one ? 'one' : 'text'} options={[{ value: 'text', label: 'Full text' }, { value: 'one', label: 'One by one' }]} onChange={show} /> : <span />}
-        {lines ? <Button type="button" variant="ghost" aria-pressed={hidden} aria-label={hidden ? 'Show the text' : 'Hide the text'} onClick={() => setHidden(!hidden)}><Icon name={hidden ? 'show' : 'hide'} /><span className="t">{hidden ? 'Show the text' : 'Hide the text'}</span><Key>H</Key></Button> : <span />}
+        <div className="at-end">
+          {finished && lines && <Button type="button" variant="secondary" aria-label={score ? 'Answer the questions again' : 'Answer the questions'} onClick={questions}><Icon name="riddle" /><span className="t">Questions</span></Button>}
+          {lines && <Button type="button" variant="ghost" aria-pressed={hidden} aria-label={hidden ? 'Show the text' : 'Hide the text'} onClick={() => setHidden(!hidden)}><Icon name={hidden ? 'show' : 'hide'} /><span className="t">{hidden ? 'Show the text' : 'Hide the text'}</span><Key>H</Key></Button>}
+        </div>
       </header>
       <main className={one ? 'one' : hidden ? 'alone-in' : undefined}>
         <div className="film">

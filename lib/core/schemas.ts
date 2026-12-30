@@ -97,3 +97,6 @@ export const Quiz = z.object({
   talk: z.string().min(1).max(200),
   words: z.array(z.object({ term: z.string().min(1).max(MAX_TERM), gloss: z.string().min(1).max(200), native: z.string().min(1).max(120), line: z.string().min(1).max(600) })).min(3).max(8),
 });
+
+/** Where the lines of an episode answer a question. */
+export const Located = z.object({ spots: z.array(z.object({ first: z.number().int().min(1), last: z.number().int().min(1) })).min(1).max(4), explained: z.string().min(1).max(700) });

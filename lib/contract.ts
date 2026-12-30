@@ -259,9 +259,14 @@ export type Topic = (typeof TOPICS)[number];
 export const SERIES = ['friends', 'adventure', 'peppa', 'bluey'] as const;
 export type SeriesId = (typeof SERIES)[number];
 /** What is asked after an episode, and what is worth learning from it. */
+/** Where an episode answers a question: the first and last line of each part of the answer, and why that is the answer. */
+export const Whereabouts = z.object({ spots: z.array(z.object({ first: z.number().int().min(0), last: z.number().int().min(0) })).min(1), explained: z.string() });
+export type Whereabouts = z.infer<typeof Whereabouts>;
 export const EpisodeQuiz = z.object({
   level: z.enum(CEFR), choices: z.array(Choice).min(1), events: z.array(z.string()).length(4), talk: z.string(),
   words: z.array(z.object({ term: z.string(), gloss: z.string(), native: z.string(), line: z.string() })),
+  /** By question, the number of a choice or "order". Each is looked for once, when the learner doesn't know the answer. */
+  where: z.record(z.string(), Whereabouts).optional(),
 });
 export type EpisodeQuiz = z.infer<typeof EpisodeQuiz>;
 /** `id` is that of its video, or made from what its feed calls it. `at` is the second the learner stopped at. */

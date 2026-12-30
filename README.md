@@ -241,9 +241,16 @@ Videos play in YouTube's own player, podcasts from their makers' own files. Show
 
 ![The four steps of shadowing](docs/images/shadowing.webp)
 
-**Questions** at the end check what you understood. *Find its structures* sends the text of the episode to Structures.
+**Questions** at the end check what you understood. In an episode you finished, a button at the top takes you straight to them. *Find its structures* sends the text of the episode to Structures.
 
-![A question about the episode](docs/images/episode-question.webp)
+**I don't know** shows you the answer where it is said: the video plays just that moment, with its sentences below and a short explanation. After a wrong answer, *Show me where* does the same. An episode whose text has no times shows the sentences and the explanation.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/episode-question.webp" alt="A question about the episode"><br>A question</td>
+<td width="50%" valign="top"><img src="docs/images/episode-answer.webp" alt="The moment of the video that answers the question, its sentences and an explanation"><br>Where the answer is said</td>
+</tr>
+</table>
 
 ### Studio
 

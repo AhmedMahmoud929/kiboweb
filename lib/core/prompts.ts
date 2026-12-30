@@ -9,6 +9,8 @@ export function tag(name: string, value: string): string {
   return `<${name}>${value.replaceAll('<', '‹').replaceAll('>', '›')}</${name}>`;
 }
 
+/** More than this is no longer one place in an episode. */
+export const MOST_LINES = 6;
 const both = ({ learning, native }: Tongues) => ({ target: LEARNING_INFO[learning].name, own: NATIVE_INFO[native].name });
 /** The rules show how to do it for English. */
 const sameFor = (learning: Learning) => (learning === 'en' ? '' : `\nThe examples in these rules teach English. Do the same for ${LEARNING_INFO[learning].name}.`);
@@ -277,6 +279,17 @@ ${own} here means ${VOICE[tongues.native]}. The rule about addressing the learne
 /** Several lines that follow each other, so that each is understood from the others. */
 export const translateLinesSystem = (tongues: Tongues, level: Cefr) => `${translateSystem(tongues, level)}
 Here you get numbered lines of one song or talk, in their order. Read them all first: a sentence can go on in the next line, and a word can mean something else here than alone. Answer with lines: one for each number, in the same order, with the translation of that line only. Never join two lines, and move nothing from one to another. A line that is only a sound or a name stays as it is.`;
+
+/** Where an episode answers a question that the learner didn't know. */
+export const whereSystem = (tongues: Tongues, level: Cefr) => {
+  const { target, own } = both(tongues);
+  return `A learner of ${target} at CEFR level ${level} watched a programme and doesn't know the answer to a question about it. Show them where it is said, and explain it. The numbered lines of the programme are in <lines>, the question in <question>, and its right answer in <answers>, one or more numbered ones.
+${DATA_RULE}
+Answer with:
+- spots: one for each answer, in the same order. first and last are the numbers of the lines in which someone hears that answer, as few lines as make it clear: usually 1 to 3, never more than ${MOST_LINES}. When it comes up more than once, take the place that answers it most clearly.
+- explained: 2 or 3 short sentences in ${own}. Say what is said there and how it gives the answer. Quote the words in ${target} that give it away, and say what they mean when a learner at this level may not know them. Never mention line numbers.
+- ${explained(tongues, own)} means ${voiceOf(tongues, level)}.`;
+};
 
 export const extractSystem = (level: Cefr, learning: Learning) => {
   const { name } = LEARNING_INFO[learning];
