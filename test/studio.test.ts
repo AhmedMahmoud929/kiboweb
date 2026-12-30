@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import type { Lyrics } from '../lib/contract';
 import { bareTitle, coversIn, firstArtist } from '../lib/core/covers';
-import { linesOfLyrics, lyricsId, nameOfFile, rankLyrics, readLrc, shifted } from '../lib/core/songs';
+import { linesOfLyrics, lyricsId, nameOfFile, nameOfVideo, rankLyrics, readLrc, shifted } from '../lib/core/songs';
 import { PIECE, soundOf, spectrumOf, voiceOf, type Stereo } from '../lib/core/voice';
 import { openStore } from '../lib/store';
 import { createStudio } from '../lib/studio';
@@ -30,6 +30,8 @@ test('lyrics with times become lines that end where the next begins', () => {
 test('names of files and links to lyrics are read', () => {
   assert.deepEqual(nameOfFile('03 - The Lamps - Paper Morning (Official Audio).mp3'), { artist: 'The Lamps', title: 'Paper Morning' });
   assert.deepEqual(nameOfFile('Paper_Morning.m4a'), { artist: '', title: 'Paper Morning' });
+  assert.deepEqual(nameOfVideo('The Lamps - Paper Morning (Official Video)', 'Some Label'), { artist: 'The Lamps', title: 'Paper Morning' });
+  assert.deepEqual(nameOfVideo('Paper Morning', 'The Lamps - Topic'), { artist: 'The Lamps', title: 'Paper Morning' });
   assert.equal(lyricsId('https://lrclib.net/tracks/42103065'), 42103065);
   assert.equal(lyricsId('Paper Morning'), null);
 });

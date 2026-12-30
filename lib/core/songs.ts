@@ -46,5 +46,11 @@ export function nameOfFile(file: string): { title: string; artist: string } {
   return rest.length ? { artist: first, title: rest.join(' - ') } : { artist: '', title: name };
 }
 
+/** What the title of a video says about its song. The channel is the singer when the title names none. */
+export function nameOfVideo(title: string, channel: string): { title: string; artist: string } {
+  const named = nameOfFile(`${title.replaceAll('|', ' ')}.mp4`);
+  return { title: named.title || title.trim(), artist: named.artist || channel.replace(/\s*-\s*Topic$/i, '').replace(/VEVO$/, '').trim() };
+}
+
 /** The same lines at another time: a video often begins later than the recording. */
 export const shifted = (lines: Cue[], by: number): Cue[] => (by ? lines.map((l) => (l.to > 0 ? { ...l, from: Math.max(0, l.from + by), to: Math.max(0.1, l.to + by) } : l)) : lines);

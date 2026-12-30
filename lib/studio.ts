@@ -9,7 +9,7 @@ import type { CoverFound, EngineState, Lyrics, Song, SongFile } from './contract
 import { bareTitle, coverAt, coversIn, firstArtist } from './core/covers';
 import { cueText } from './core/cues';
 import { AppError, isAppError } from './core/errors';
-import { lyricsId, rankLyrics, readLrc, shifted } from './core/songs';
+import { lyricsId, nameOfVideo, rankLyrics, readLrc, shifted } from './core/songs';
 import type { Store } from './store';
 
 const LYRICS = 'https://lrclib.net/api';
@@ -27,6 +27,7 @@ const PACKAGE = { url: 'https://registry.npmjs.org/demucs/-/demucs-1.0.0.tgz', s
 const RUNTIME = { 'ort-wasm-simd-threaded.asyncify.mjs': 'text/javascript', 'ort-wasm-simd-threaded.asyncify.wasm': 'application/wasm' } as const;
 
 const Found = z.object({ id: z.number(), trackName: z.string().nullish(), artistName: z.string().nullish(), albumName: z.string().nullish(), duration: z.number().nullish(), plainLyrics: z.string().nullish(), syncedLyrics: z.string().nullish() });
+const Video = z.object({ title: z.string().min(1), author_name: z.string() });
 function toLyrics(data: unknown): Lyrics[] {
   const found = Found.safeParse(data);
   if (!found.success) return [];
@@ -156,6 +157,13 @@ export function createStudio(store: Store, dataDir: string, { get = fetch, pack 
       // A name written in another way is still found by its words.
       if (artist && (!Array.isArray(found) || !found.length)) found = await ask(`search?${new URLSearchParams({ q: `${artist} ${title}` })}`);
       return rankLyrics(Array.isArray(found) ? found.flatMap(toLyrics) : [], seconds).slice(0, 6);
+    },
+    /** The song and singer of a YouTube video, as far as its title tells. */
+    async video(id: string): Promise<{ title: string; artist: string }> {
+      const response = await get(`https://www.youtube.com/oembed?${new URLSearchParams({ format: 'json', url: `https://www.youtube.com/watch?v=${id}` })}`, { signal: AbortSignal.timeout(TIMEOUT) }).catch(() => null);
+      const told = Video.safeParse(await response?.json().catch(() => null));
+      if (!told.success) throw new AppError('unavailable', 'YouTube didn’t tell the name of this video.');
+      return nameOfVideo(told.data.title, told.data.author_name);
     },
     covers,
     /** Gives a song without a picture the one of its album, if there is one. Without an artist it would be a guess. */

@@ -16,7 +16,7 @@ const PASTED = 'paste';
 export interface Chosen { text: string; found: Lyrics | null }
 
 /** Finds the lyrics of a song by its name, and lets the learner choose or paste them. */
-export function FindLyrics({ title, artist, seconds, onChoose }: { title: string; artist: string; seconds: number | null; onChoose: (chosen: Chosen | null) => void }) {
+export function FindLyrics({ title, artist, seconds, onChoose, onLooking }: { title: string; artist: string; seconds: number | null; onChoose: (chosen: Chosen | null) => void; onLooking?: (looking: boolean) => void }) {
   const { learning } = useShell();
   const [found, setFound] = useState<Lyrics[] | null>(null);
   const [error, setError] = useState('');
@@ -26,6 +26,10 @@ export function FindLyrics({ title, artist, seconds, onChoose }: { title: string
   const tell = useRef(onChoose);
   useEffect(() => void (tell.current = onChoose));
   const asked = useRef(0);
+  // What the learner chose stays when the search runs again, for as long as it is found.
+  const own = useRef('');
+  const looking = Boolean(title.trim()) && !found;
+  useEffect(() => onLooking?.(looking), [looking, onLooking]);
 
   useEffect(() => {
     if (!title.trim()) return;
@@ -36,7 +40,7 @@ export function FindLyrics({ title, artist, seconds, onChoose }: { title: string
       if (mine !== asked.current) return;
       setFound(list);
       const [first] = list;
-      setPicked((was) => (was === PASTED ? was : first ? String(first.id) : ''));
+      setPicked((was) => (was === PASTED || (own.current === was && list.some((l) => String(l.id) === was)) ? was : first ? String(first.id) : ''));
     }, (e: unknown) => { if (mine === asked.current) { setFound([]); setError(messageOf(e)); } }), TYPING_MS);
     return () => clearTimeout(timer);
   }, [title, artist, seconds, tries]);
@@ -55,7 +59,7 @@ export function FindLyrics({ title, artist, seconds, onChoose }: { title: string
           <>
             {error ? <p className="sm err" role="alert">{error} <button type="button" className="link" onClick={() => setTries(tries + 1)}>Try again</button></p>
               : !found.length && <p className="sm muted" role="status">No lyrics were found under this name. Check how it is written, or paste them.</p>}
-            <RadioGroup aria-label="Lyrics" value={picked} onValueChange={setPicked}>
+            <RadioGroup aria-label="Lyrics" value={picked} onValueChange={(id) => { own.current = id; setPicked(id); }}>
               {found.map((l, i) => (
                 <RadioCard key={l.id} value={String(l.id)} className="lyric">
                   <span><b lang={learning}>{l.title}</b><span className="sm muted num">{[l.artist, about(l)].filter(Boolean).join(', ')}</span></span>
