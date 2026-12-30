@@ -5,6 +5,7 @@ import { ask, parseWith, type Parsed } from './ask';
 import type { Content, Deps, Photo } from './deps';
 import { AppError } from './errors';
 import { isFrame } from './frame';
+import { kindProblems, translates } from './kinds';
 import { draw, DRAWN } from './drawing';
 import { altOf, creditOf, findPhotos, OFFERED } from './photos';
 import { momentsSystem, pickSceneSystem, pickSystem, planSystem, queriesSystem, sceneSystem, tag, writeSystem } from './prompts';
@@ -149,10 +150,10 @@ async function writeCard(deps: Deps, { learning, native, level }: CardJob, term:
     if (!written.ok) return written;
     const card = parseWith(CardData, { ...mirrored({ learning, native }, written.value), worth: tidyWorth(written.value.worth, term, learning), learning, native, term, level, pos: plan.pos, gloss: plan.gloss, image: null, queries: [...plan.queries, ...plan.backupQueries] });
     if (!card.ok) return card;
-    const problems = cardProblems(card.value);
+    const problems = [...cardProblems(card.value), ...kindProblems(card.value)];
     return problems.length ? { ok: false, problems } : card;
   };
-  const { result } = await ask(deps.ai, { job: 'write', system: writeSystem(level, view, { learning, native }), content, toolName: 'write_card', schema: Written, maxTokens: 5000 }, parse);
+  const { result } = await ask(deps.ai, { job: 'write', system: writeSystem(level, view, { learning, native }, translates(term, { learning, native })), content, toolName: 'write_card', schema: Written, maxTokens: 5000 }, parse);
   if (!result.ok) throw new AppError('unavailable', `the card stayed invalid: ${result.problems.join(' ')}`, 'bad_reply');
   return result.value;
 }

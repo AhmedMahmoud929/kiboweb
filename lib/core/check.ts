@@ -1,4 +1,4 @@
-import { MAX_ANSWER, MAX_POINTS, type Heard, type NativeWay, type CardData, type Cefr, type CheckResult, type Lesson, type PracticeStep } from '../contract';
+import { MAX_ANSWER, MAX_POINTS, type Heard, type NativeWay, type CardData, type Cefr, type CheckResult, type Lesson, type PracticeStep, type PromptKind } from '../contract';
 import { isIn, NATIVE_INFO, type Tongues } from '../languages';
 import { ask, parseWith, type Parsed } from './ask';
 import type { Ai } from './deps';
@@ -6,6 +6,7 @@ import { diffWords } from './diff';
 import { AppError } from './errors';
 import { isFrame } from './frame';
 import { mend } from './heard';
+import { kindOf } from './kinds';
 import { markTerm } from './mark';
 import { checkSystem, tag } from './prompts';
 import { Checked } from './schemas';
@@ -29,7 +30,9 @@ export async function checkAnswer(ai: Ai, card: CardData, index: number, text: s
   const model = situation.answer.replaceAll('*', '');
   // The model answer itself needs no AI.
   if (letters(answer) === letters(model)) return correct(answer);
-  return judge(ai, card, answer, [tag('situation', situation.ask.target), tag('model_answer', model)], [model], aloud, signal);
+  const kind = kindOf(situation, card);
+  const task = kind === 'moment' ? tag('situation', situation.ask.target) : tag(kind, kind === 'translate' ? situation.ask.native : situation.ask.target);
+  return judge(ai, card, answer, [task, tag('model_answer', model)], [model], aloud, signal, kind);
 }
 
 /** A sentence said while practising a structure. */
@@ -49,7 +52,7 @@ export function checkTalk(ai: Ai, learner: Tongues & { level: Cefr }, question: 
 
 type Judged = Tongues & { level: Cefr; term: string; meaning?: CardData['meaning'] };
 /** `card.term` is empty when there is no word to use. */
-async function judge(ai: Ai, card: Judged, answer: string, task: string[], sources: string[], aloud: boolean, signal?: AbortSignal): Promise<CheckResult> {
+async function judge(ai: Ai, card: Judged, answer: string, task: string[], sources: string[], aloud: boolean, signal?: AbortSignal, kind?: PromptKind): Promise<CheckResult> {
   const talk = !card.term;
   const content = [...(talk ? [] : [tag('word', card.term), tag('meaning', card.meaning?.target ?? '')]), ...task, tag('learner_sentence', answer)].join('\n');
   const parse = (data: unknown): Parsed<CheckResult> => {
@@ -60,7 +63,7 @@ async function judge(ai: Ai, card: Judged, answer: string, task: string[], sourc
     return problems.length ? { ok: false, problems } : { ok: true, value: shape(answer, parsed.value, card, sources) };
   };
   const { result, data } = await ask(ai, {
-    job: 'check', system: checkSystem(card.level, card, { structure: isFrame(card.term), talk, aloud }), content: [{ type: 'text', text: content }], toolName: 'check_sentence', schema: Checked, maxTokens: 1600, urgent: true, signal,
+    job: 'check', system: checkSystem(card.level, card, { structure: isFrame(card.term), talk, aloud, ...(kind ? { kind } : {}) }), content: [{ type: 'text', text: content }], toolName: 'check_sentence', schema: Checked, maxTokens: 1600, urgent: true, signal,
   }, parse);
   if (result.ok) return result.value;
   // A verdict with an unusable explanation is still worth showing, without the explanation.

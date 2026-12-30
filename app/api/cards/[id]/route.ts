@@ -32,7 +32,7 @@ export const PATCH = route(async (request, { params }: Params<'id'>) => {
       const changed = edit.situations?.[i];
       if (!changed) return s;
       const split = splitTask(changed.text);
-      if (!split) throw new AppError('bad_request', 'A situation needs two sentences: what happened, then what to do.');
+      if (!split) throw new AppError('bad_request', 'A question needs two sentences: what it is about, then what to do.');
       const { emoji: _emoji, image: _image, ...rest } = s;
       // Another moment needs another picture.
       return { ...(split.ask === s.ask.native ? s : rest), ask: { ...s.ask, native: split.ask }, task: split.task, ...(changed.answer ? { answer: marked(changed.answer, s.answer) } : {}) };

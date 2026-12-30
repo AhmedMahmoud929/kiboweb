@@ -1,7 +1,7 @@
 // Shapes asked from the model.
 import { z } from 'zod';
 import { OFFERED } from './photos';
-import { CardData, CEFR, CheckPoint, Heard, Lesson, MAX_POINTS, MAX_TERM, NativeWay, Phrase, Situation, WORD_TOPICS, WORD_TYPES, WordFacts, Worth } from '../contract';
+import { CardData, CEFR, CheckPoint, Heard, Lesson, MAX_POINTS, MAX_TERM, NativeWay, Phrase, PromptKind, Situation, WORD_TOPICS, WORD_TYPES, WordFacts, Worth } from '../contract';
 
 const Query = z.string().min(1).max(60);
 
@@ -25,12 +25,14 @@ export const MomentSearches = z.object({ moments: z.array(Queries.extend({ numbe
 export const Pick = z.object({ choice: z.number().int().min(0).max(OFFERED) });
 
 /** Pictures are not asked for: they are looked for later. */
-const Moments = z.array(Situation.omit({ emoji: true, image: true })).length(3);
-export const Written = CardData.pick({ ipa: true, short: true, meaning: true, example: true, phrases: true, tip: true }).extend({ situations: Moments, phrases: z.array(z.string()).length(3), facts: WordFacts, worth: Worth });
+const Moment = Situation.omit({ emoji: true, image: true, kind: true });
+const Moments = z.array(Moment).length(3);
+const Asks = z.array(Moment.extend({ kind: PromptKind })).length(3);
+export const Written = CardData.pick({ ipa: true, short: true, meaning: true, example: true, phrases: true, tip: true }).extend({ situations: Asks, phrases: z.array(z.string()).length(3), facts: WordFacts, worth: Worth });
 
 export const Described = z.object({ words: z.array(WordFacts.extend({ number: z.number().int() })) });
 
-export const Situations = z.object({ situations: Moments });
+export const Situations = z.object({ situations: Asks });
 
 export const Scenes = z.object({ moments: z.array(z.object({ number: z.number().int(), emoji: z.array(z.string().max(16)).max(3) })) });
 

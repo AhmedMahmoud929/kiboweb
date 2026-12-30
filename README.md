@@ -1,6 +1,6 @@
 <p align="center"><img src="public/logo.svg" width="96" alt=""></p>
 <h1 align="center">KiboWeb</h1>
-<p align="center">Learn words by using them. You get a situation, you answer with a sentence of your own, and AI corrects it.<br>Free, open source, and your words stay on your computer.</p>
+<p align="center">Learn words by using them. You get a question, you answer with a sentence of your own, and AI corrects it.<br>Free, open source, and your words stay on your computer.</p>
 <p align="center"><a href="#run-it">Run it</a> · <a href="#the-features">Features</a> · <a href="#services-it-uses">Services it uses</a> · <a href="LICENSE">AGPL-3.0</a></p>
 
 ![Today: the reviews that are due, the streak, the goals of the day and the hours of study](docs/images/today-full.webp)
@@ -46,7 +46,7 @@ The pyramid is your hours goal: one square is one hour, and it fills from the bo
 
 ### Adding words
 
-Paste up to 50 words or phrases, one per line. For each one the AI writes a card: what it means, an example, and three small situations from real life that need the word.
+Paste up to 50 words or phrases, one per line. For each one the AI writes a card: what it means, an example, and three small questions that need the word.
 
 <table>
 <tr>
@@ -61,7 +61,7 @@ You read the cards before they join your words, and can change anything that loo
 
 ![My words, with three added words above the list that still need a check](docs/images/words-waiting.webp)
 
-Every card gets a picture. It looks for a photo in Pixabay and Pexels if you added their free keys, then in Wikimedia Commons and Openverse. When no photo fits, it draws one with emoji. When a card gets new situations, each of them gets its own picture too, unless you chose the photo yourself.
+Every card gets a picture. It looks for a photo in Pixabay and Pexels if you added their free keys, then in Wikimedia Commons and Openverse. When no photo fits, it draws one with emoji. When a card gets new questions, each of them gets its own picture too, unless you chose the photo yourself.
 
 ### My words
 
@@ -74,7 +74,7 @@ Everything you are learning, as a list or as a grid of pictures. Search in eithe
 </tr>
 </table>
 
-Each word has its own page: the example, its situations, every sentence you said with it, when it comes back, and facts such as its level and how common it is. Here you can also edit it, change its photo, pause it or practise it now.
+Each word has its own page: the example, its questions, every sentence you said with it, when it comes back, and facts such as its level and how common it is. Here you can also edit it, change its photo, pause it or practise it now.
 
 ![The page of the word refund](docs/images/word-page.webp)
 
@@ -91,9 +91,24 @@ Tap any word in a sentence to see what it means there and add it to your cards. 
 
 ### Review
 
-You see a moment, not a word to translate: *the meeting is tomorrow, the client wants Monday, tell your manager.* You type or say your own sentence with the hidden word.
+You see a question, not a word: *the meeting is tomorrow, the client wants Monday, tell your manager.* You type or say your own sentence with the hidden word.
 
 ![A situation waiting for a sentence](docs/images/review.webp)
+
+**Four kinds of questions**, because not every word lives in a conversation. The AI picks the ones that suit the word, and a word comes back in more than one kind:
+
+- **Situation:** say something to someone. For everyday speech and expressions.
+- **Tell what happened:** something from your own life. Whatever you tell is right, and only the language is checked.
+- **Write:** a line of a report, an email or an essay. For formal and academic words.
+- **Translate:** a sentence whose exact meaning matters. About one question in four, so that you don't learn to think in your own language first.
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/images/review-tell.webp" alt="A question about something that happened to you"><br>Tell what happened</td>
+<td width="33%" valign="top"><img src="docs/images/review-write.webp" alt="A question that asks for a line of an email"><br>Write</td>
+<td width="33%" valign="top"><img src="docs/images/review-translate.webp" alt="A sentence to translate"><br>Translate</td>
+</tr>
+</table>
 
 **Hints** come one at a time, from the smallest help to the biggest: what the word means, a few helper words, its first letters, then how the sentence can start.
 
@@ -130,7 +145,7 @@ When the day's share is done and you want more, one button adds a few for today 
 ![Today after the limit was reached, with a button for more reviews](docs/images/limit-done.webp)
 
 - Words come back just before you are likely to forget them, using the [FSRS](https://github.com/open-spaced-repetition/ts-fsrs) schedule.
-- After 3 right answers in a row, not graded Hard, the word gets **new situations**, so you remember the word and not the sentence.
+- After 3 right answers in a row, not graded Hard, the word gets **new questions**, so you remember the word and not the sentence.
 - Speaking works in Chrome and Edge. A pause does not cut you off.
 - Everything has a key on the keyboard, written on its button.
 

@@ -1,9 +1,10 @@
-import { Tutored, type AskTurn, type CardData, type CheckResult } from '../contract';
+import { Tutored, type AskTurn, type CardData, type CheckResult, type PromptKind } from '../contract';
 import { explainsItself, LEARNING_INFO, NATIVE_INFO, isIn } from '../languages';
 import { ask, parseWith, type Parsed } from './ask';
 import type { Ai } from './deps';
 import { AppError } from './errors';
 import { frameParts, isFrame } from './frame';
+import { kindOf } from './kinds';
 import { DATA_RULE, tag, voiceOf } from './prompts';
 import { letters } from './term';
 import { wrongLanguage } from './validate';
@@ -14,11 +15,15 @@ export interface Moment { situation: number; hidden: boolean; over: boolean; ans
 
 const plain = (text: string) => text.replaceAll('*', '');
 
-export const tutorSystem = (card: CardData, { hidden, over }: Pick<Moment, 'hidden' | 'over'>) => {
+const EXERCISE: Record<PromptKind, string> = {
+  moment: 'they read a situation and say a sentence in it', tell: 'they are asked to tell about something from their own life',
+  write: 'they are asked to write a line of a text', translate: 'they translate the sentence in <situation>',
+};
+export const tutorSystem = (card: CardData, { hidden, over }: Pick<Moment, 'hidden' | 'over'>, kind: PromptKind = 'moment') => {
   const target = LEARNING_INFO[card.learning].name;
   const itself = explainsItself(card);
   const what = isFrame(card.term) ? 'sentence structure' : 'word';
-  return `You are a warm, honest ${target} teacher. A ${card.level} learner is reviewing a vocabulary card: they read a situation and say a sentence in it with the card's ${what}. Beside the card they can ask you anything about it.
+  return `You are a warm, honest ${target} teacher. A ${card.level} learner is reviewing a vocabulary card: ${EXERCISE[kind]} with the card's ${what}. Beside the card they can ask you anything about it.
 ${DATA_RULE} The learner's question is in <question>: answer it, as long as it is about this card or about ${target}. For anything else, say in one friendly line that you are here for the card.
 Rules:
 - reply: answer the question first, then the reason if it helps. 1 to 4 short sentences, more only when they ask for more. Plain text: no headings, no asterisks, no lists. Start a new line for a new thought.
@@ -72,7 +77,7 @@ export async function askTutor(ai: Ai, card: CardData, moment: Moment, before: A
     return problems.length ? { ok: false, problems } : told;
   };
   const { result: said, data } = await ask(ai, {
-    job: 'check', system: tutorSystem(card, moment), content: [{ type: 'text', text: content }], toolName: 'answer_question', schema: Tutored, maxTokens: 1200, urgent: true, signal,
+    job: 'check', system: tutorSystem(card, moment, kindOf(situation, card)), content: [{ type: 'text', text: content }], toolName: 'answer_question', schema: Tutored, maxTokens: 1200, urgent: true, signal,
   }, parse);
   if (said.ok) return said.value;
   // An answer in the wrong language is still an answer. One that gives the card away is not shown.

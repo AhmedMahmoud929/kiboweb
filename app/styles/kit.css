@@ -98,6 +98,7 @@ textarea.field{resize:vertical;line-height:1.8}
 .cap{position:relative;margin:-60px var(--s5) 0;padding:18px 36px;max-width:860px;border-radius:var(--r-field);background:var(--caption);color:var(--on-caption);text-align:center;font-size:var(--text-xl);text-wrap:balance}
 .cap b{font-weight:var(--semibold);color:var(--marker)}
 .cap :focus-visible{outline-color:#fff}
+.kind{display:flex;align-items:center;gap:6px;width:fit-content;color:var(--muted);font-family:var(--font);font-size:var(--text-sm);font-weight:var(--medium);line-height:1.4}.kind .ic{width:16px;height:16px}.cap .kind,.alone .kind{margin:0 auto 4px}.cap .kind{color:inherit;opacity:.8}
 
 /* Skeleton, spinner, progress */
 .sk{display:block;border-radius:var(--r-mark);background:var(--soft);animation:sk 1.4s ease-in-out infinite alternate}

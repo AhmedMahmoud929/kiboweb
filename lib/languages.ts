@@ -96,16 +96,34 @@ interface NativeInfo {
   script: 'Arabic' | 'Latin';
   /** A situation as cards ask it. */
   situation: [string, string];
+  /** The other kinds of question a card can ask. */
+  tell: [string, string];
+  write: [string, string];
+  translate: [string, string];
 }
 
 export const NATIVE_INFO: Record<Native, NativeInfo> = {
-  arz: { name: 'Egyptian Arabic', own: 'العربي المصري', flag: 'eg', tag: 'ar', dir: 'rtl', script: 'Arabic', situation: ['الاجتماع بكرة، والعميل طلب يبقى يوم الاتنين.', 'قول لمديرك.'] },
-  ar: { name: 'Standard Arabic', own: 'العربية الفصحى', flag: 'ar', tag: 'ar', dir: 'rtl', script: 'Arabic', situation: ['الاجتماع غدًا، والعميل يريده يوم الاثنين.', 'أخبر مديرك.'] },
-  en: { name: 'English', own: 'English', flag: 'us', tag: 'en', dir: 'ltr', script: 'Latin', situation: ['The meeting is tomorrow, but the client asked for Monday.', 'Tell your manager.'] },
-  fr: { name: 'French', own: 'Français', flag: 'fr', tag: 'fr', dir: 'ltr', script: 'Latin', situation: ['La réunion est demain, mais le client la veut lundi.', 'Dis-le à ton responsable.'] },
-  de: { name: 'German', own: 'Deutsch', flag: 'de', tag: 'de', dir: 'ltr', script: 'Latin', situation: ['Das Treffen ist morgen, aber der Kunde möchte es am Montag.', 'Sag es deinem Chef.'] },
-  es: { name: 'Spanish', own: 'Español', flag: 'es', tag: 'es', dir: 'ltr', script: 'Latin', situation: ['La reunión es mañana, pero el cliente la quiere el lunes.', 'Díselo a tu jefe.'] },
-  it: { name: 'Italian', own: 'Italiano', flag: 'it', tag: 'it', dir: 'ltr', script: 'Latin', situation: ['La riunione è domani, ma il cliente la vuole lunedì.', 'Dillo al tuo capo.'] },
+  arz: { name: 'Egyptian Arabic', own: 'العربي المصري', flag: 'eg', tag: 'ar', dir: 'rtl', script: 'Arabic', situation: ['الاجتماع بكرة، والعميل طلب يبقى يوم الاتنين.', 'قول لمديرك.'],
+    tell: ['افتكر مرة النت وقّف شغلك.', 'احكي حصل إيه.'], write: ['بتكتب تقرير عن مشروع اتأخر.', 'اكتب السبب في جملة.'],
+    translate: ['أجّلنا السفر عشان أخويا تعب.', 'ترجم الجملة.'] },
+  ar: { name: 'Standard Arabic', own: 'العربية الفصحى', flag: 'ar', tag: 'ar', dir: 'rtl', script: 'Arabic', situation: ['الاجتماع غدًا، والعميل يريده يوم الاثنين.', 'أخبر مديرك.'],
+    tell: ['تذكّر يومًا انقطع فيه الإنترنت وأنت تعمل.', 'احكِ ما حدث.'], write: ['تكتب تقريرًا عن مشروع تأخر.', 'اكتب السبب في جملة.'],
+    translate: ['أجّلنا السفر لأن أخي مرض.', 'ترجم الجملة.'] },
+  en: { name: 'English', own: 'English', flag: 'us', tag: 'en', dir: 'ltr', script: 'Latin', situation: ['The meeting is tomorrow, but the client asked for Monday.', 'Tell your manager.'],
+    tell: ['Think of a day when the internet stopped your work.', 'Tell what happened.'], write: ['You are writing a report about a project that is late.', 'Give the reason in one sentence.'],
+    translate: ['We moved the trip because my brother got ill.', 'Translate the sentence.'] },
+  fr: { name: 'French', own: 'Français', flag: 'fr', tag: 'fr', dir: 'ltr', script: 'Latin', situation: ['La réunion est demain, mais le client la veut lundi.', 'Dis-le à ton responsable.'],
+    tell: ['Pense à un jour où une panne d’internet a bloqué ton travail.', 'Raconte.'], write: ['Tu écris un rapport sur un projet en retard.', 'Donne la raison en une phrase.'],
+    translate: ['On a repoussé le voyage parce que mon frère était malade.', 'Traduis la phrase.'] },
+  de: { name: 'German', own: 'Deutsch', flag: 'de', tag: 'de', dir: 'ltr', script: 'Latin', situation: ['Das Treffen ist morgen, aber der Kunde möchte es am Montag.', 'Sag es deinem Chef.'],
+    tell: ['Denk an einen Tag, an dem das Internet bei der Arbeit ausfiel.', 'Erzähl, was passiert ist.'], write: ['Du schreibst einen Bericht über ein verspätetes Projekt.', 'Nenne den Grund in einem Satz.'],
+    translate: ['Wir haben die Reise verschoben, weil mein Bruder krank war.', 'Übersetze den Satz.'] },
+  es: { name: 'Spanish', own: 'Español', flag: 'es', tag: 'es', dir: 'ltr', script: 'Latin', situation: ['La reunión es mañana, pero el cliente la quiere el lunes.', 'Díselo a tu jefe.'],
+    tell: ['Piensa en un día en que internet te dejó sin trabajar.', 'Cuenta qué pasó.'], write: ['Escribes un informe sobre un proyecto que va con retraso.', 'Da la razón en una frase.'],
+    translate: ['Aplazamos el viaje porque mi hermano se puso enfermo.', 'Traduce la frase.'] },
+  it: { name: 'Italian', own: 'Italiano', flag: 'it', tag: 'it', dir: 'ltr', script: 'Latin', situation: ['La riunione è domani, ma il cliente la vuole lunedì.', 'Dillo al tuo capo.'],
+    tell: ['Pensa a un giorno in cui internet ti ha bloccato il lavoro.', 'Racconta che cosa è successo.'], write: ['Scrivi una relazione su un progetto in ritardo.', 'Spiega il motivo in una frase.'],
+    translate: ['Abbiamo rimandato il viaggio perché mio fratello stava male.', 'Traduci la frase.'] },
 };
 
 /** English explained in English: meanings are then simple words and not translations. */

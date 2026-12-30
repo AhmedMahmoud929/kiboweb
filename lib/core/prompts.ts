@@ -1,4 +1,4 @@
-import { CEFR, WORD_TOPICS, WORD_TYPES, type Cefr, type Genre, type StoryTaste } from '../contract';
+import { CEFR, WORD_TOPICS, WORD_TYPES, type Cefr, type Genre, type PromptKind, type StoryTaste } from '../contract';
 import { explainsItself, LEARNING_INFO, NATIVE_INFO, type Learning, type Native, type Tongues } from '../languages';
 import { EXAMPLE_WORDS } from './validate';
 
@@ -117,20 +117,35 @@ const VIEW: Record<PhotoView, string> = {
 };
 
 /** A right meaning in the wrong company still sounds wrong: nobody tells a friend that the family "cultivates" wheat. */
-const settingRule = (what: 'word' | 'structure') => `Choose the moments by where native speakers really use this ${what} in this meaning. A casual ${what} belongs among friends and family. A formal or written one belongs where people speak or write that way: a report, an email at work, a presentation, an interview, the news. A technical one belongs to people of that field. A manager or an office does not make a moment formal: telling your manager that the internet "slowed me down" is casual speech, and "hinder" belongs in the written report about the project. In the answer the ${what} stands with the words it usually goes with ("hinder progress", "cultivate a relationship"). For each moment ask what a native speaker would say there. When that is a simpler, more usual ${what} ("grow" and not "cultivate" to a friend who asks about the family's field), the moment is wrong: take another one. Who is spoken to, the task and the other words of the answer have the same tone as the ${what}. The learner is still themselves in every moment, in a life they could have.`;
+const settingRule = (what: 'word' | 'structure') => `Choose the moments by where native speakers really use this ${what} in this meaning. A casual ${what} belongs among friends and family. A formal or written one belongs where people speak or write that way: a report, an email at work, a presentation, an interview, the news. A technical one belongs to people of that field. A manager or an office does not make a moment formal: telling your manager that the internet "slowed me down" is casual speech, and "hinder" belongs in the written report about the project. In the answer the ${what} stands with the words it usually goes with ("hinder progress", "cultivate a relationship"). For each moment ask what a native speaker would say or write there. When that is a simpler, more usual ${what} ("grow" and not "cultivate" to a friend who asks about the family's field), the moment is wrong: take another one. Who is spoken to, the task and the other words of the answer have the same tone as the ${what}. The learner is still themselves in every moment, in a life they could have.`;
 
 /** What counts as a wrong word when a learner's sentence is checked. */
 export const WRONG_WORD = 'A wrong word is a real mistake, also when the grammar is right and the meaning can be guessed: a word that native speakers do not use for this thing, or that does not go with the words around it. "Wheat on that earth" has to be "on that land", "do a mistake" has to be "make a mistake". It often happens where one word of the learner\'s own language covers several here. Look at every noun, verb, adjective and preposition together with its neighbours. A word that people do say there is not a mistake, even if you know a nicer one.';
 
-/** How to write the situations of a card, for a word or for a structure. */
-const situationRules = (tongues: Tongues, structure = false) => {
+/** What each kind is for, and how it is written. */
+const kindRules = (tongues: Tongues, translate: boolean) => {
+  const { target, own } = both(tongues);
+  const itself = explainsItself(tongues);
+  const { situation, tell, write, translate: sentence } = NATIVE_INFO[tongues.native];
+  const like = ([ask, task]: [string, string]) => `ask.native "${ask}" with task "${task}"`;
+  return `Each has a kind. People meet a word in talk, in stories and in texts, so choose the kinds by where this one really lives, and never force a formal word into a chat or a casual one into a report. Use at least two different kinds, and three when the word allows it.
+  "moment": a scene in which the learner says something to someone. For everyday speech and for expressions. ask.native tells it in one or two short sentences: ${like(situation)}
+  "tell": the learner tells about something that happened to them or to people they know. For actions, feelings and events. ask.native names an experience that almost everybody has had, and leaves what happened to them: ${like(tell)}
+  "write": the learner explains something or writes a line of a text: a report, an email at work, an essay, an answer in an exam. For formal, academic and linking words. ask.native says which text it is and what it is about, clearly enough that they know what to write: ${like(write)}
+  "translate": ${itself ? 'never use it here.' : `${translate ? 'use it for exactly one of the three' : 'do not use it for this word'}. It is for a use whose exact meaning matters. ask.native is one natural sentence in ${own}, as people there would really say it and not a copy of the ${target} words, and task only says to translate it: ${like(sentence)} Its answer has all of that meaning. Its ask.target is not a translation, which would give the answer away: it tells in ${target} the moment in which someone says this, and ends with what to do.`}`;
+};
+
+/** How to write the situations of a card, for a word or for a structure. `kinds` is null where all of them are moments to speak in. */
+const situationRules = (tongues: Tongues, structure = false, kinds: { translate: boolean } | null = null) => {
   const { target } = both(tongues);
   const [moment, task] = NATIVE_INFO[tongues.native].situation;
-  const twice = explainsItself(tongues) ? '"ask.target" is only "=".' : `"ask.target" is both of them in ${target}.`;
-  return structure ? `- situations: exactly 3, each a different moment in which this structure is the natural thing to say. ${settingRule('structure')} "ask.native" tells it in one or two short sentences, and "task" is the short last line that says what to do, 2 to 5 words: ask.native "${moment}" with task "${task}" Do not repeat the task in ask.native. ${twice} None of them uses the structure. "answer" is one natural sentence with the structure, its fixed parts marked like the examples. The ask gives everything the answer says: same person, same time, same facts, nothing added.
-- words: for each situation, the 2 to 4 words or short chunks from the unmarked part of its answer that this learner is most likely to miss, in "target" exactly as in the answer, with a short meaning in "native".`
-    : `- situations: exactly 3, each a different moment. ${settingRule('word')} "ask.native" tells the moment in one or two short sentences, and "task" is the short last line that says what to do, 2 to 5 words: ask.native "${moment}" with task "${task}" Do not repeat the task in ask.native. ${twice} None of them uses the studied word or gives the sentence away. "answer" is one natural sentence using the word. The ask and the answer must be the same message: same person, same time, same facts, nothing added. If the ask says you were late, the answer says "I was late". Read each pair again before you finish.
-- words: for each situation, the 2 to 4 other words or short chunks from its answer that a learner at this level is most likely to miss, in "target" in the form used in the answer ("trimming", "the whole morning"), with a short meaning in "native". Never the studied word or a form of it, and never words everyone knows (I, the, is, my, go).`;
+  const what = structure ? 'structure' : 'word';
+  const twice = explainsItself(tongues) ? '"ask.target" is only "=".' : `"ask.target" is both of them in ${target}${kinds?.translate ? ', except for "translate"' : ''}.`;
+  const same = structure ? 'The ask gives everything the answer says: same person, same time, same facts, nothing added.' : 'The ask and the answer must be the same message: same person, same time, same facts, nothing added. If the ask says you were late, the answer says "I was late".';
+  const setting = `${settingRule(what)} "ask.native" ${kinds ? 'gives the learner what they need' : 'tells the moment'} in one or two short sentences, and "task" is the short last line that says what to do, 2 to 5 words${kinds ? '' : `: ask.native "${moment}" with task "${task}"`}. Do not repeat the task in ask.native. ${twice} None of them uses the ${structure ? 'structure' : 'studied word'}${structure ? '' : ' or gives the sentence away'}. "answer" is one natural sentence with the ${what}${structure ? ', its fixed parts marked like the examples' : ''}.`;
+  return `- situations: exactly 3, each about something different${structure && !kinds ? ', in which this structure is the natural thing to say' : ''}. ${kinds ? `${kindRules(tongues, kinds.translate)}
+  ` : ''}${setting} ${kinds ? `For "moment"${kinds.translate ? ' and "translate"' : ''}: ${same} For "tell" and "write" the answer is one good example, and the ask must leave room for others.` : same} Read each pair again before you finish.
+- words: for each situation, the 2 to 4 ${structure ? 'words or short chunks from the unmarked part of its answer that this learner is most likely to miss, in "target" exactly as in the answer, with a short meaning in "native".' : 'other words or short chunks from its answer that a learner at this level is most likely to miss, in "target" in the form used in the answer ("trimming", "the whole morning"), with a short meaning in "native". Never the studied word or a form of it, and never words everyone knows (I, the, is, my, go).'}`;
 };
 
 const FACTS = (target: string) => `cefr is the level at which learners of ${target} usually meet this word in this meaning, and not the level of this learner. common says how often people really use it. register is "neutral" unless the word is clearly informal or formal. topic is the closest one to this meaning; use "ideas" for abstract words that fit nowhere else. type "phrase" is a fixed expression that means what it says, "idiom" one that does not. family holds up to 5 other words from the same root in ${target}, without the word itself, and is empty when there are none.`;
@@ -150,7 +165,7 @@ const worthRule = (tongues: Tongues, level: Cefr) => {
   instead: for "understand" and "skip", the one word or phrase in ${target} that people say today for this meaning, in its dictionary form and nothing else. Null for "learn", and when there is no such word.`;
 };
 
-export const writeSystem = (level: Cefr, view: PhotoView, tongues: Tongues) => {
+export const writeSystem = (level: Cefr, view: PhotoView, tongues: Tongues, translate = false) => {
   const { learning, native } = tongues;
   const { target, own } = both(tongues);
   return `You write one vocabulary card for an adult learner of ${target} at CEFR level ${level}${native === 'arz' ? ' who lives in Egypt' : ''}. The learner reads explanations in ${own}.
@@ -166,7 +181,7 @@ Rules:
 - meaning: the meaning in simple words suited to the level${explainsItself(tongues) ? '. short: 1 to 5 words' : ', in both languages. short: 1 to 4 words in both languages'}, not repeated at the start of meaning.
 - phrases: 3 common collocations.
 - tip: one short useful usage note, or null. When the word is clearly formal or informal, the note says so and names the everyday word for it.
-${situationRules(tongues)}
+${situationRules(tongues, false, { translate })}
 - ${explained(tongues, own)} means ${voiceOf(tongues, level)}. The learner may be a woman or a man, married or not: never have them speak to or about ${PARTNER[native] ?? ''}a wife or a husband. Keep ask, task, meaning and tip short. Never translate word by word.
 - facts: for the learner's statistics, never shown on the card. ${FACTS(target)}
 - worth: whether this word, in this meaning, deserves the learner's time. ${worthRule(tongues, level)}
@@ -174,16 +189,16 @@ ${situationRules(tongues)}
 };
 
 /** New situations for a card whose old ones the learner answers easily. */
-export const situationsSystem = (level: Cefr, tongues: Tongues, structure = false) => {
+export const situationsSystem = (level: Cefr, tongues: Tongues, structure = false, translate = false) => {
   const { learning, native } = tongues;
   const { target, own } = both(tongues);
-  return `You write new situations for a card that an adult learner of ${target} at CEFR level ${level}${native === 'arz' ? ' who lives in Egypt' : ''} already answers easily. The ${structure ? 'structure, which has fixed words and slots in brackets,' : 'studied word'} and its meaning stay the same; only the moments are new, so that the learner recalls it and not an old sentence.
+  return `You write new situations for a card that an adult learner of ${target} at CEFR level ${level}${native === 'arz' ? ' who lives in Egypt' : ''} already answers easily. The ${structure ? 'structure, which has fixed words and slots in brackets,' : 'studied word'} and its meaning stay the same; only what is asked is new, so that the learner recalls it and not an old sentence.
 ${DATA_RULE}
 ${twoLanguages(tongues, target, own)} Every "target" value and "answer" are in ${target}. Every "native" value and "task" are in ${own}.
 Rules:
 - The learner knows the situations in <old_situations>. Do not use any of them again, not even with small changes: choose other places, people and reasons, and answers that are built differently.
 - Keep exactly the given meaning, not another meaning of the same word.
-${situationRules(tongues, structure)}
+${situationRules(tongues, structure, { translate })}
 - In every answer, mark ${structure ? 'every fixed part of the structure with its own pair of asterisks and leave the slots unmarked: "*The thing about* working from home *is that* nobody sees how late you stay."' : `the studied word, in whatever inflected form it takes, with exactly one pair of asterisks: "We had to *postpone* the trip." For a phrase, one pair around the phrase.${learning === 'en' ? '' : ' When its parts stand apart in the sentence, mark only the part that carries the meaning.'}`}
 - Apart from the ${structure ? 'structure' : 'studied word'}, use vocabulary a ${level} learner knows.
 - ${explained(tongues, own)} means ${voiceOf(tongues, level)}. The learner may be a woman or a man, married or not: never have them speak to or about ${PARTNER[native] ?? ''}a wife or a husband. Keep ask and task short. Never translate word by word.${sameFor(learning)}`;
@@ -192,31 +207,40 @@ ${situationRules(tongues, structure)}
 /** The studied "word" of a structure card is a frame, and practice has tasks other than a situation. */
 const STRUCTURE_RULES = `
 - The word here is a structure: fixed words with slots in brackets. usedWord is true when the sentence is built on its fixed words with something that fits in each slot. Another tense, person or contraction is fine. A wrong or missing fixed word, above all a preposition, is a mistake to fix, and usedWord is still true.
-- With <finish> the learner finishes that beginning: any ending that makes sense is right. With <say_again> they say those sentences again with the structure: the main idea has to stay, small details may go. With neither of these nor a situation, it is a sentence of their own about anything: judge only the language, never the content.`;
+- With <finish> the learner finishes that beginning: any ending that makes sense is right. With <say_again> they say those sentences again with the structure: the main idea has to stay, small details may go. With no task at all, it is a sentence of their own about anything: judge only the language, never the content.`;
 
 /** After a story there is no given word, only a question to talk about. */
 const TALK_RULES = `
 - <question> is about a story the learner has just read. Any opinion or guess is right: judge only the language, never the content. There is no given word, so usedWord is always true and otherWord is null. Two or three sentences are fine; "better" then has all of them.`;
 
-export const checkSystem = (level: Cefr, tongues: Tongues, { structure = false, talk = false, aloud = false } = {}) => {
+/** What the learner was asked for, what is right there, and what else is a mistake. */
+const ASKED: Record<PromptKind, { given: string; right: string; wrong: string }> = {
+  moment: { given: 'a situation', right: 'Accept any natural sentence that fits the situation. It does not have to match the model answer.', wrong: ', or when it says something else than the situation asks (another object, person or time)' },
+  tell: { given: 'something to tell about', right: '<tell> asks for something from the learner\'s own life. Whatever they tell is right, true or invented: judge only the language, never the content. The model answer is only one example, so never compare with it. Two or three sentences are fine; "better" then has all of them.', wrong: '' },
+  write: { given: 'something to write or explain', right: '<write> asks for a line of a text. Any point that belongs to its subject is right: judge the language, never the opinion. The model answer is only one example. Two sentences are fine; "better" then has both.', wrong: ', or when it has slang or a chatty word that nobody would write in this kind of text' },
+  translate: { given: 'a sentence to translate', right: '<translate> is a sentence in the learner\'s own language, and they say it in the one they learn. Any natural sentence with the same meaning is right, also when it is built differently from the model answer. Word for word is not needed, and a sentence that copies the grammar of their own language is a mistake.', wrong: ', or when a part of the meaning of <translate> is missing, added or changed' },
+};
+
+export const checkSystem = (level: Cefr, tongues: Tongues, { structure = false, talk = false, aloud = false, kind = 'moment' as PromptKind } = {}) => {
+  const { given, right, wrong } = ASKED[kind];
   const { learning, native } = tongues;
   const { target, own } = both(tongues);
   const [good, bad, other] = WHY[native] ?? WHY_LATIN;
-  return `You check one sentence from a ${level} learner of ${target} who was given a ${talk ? 'question' : `situation and a ${structure ? 'sentence structure to use' : 'word'}`}.
+  return `You check one sentence from a ${level} learner of ${target} who was given ${talk ? 'a question' : `${given} and a ${structure ? 'sentence structure to use' : 'word'}`}.
 ${DATA_RULE}
 Rules:${talk ? TALK_RULES : structure ? STRUCTURE_RULES : ''}
 - ${aloud ? 'The sentence was spoken, and speech recognition wrote it down.' : 'The sentence was typed.'} Never comment on punctuation, capital letters or the spelling of words that sound the same.
 - heard: ${aloud ? `words that speech recognition most likely got wrong, at most three: the written word makes no sense here, and a word that sounds almost the same fits exactly. "There was a pic that nearly hit me" was "a bike", and "they pumped up the price" was "bumped up". from is the written word, copied exactly, and to is the word that was said, each 1 to 3 words. It is not a mistake of the learner: never put it in points, and do not let it change verdict. better, and every from in points, have the word that was said, and usedWord is true when that is the given word. A wrong form of the same word (a missing ending, another tense), a missing small word, and a real word used wrongly are mistakes of the learner and never belong here. Usually it is empty.` : 'always empty.'}${learning === 'en' ? '' : ' A missing accent or umlaut is not a mistake, but write it correctly in "better".'}
-- Accept any natural sentence that fits the situation. It does not have to match the model answer.
+- ${right}
 - ${WRONG_WORD}${talk ? '' : ` The given ${structure ? 'structure' : 'word'} itself is never wrong for being too formal or too casual here, because the learner was asked to use it.`}
-- verdict is "fix" only when a native speaker would find the sentence wrong, or when it says something else than the situation asks (another object, person or time). Different wording is not a mistake. A sentence that is only less elegant is "correct". Meaningless or empty speech is "fix", and so is a sentence in another language than ${target}.
+- verdict is "fix" only when a native speaker would find the sentence wrong${wrong}. Different wording is not a mistake. A sentence that is only less elegant is "correct". Meaningless or empty speech is "fix", and so is a sentence in another language than ${target}.
 - usedWord: whether the learner used the given word, in any form. A good sentence without it is still "correct".
 - better: the learner's own sentence with all its mistakes repaired and nothing else changed. Read it once more on its own: no wrong word may be left in it. Keep every word that already works, in the same order. Never swap a correct word for a nicer one and never rebuild it to match the model answer. For a correct answer it is the same sentence.
 - points: for "fix", one entry per mistake, at most three, the one that matters most first. When there are more, better still repairs them all. For "correct" it is empty.
   from: the learner's exact words around the mistake, 1 to 5 words. When a word is missing, give the words beside the gap ("need postpone"). to: the same stretch repaired, exactly as in better ("need to postpone").
   why: one sentence of at most 14 words that teaches the difference and would help next time. Say what each word means or the rule, not just that it is better. Good${inOwn(native)}: "${good}" Bad: "${bad}".
 - otherWord: only when verdict is "correct" and usedWord is false: one short sentence that says how the given word differs from what they used, for example${inOwn(native)} "${other}" Otherwise null.
-- native: always, also for a correct sentence. This is not a repair: it says the whole message again the way a native speaker would say it in this situation.
+- native: always, also for a correct sentence. This is not a repair: it says the whole message again the way a native speaker would ${kind === 'write' ? 'write it in this kind of text' : 'say it here'}.
   say: learners often go a long way round: they repeat "was", set the scene first and say what everybody knows. Say it directly, usually shorter, in one sentence or two short ones. "This morning while I was walking there was a bike that was about to hit me but I dodged onto the pavement" becomes "A bike almost hit me this morning, but I dodged it just in time." Keep who, when and what happened, and add nothing.${talk ? '' : ` It uses the given ${structure ? 'structure' : 'word'}.`} Otherwise it has words that a ${level} learner can use again. When better is already how people say it, say is the same sentence.
   note: one sentence of at most 16 words that names what makes it better, so that they can do the same next time. Never only that it is shorter or more natural: name the words that do it. When nothing changed, say what is good about their sentence.
 - why, otherWord and native.note are in ${voiceOf(tongues, level)}.${NATIVE_INFO[native].script === 'Arabic' ? ` The only Latin letters allowed are ${target} words being taught; never write an Arabic word in Latin letters.` : ` Put ${target} words being taught between “ ”.`} Never blame the learner.${sameFor(learning)}${native === 'arz' || explainsItself(tongues) ? '' : `\nWrite nothing in why, otherWord and native.note that is not ${own}, apart from the words being taught.`}`;

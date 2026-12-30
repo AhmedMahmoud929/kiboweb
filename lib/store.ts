@@ -580,16 +580,11 @@ export function openStore(file: string, now: () => number = Date.now) {
       ) ORDER BY due`, endOfDay(now())).map(toEasy);
     },
     /**
-     * Formal and casual words from before situations had to suit the tone of the word. Which ones they are is noted once.
-     * As above, a card that is due waits until it was reviewed.
+     * Formal and casual words from before a card could ask for more than a moment to speak in. As above, a card that is due waits until it was reviewed.
+     * The others get other kinds of questions when they become easy.
      */
-    toneCards(): EasyCard[] {
-      if (kv('toneLeft') === undefined) putKv('toneLeft', JSON.stringify(all("SELECT id FROM cards WHERE data IS NOT NULL AND json_extract(data, '$.facts.register') IN ('formal', 'informal')").map((r) => String(r.id))));
-      return all("SELECT id, data, past FROM cards WHERE status = 'active' AND paused = 0 AND data IS NOT NULL AND due > ? AND id IN (SELECT value FROM json_each(?)) ORDER BY due", endOfDay(now()), kv('toneLeft') ?? '[]').map(toEasy);
-    },
-    toneDone(id: string): void {
-      putKv('toneLeft', JSON.stringify((JSON.parse(kv('toneLeft') ?? '[]') as string[]).filter((one) => one !== id)));
-    },
+    toneCards: (): EasyCard[] => all(`SELECT id, data, past FROM cards WHERE status = 'active' AND paused = 0 AND data IS NOT NULL AND due > ? AND term NOT LIKE '%[%'
+      AND json_extract(data, '$.facts.register') IN ('formal', 'informal') AND EXISTS (SELECT 1 FROM json_each(data, '$.situations') WHERE json_extract(value, '$.kind') IS NULL) ORDER BY due`, endOfDay(now())).map(toEasy),
     /** Its schedule and reviews stay. False when the card was changed or removed in the meantime. */
     setSituations({ id, data, past, saved }: EasyCard, situations: Situation[]): boolean {
       return Number(run('UPDATE cards SET data = ?, past = ?, fresh_from = reps WHERE id = ? AND data = ?', JSON.stringify({ ...data, situations, ...(data.home ? { home: { ...data.home, situations: [] } } : {}) }), JSON.stringify([...past, ...data.situations].slice(-PAST_KEPT)), id, saved).changes) > 0;

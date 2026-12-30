@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { RATING_NAMES, type CardData, type CheckPoint, type CheckResult, type NativeWay, type Next, type Rating, type Situation } from '@/lib/contract';
+import { RATING_NAMES, type CardData, type CheckPoint, type CheckResult, type NativeWay, type Next, type PromptKind, type Rating, type Situation } from '@/lib/contract';
 import { plain } from '@/lib/core/answers';
 import { frameText, isFrame } from '@/lib/core/frame';
 import { firstLetters, letterCount, sentenceStart, type HintStep } from '@/lib/core/hints';
@@ -17,21 +17,24 @@ import { fullMeaning, Hear, homeMeaning, Key, Mixed, Own } from '../common';
 /** The first letters, once they were asked for: shown, or covered again. `last` when they are the newest hint. */
 interface Letters { letters: 'shown' | 'covered' | null; last: boolean; onToggle: () => void }
 
-/** "Say it with postpone", or its dots while the word has to be remembered. */
-export function AskLine({ fresh, ...props }: { data: CardData; fresh: boolean; hidden: boolean } & Letters) {
-  return <>{fresh && <p className="fresh">New situation</p>}<Asked {...props} /></>;
+/** "Say it with postpone", "Write it with" and so on, or its dots while the word has to be remembered. */
+export function AskLine({ fresh, ...props }: { data: CardData; kind: PromptKind; fresh: boolean; hidden: boolean } & Letters) {
+  return <>{fresh && <p className="fresh">{props.kind === 'moment' ? 'New situation' : 'New question'}</p>}<Asked {...props} /></>;
 }
 
-function Asked({ data, hidden, letters: state, last, onToggle }: { data: CardData; hidden: boolean } & Letters) {
+const VERBS: Record<PromptKind, string> = { moment: 'Say it with', tell: 'Tell it with', write: 'Write it with', translate: 'Translate it with' };
+
+function Asked({ data, kind, hidden, letters: state, last, onToggle }: { data: CardData; kind: PromptKind; hidden: boolean } & Letters) {
   const open = state === 'shown';
-  if (!hidden) return <div className="ask"><span>Say it with</span><Term data={data} /></div>;
-  if (isFrame(data.term) && !state) return <div className="ask"><span>Say it with a structure you learned</span></div>;
+  const verb = VERBS[kind];
+  if (!hidden) return <div className="ask"><span>{verb}</span><Term data={data} /></div>;
+  if (isFrame(data.term) && !state) return <div className="ask"><span>{verb} a structure you learned</span></div>;
   const n = letterCount(data.term);
   const cells = firstLetters(data.term);
   const start = cells.filter((c) => c.kind === 'shown').map((c) => c.char.toUpperCase()).join(', ');
   return (
     <div className="ask" aria-live="polite">
-      <span>Say it with</span>
+      <span>{verb}</span>
       <strong className="mark blank" role="img" aria-label={open ? `Hidden word, starts with ${start}` : `Hidden word, ${n} letters`}>
         {cells.map((c) => (c.kind === 'gap' || (open && c.kind === 'shown') ? c.char : '·')).join('')}
       </strong>

@@ -3,7 +3,7 @@ import { isAppError } from './core/errors';
 import { newSituations } from './core/situations';
 import type { Store } from './store';
 
-/** Writes new situations for cards that became easy, and for older ones whose situations may not suit their word, one at a time in the background. Until they are there, a card keeps its old ones. */
+/** Writes new situations for cards that became easy, and for older formal and casual ones that only ask for a moment to speak in, one at a time in the background. Until they are there, a card keeps its old ones. */
 export function createRefresher(store: Store, deps: () => Deps, onDone: () => void = () => {}) {
   let running = false;
   /** Cards whose reply could not be used. They are tried again after a restart. */
@@ -13,7 +13,7 @@ export function createRefresher(store: Store, deps: () => Deps, onDone: () => vo
   const work = async () => {
     for (let card = next(); card; card = next()) {
       try {
-        if (store.setSituations(card, await newSituations(deps().ai, card.data, card.past))) store.toneDone(card.id);
+        store.setSituations(card, await newSituations(deps().ai, card.data, card.past));
       } catch (error) {
         if (!isAppError(error)) console.error(error);
         // The next card would fail in the same way. The next review tries again.

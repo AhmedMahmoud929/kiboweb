@@ -9,17 +9,18 @@ import { dictionaryForm } from '../lib/core/term';
 import { cardProblems } from '../lib/core/validate';
 import { findTerms, usesTerm } from '../lib/core/words';
 import { tongueOf } from '../lib/languages';
+import type { PromptKind } from '../lib/contract';
 import { openStore } from '../lib/store';
 import { card, fake, plan, written } from './helpers';
 
 const NOON = new Date(2026, 11, 20, 12).getTime();
-const moment = (ask: string, task: string, answer: string) => ({ ask: { native: ask, target: '=' }, task, answer, words: [{ target: 'meeting', native: 'when people sit and talk about work' }, { target: 'Monday', native: 'the day after Sunday' }] });
+const moment = (ask: string, task: string, answer: string, kind: PromptKind = 'moment') => ({ kind, ask: { native: ask, target: '=' }, task, answer, words: [{ target: 'meeting', native: 'when people sit and talk about work' }, { target: 'Monday', native: 'the day after Sunday' }] });
 const english = {
   ...written, short: { native: 'move to a later time', target: '=' }, meaning: { native: 'to do something later than you planned', target: '=' }, tip: null, worth: { verdict: 'learn' as const, why: 'People say it at work every day.', instead: null },
   situations: [
     moment('Two people are ill today.', 'Tell your team.', 'We need to *postpone* the meeting to Monday.'),
     moment('The client is late.', 'Tell your boss.', 'I *postponed* the meeting until Monday.'),
-    moment('Nobody can come this week.', 'Write to them.', 'Can we *postpone* the meeting to Monday?'),
+    moment('Nobody can come this week.', 'Write to them.', 'Can we *postpone* the meeting to Monday?', 'write'),
   ],
 };
 const job = { text: 'postpone', context: null, sure: false, learning: 'en', native: 'en', level: 'B1', isKnown: () => false, onProgress: () => {} } as const;

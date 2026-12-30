@@ -24,8 +24,17 @@ export const CardImage = z.object({ url: z.string(), alt: z.string(), credit: z.
   /** The learner chose it, so nothing takes its place. */
   own: z.boolean().optional() });
 export type CardImage = z.infer<typeof CardImage>;
+/**
+ * What a card asks for. A moment is a scene to speak in, for how people talk. Not every word lives there: something that happened is told,
+ * a formal word is written, and a sentence is translated when its exact meaning matters.
+ */
+export const PROMPT_KINDS = ['moment', 'tell', 'write', 'translate'] as const;
+export const PromptKind = z.enum(PROMPT_KINDS);
+export type PromptKind = z.infer<typeof PromptKind>;
 /** `ask` tells the moment. `task` is its last line, in the native language, which says what to do: "قول لمديرك." */
-export const Situation = z.object({ ask: Bi, task: z.string().min(1).max(80), answer: Marked, words: z.array(HelpWord).min(2).max(4),
+export const Situation = z.object({
+  /** Missing on those written before 30 December 2026 and on structures: they are moments. */
+  kind: PromptKind.optional(), ask: Bi, task: z.string().min(1).max(80), answer: Marked, words: z.array(HelpWord).min(2).max(4),
   /** What to draw for this moment when there is no photo. */
   emoji: z.array(z.string()).optional(),
   /** Its own picture. The first situations have none: they came with the picture of the card. */

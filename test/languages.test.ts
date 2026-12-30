@@ -14,7 +14,7 @@ import { card, fake, plan } from './helpers';
 const situation = { ask: { native: 'La réunion est demain, mais le client la veut lundi.', target: 'Der Kunde will einen anderen Tag.' }, task: 'Dis-le à ton chef.', answer: 'Wir haben das Treffen *verschoben*.', words: [{ target: 'Treffen', native: 'réunion' }, { target: 'haben', native: 'avons' }] };
 const written = {
   ipa: '/x/', short: { native: 'reporter', target: 'auf später legen' }, meaning: { native: 'mettre à plus tard', target: 'etwas später machen' }, example: 'Wir mussten die Reise *verschieben*.',
-  phrases: ['einen Termin verschieben', 'auf Montag verschieben', 'die Reise verschieben'], tip: null, situations: [situation, situation, situation], facts: card.facts,
+  phrases: ['einen Termin verschieben', 'auf Montag verschieben', 'die Reise verschieben'], tip: null, situations: [{ ...situation, kind: 'moment' as const }, { ...situation, kind: 'tell' as const }, { ...situation, kind: 'write' as const }], facts: card.facts,
   worth: { verdict: 'learn' as const, why: 'On le dit tous les jours au travail.', instead: null },
 };
 const german: CardData = { ...card, ...written, learning: 'de', native: 'fr', term: 'verschieben' };
@@ -39,7 +39,8 @@ test('every pair of languages has its own instructions', () => {
         assert.doesNotMatch(text, /undefined|\[object/);
         if (NATIVE_INFO[native].script === 'Latin') assert.doesNotMatch(text, /\p{Script=Arabic}/u, `${learning} ${native}`);
       }
-      assert.ok(splitTask(NATIVE_INFO[native].situation.join(' ')) && isIn(native, NATIVE_INFO[native].situation.join(' ')));
+      for (const kind of ['situation', 'tell', 'write', 'translate'] as const) assert.deepEqual(splitTask(NATIVE_INFO[native][kind].join(' ')), { ask: NATIVE_INFO[native][kind][0], task: NATIVE_INFO[native][kind][1] }, `${kind} ${native}`);
+      assert.ok(isIn(native, (['situation', 'tell', 'write', 'translate'] as const).map((kind) => NATIVE_INFO[native][kind].join(' ')).join(' ')));
     }
   }
 });

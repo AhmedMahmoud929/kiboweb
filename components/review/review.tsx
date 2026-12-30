@@ -13,11 +13,13 @@ import { frameText } from '@/lib/core/frame';
 import { MAX_ANSWER, RATING_NAMES, type CheckResult, type ProviderId, type QueueItem, type Rating } from '@/lib/contract';
 import type { Reason } from '@/lib/core/errors';
 import { mend } from '@/lib/core/heard';
+import { kindOf } from '@/lib/core/kinds';
 import { hintSteps, sentenceStart, type HintStep } from '@/lib/core/hints';
 import { suggestRating } from '@/lib/core/suggest';
 import { LEARNING_INFO, tongueOf } from '@/lib/languages';
 import { problemOf } from '@/lib/providers';
 import { Icon } from '../icon';
+import { KindTag } from '../kind';
 import { Scene } from '../scene';
 import { Moment, Sentence } from '../sentence';
 import { useShell } from '../shell';
@@ -334,7 +336,7 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
   }
 
   const small = isOver ? !(result && result.verdict === 'correct') : phase.at === 'failed' || trouble !== null;
-  const caption = <Moment situation={situation} data={data} />;
+  const caption = <>{!isOver && <KindTag situation={situation} data={data} />}<Moment situation={situation} data={data} /></>;
   const asked = own(tongueOf(situation.ask.native, data));
   const long = situation.ask.native.length + situation.task.length > 140;
   const waiting = queue.slice(at).filter((q) => skipped.has(q.id)).length;
@@ -371,7 +373,7 @@ export function Review({ queue: initial, provider, only = false }: { queue: Queu
         <div className="col">
           {!isOver && first && <p className="fresh">From the start. The grade is for your first try.</p>}
           {!isOver && repeat && !first && <p className="fresh">{only ? 'Just practice. Its next review stays as it is.' : 'Once more'}</p>}
-          {!isOver && <AskLine data={data} fresh={item.fresh && !first} hidden={hidden} letters={!shownSteps.includes('letters') ? null : covered.has('letters') ? 'covered' : 'shown'} last={shownSteps.at(-1) === 'letters'} onToggle={() => toggleHint('letters')} />}
+          {!isOver && <AskLine data={data} kind={kindOf(situation, data)} fresh={item.fresh && !first} hidden={hidden} letters={!shownSteps.includes('letters') ? null : covered.has('letters') ? 'covered' : 'shown'} last={shownSteps.at(-1) === 'letters'} onToggle={() => toggleHint('letters')} />}
           <label className="sr" htmlFor="answer" hidden={!fieldShown}>Your sentence</label>
           <textarea id="answer" ref={field} className="write" hidden={!fieldShown} rows={1} lang={learning} dir="ltr" spellCheck={false} autoComplete="off" maxLength={MAX_ANSWER}
             placeholder={`Type your sentence in ${language}`} readOnly={locked} value={text} onKeyDown={onKeyDown}

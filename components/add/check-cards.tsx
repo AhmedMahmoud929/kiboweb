@@ -11,6 +11,7 @@ import type { Cards } from '@/lib/core/limits';
 import { headword } from '@/lib/core/term';
 import { tongueOf } from '@/lib/languages';
 import { Icon } from '../icon';
+import { KindTag } from '../kind';
 import { PhotoDialog } from '../photo-dialog';
 import { Moment, Sentence } from '../sentence';
 import { useShell } from '../shell';
@@ -146,9 +147,9 @@ function Situations({ data }: { data: CardData }) {
   const [first, ...others] = data.situations;
   return (
     <>
-      {first && <Own native={tongueOf(first.ask.native, data)} className="sit"><Moment situation={first} data={data} /></Own>}
-      {open ? others.map((s) => <Own key={s.ask.native} native={tongueOf(s.ask.native, data)} className="sit"><Moment situation={s} data={data} /></Own>)
-        : <Button type="button" variant="ghost" className="-ml-3.5 mt-1" onClick={() => setOpen(true)}><Icon name="down" />{count(others.length, 'more situation')}</Button>}
+      {first && <Own native={tongueOf(first.ask.native, data)} className="sit"><KindTag situation={first} data={data} /><Moment situation={first} data={data} /></Own>}
+      {open ? others.map((s) => <Own key={s.ask.native} native={tongueOf(s.ask.native, data)} className="sit"><KindTag situation={s} data={data} /><Moment situation={s} data={data} /></Own>)
+        : <Button type="button" variant="ghost" className="-ml-3.5 mt-1" onClick={() => setOpen(true)}><Icon name="down" />{count(others.length, 'more question')}</Button>}
     </>
   );
 }

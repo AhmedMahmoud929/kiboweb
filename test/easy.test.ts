@@ -94,9 +94,12 @@ test('tokens add up by day, purpose and model, and a silent provider is not zero
   assert.deepEqual([950, 1000, 12_440, 999_600, 1_250_000].map(tokens), ['950', '1K', '12.4K', '1M', '1.25M']);
 });
 
-test('formal and casual words from before get situations that suit them, once', async () => {
+test('formal and casual words from before get new kinds of questions, once', async () => {
   const { store, answer } = world();
-  store.setData('c', { ...card, facts: { ...card.facts!, register: 'formal' } });
+  const before = card.situations.map(({ kind: _kind, ...s }) => s);
+  store.setData('c', { ...card, situations: before, facts: { ...card.facts!, register: 'formal' } });
+  store.restore('plain', { ...card, term: 'move', situations: before });
+  store.restore('frame', { ...card, term: 'the thing about [x]', situations: before, facts: { ...card.facts!, register: 'formal' } });
   assert.equal(store.toneCards().length, 0, 'a card that is due may be on the screen');
   answer('good');
   store.restore('new', { ...card, term: 'later', facts: { ...card.facts!, register: 'formal' } });

@@ -6,7 +6,7 @@ import { app } from '@/lib/app';
 
 export const metadata: Metadata = { title: 'Add words' };
 
-const GETS: [IconName, string][] = [['photo', 'A photo'], ['translate', 'Its meaning'], ['speaking', 'Three situations'], ['file', 'An example']];
+const GETS: [IconName, string][] = [['photo', 'A photo'], ['translate', 'Its meaning'], ['speaking', 'Three questions'], ['file', 'An example']];
 
 export default function Page() {
   return (

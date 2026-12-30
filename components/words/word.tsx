@@ -16,6 +16,7 @@ import { plain } from '@/lib/core/answers';
 import { tongueOf } from '@/lib/languages';
 import { Frame } from '../frame';
 import { Icon } from '../icon';
+import { KindTag } from '../kind';
 import { PhotoDialog } from '../photo-dialog';
 import { Scene } from '../scene';
 import { Moment, Sentence, Told } from '../sentence';
@@ -57,7 +58,7 @@ export function WordPage({ id, data, reps, paused, strength, facts, about, said 
         <div className="two">
           <div>
             <section><h2>Example</h2><p className="exs"><Sentence text={data.example} learning={data.learning} /><Hear text={plain(data.example)} learning={data.learning} /></p></section>
-            <section className="mt-8"><h2>Situations</h2><ul className="rows sits">{data.situations.map((s) => <li key={s.ask.native}><Own native={tongueOf(s.ask.native, data)}><Moment situation={s} data={data} /></Own><div className="exs"><Sentence text={s.answer} learning={data.learning} /><Hear text={plain(s.answer)} learning={data.learning} /></div></li>)}</ul></section>
+            <section className="mt-8"><h2>Questions</h2><ul className="rows sits">{data.situations.map((s) => <li key={s.ask.native}><Own native={tongueOf(s.ask.native, data)}><KindTag situation={s} data={data} /><Moment situation={s} data={data} /></Own><div className="exs"><Sentence text={s.answer} learning={data.learning} /><Hear text={plain(s.answer)} learning={data.learning} /></div></li>)}</ul></section>
             {said.length > 0 && (
               <section className="mt-8"><h2>What you said</h2>
                 <ul className="rows saids">{said.map((s) => <li key={s.at}><span className="sm muted">{s.when}</span><div lang={data.learning} dir="ltr"><p className={s.better ? 'muted' : undefined}>{!s.better && <Icon name="check" />}{s.answer}</p>{s.better && <p><Icon name="right" /><span className="sr">Better:</span>{plain(s.better)}</p>}</div></li>)}</ul>
@@ -107,7 +108,7 @@ export function Edit({ id, data, onCancel, onDone, inList }: { id: string; data:
       <div><Label htmlFor="example">Example</Label><Textarea id="example" rows={2} lang={data.learning} value={example} onChange={(e) => setExample(e.target.value)} /></div>
       {situations.map((s, i) => (
         <div key={i} className="grid gap-3">
-          <div><Label htmlFor={`s${i}`}>Situation {i + 1}</Label><Textarea className="own" id={`s${i}`} rows={2} {...own(tongueOf(s.text, data))} value={s.text} onChange={(e) => change(i, { text: e.target.value })} /></div>
+          <div><Label htmlFor={`s${i}`}>Question {i + 1}</Label><Textarea className="own" id={`s${i}`} rows={2} {...own(tongueOf(s.text, data))} value={s.text} onChange={(e) => change(i, { text: e.target.value })} /></div>
           <div><Label htmlFor={`a${i}`}>One good answer</Label><Textarea id={`a${i}`} rows={1} lang={data.learning} value={s.answer} onChange={(e) => change(i, { answer: e.target.value })} /></div>
         </div>
       ))}
