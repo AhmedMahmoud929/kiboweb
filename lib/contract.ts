@@ -509,5 +509,5 @@ export interface Slip extends TalkFix { learning: Learning; native: Native; righ
 export type TalkCard = Pick<TalkRow, 'id' | 'kind' | 'own' | 'level'> & Pick<TalkScene, 'title' | 'place' | 'partner' | 'goals'> & { image: string | null; /** Finished rounds. */ times: number; /** Begun and not finished. */ open: boolean };
 export interface TalkHome { ready: TalkCard[]; done: TalkCard[]; making: TalkKind[]; /** Mistakes that wait to be said right. */ slips: number; habits: { kind: SlipKind; times: number; from: string; to: string }[]; stopped: { reason: Reason; provider: ProviderId } | null }
 
-/** The study of one day so far, and the minutes planned for it. */
-export interface StudyToday { day: number; seconds: number; plan: number }
+/** The study of one day so far and the minutes planned for it, beside all the study towards the hours goal of the language being learned. */
+export interface StudyToday { day: number; seconds: number; plan: number; total: number; goalHours: number }

@@ -62,7 +62,7 @@ let counting: Counting = 'off';
 let shown: StudyNow | null = null;
 const watchers = new Set<() => void>();
 function show() {
-  shown = saved && { ...saved, seconds: saved.seconds + sending + unsent, counting };
+  shown = saved && { ...saved, seconds: saved.seconds + sending + unsent, total: saved.total + sending + unsent, counting };
   for (const tell of watchers) tell();
 }
 /** Today's study up to this second, or null before the server said anything. */

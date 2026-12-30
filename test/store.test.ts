@@ -293,15 +293,16 @@ test('a new card that is not worth learning can be made for the word people say 
 
 test('the study of today counts every kind, beside the plan', () => {
   const { store, clock } = world();
-  store.saveSettings({ dailyMinutes: 120 });
+  store.saveSettings({ dailyMinutes: 120, goalHours: 200 });
   assert.equal(store.studyToday().seconds, 0);
   clock.now += 30_000;
   store.tick(30);
   store.log('watching', 20);
   store.log('watching', 45, true);
-  assert.deepEqual({ ...store.studyToday(), day: 0 }, { day: 0, seconds: 20 * 60 + 30, plan: 120 }, 'yesterday is left out');
+  assert.deepEqual({ ...store.studyToday(), day: 0 }, { day: 0, seconds: 20 * 60 + 30, plan: 120, total: 65 * 60 + 30, goalHours: 200 }, 'yesterday is only in the total');
   store.saveSettings({ learning: 'de' });
   assert.equal(store.studyToday().seconds, 20 * 60 + 30, 'another language is study too');
+  assert.equal(store.studyToday().total, 0, 'but the hours goal is of one language');
   clock.now += DAY;
   assert.equal(store.studyToday().seconds, 0);
 });

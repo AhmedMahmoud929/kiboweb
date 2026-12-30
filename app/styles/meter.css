@@ -1,11 +1,14 @@
 /* Today's study, floating over every page: under the panels and dialogs, over what sticks to the bottom of a page. */
-.meter{position:fixed;z-index:25;left:var(--s4);bottom:var(--s4);display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 16px 6px 8px;border:0;border-radius:var(--r-pill);background:var(--panel);box-shadow:var(--shadow-float);color:var(--muted);font-size:var(--text-sm);line-height:1.2;white-space:nowrap;cursor:pointer;touch-action:none;user-select:none;transition:background-color var(--fast) ease-out}
+.meter{position:fixed;z-index:25;left:var(--s4);bottom:var(--s4);display:flex;align-items:center;gap:var(--s3);min-height:56px;padding:7px 16px 8px 10px;border:0;border-radius:var(--r-panel);background:var(--panel);box-shadow:var(--shadow-float);color:var(--muted);font-size:var(--text-sm);line-height:1.2;white-space:nowrap;cursor:pointer;touch-action:none;user-select:none;transition:background-color var(--fast) ease-out}
 .meter:hover{background:var(--soft)}.meter:active{cursor:grabbing}
 .meter b{color:var(--ink);font-weight:var(--medium)}
 /* A window that got smaller keeps it inside. */
 .meter.at-left{left:min(var(--x),calc(100vw - 180px));right:auto}.meter.at-right{right:min(var(--x),calc(100vw - 180px));left:auto}
-.meter.at-top{top:min(var(--y),calc(100dvh - 56px));bottom:auto}.meter.at-bottom{bottom:min(var(--y),calc(100dvh - 56px));top:auto}
-.meter .dial{position:relative;display:grid;place-items:center;flex:none;width:30px;height:30px}
+.meter.at-top{top:min(var(--y),calc(100dvh - 68px));bottom:auto}.meter.at-bottom{bottom:min(var(--y),calc(100dvh - 68px));top:auto}
+.meter .dial{position:relative;display:grid;place-items:center;flex:none;width:36px;height:36px}
+.meter-said{display:grid;text-align:left}.meter-all{font-size:var(--text-xs)}
+/* The long way: all hours out of the goal. */
+.meter-line{height:4px;margin-top:5px;border-radius:2px;background:var(--soft-hover);overflow:hidden}.meter-line i{display:block;height:100%;border-radius:2px;background:var(--green)}
 .meter .dial svg:first-child{width:100%;height:100%;transform:rotate(-90deg);fill:none;stroke:var(--soft-hover);stroke-width:4}
 .meter .got{stroke:var(--green);stroke-linecap:round;transition:stroke-dasharray var(--slow) var(--ease-out)}
 /* Not counting: the ring is quiet. */
@@ -15,7 +18,7 @@
 @keyframes met{from{transform:scale(.4)}}
 .meter-more:focus-visible{outline:0}.meter-more{width:auto;min-width:250px;max-width:320px}.meter-more h2{font-size:var(--text-md)}.meter-more .btn{margin-top:var(--s4)}
 /* An episode is full down to its corners; the free place is in the bar on top. */
-@media (min-width:761px){body:has(.episode) .meter:not(.at-top,.at-bottom){top:calc((var(--nav) - 44px)/2);bottom:auto;left:150px}}
+@media (min-width:761px){body:has(.episode) .meter:not(.at-top,.at-bottom){top:calc((var(--nav) - 56px)/2);bottom:auto;left:150px}}
 /* A song has its player at the bottom. */
 body:has(.song) .meter:not(.at-top,.at-bottom){bottom:150px}
 @media (max-width:760px){

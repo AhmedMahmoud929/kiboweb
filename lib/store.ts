@@ -612,7 +612,9 @@ export function openStore(file: string, now: () => number = Date.now) {
     /** What was studied today, in any language and outside KiboWeb too, beside the plan for a day. */
     studyToday(): StudyToday {
       const today = dayNumber(now());
-      return { day: today, seconds: Number(one('SELECT sum(seconds) AS s FROM activity WHERE day = ?', today)?.s ?? 0), plan: settings().dailyMinutes };
+      const { dailyMinutes: plan, goalHours, minutesBefore } = settings();
+      const sum = (where: string, value: string | number) => Number(one(`SELECT sum(seconds) AS s FROM activity WHERE ${where} = ?`, value)?.s ?? 0);
+      return { day: today, seconds: sum('day', today), plan, total: Math.max(0, sum('learning', learning()) - minutesBefore * 60), goalHours };
     },
     log(kind: Activity, minutes: number, yesterday = false): number {
       return Number(run('INSERT INTO activity (day, at, kind, seconds, learning, late) VALUES (?, ?, ?, ?, ?, ?)', dayNumber(now()) - Number(yesterday), now(), kind, minutes * 60, learning(), Number(yesterday)).lastInsertRowid);

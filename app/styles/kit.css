@@ -122,7 +122,7 @@ textarea.field{resize:vertical;line-height:1.8}
 .dlg{width:100%;max-width:480px;margin:auto;padding:28px;border-radius:var(--r-scene);background:var(--ground);box-shadow:var(--shadow-float);animation:pop var(--base) var(--ease-out)}
 .dlg .acts{display:flex;justify-content:flex-end;gap:var(--s3);margin-top:var(--s5);flex-wrap:wrap}
 .toast{position:fixed;z-index:50;left:50%;bottom:var(--s6);transform:translateX(-50%);display:flex;align-items:center;gap:var(--s4);min-height:56px;padding:6px 8px 6px 22px;border-radius:var(--r-pill);background:var(--caption);color:#fff;font-size:var(--text-sm);box-shadow:var(--shadow-float);white-space:nowrap}
-body:has(.rv,.fin) .toast{left:var(--s5);bottom:88px;transform:none}.toast .btn{background:transparent;color:#fff;padding:0 14px;text-decoration:underline;text-underline-offset:3px}.toast .key{color:rgb(255 255 255/.72);margin-left:8px;text-decoration:none}.toast .btn:hover{background:rgb(255 255 255/.14)}.toast :focus-visible{outline-color:#fff;outline-offset:-2px}
+body:has(.rv,.fin) .toast{left:var(--s5);bottom:96px;transform:none}.toast .btn{background:transparent;color:#fff;padding:0 14px;text-decoration:underline;text-underline-offset:3px}.toast .key{color:rgb(255 255 255/.72);margin-left:8px;text-decoration:none}.toast .btn:hover{background:rgb(255 255 255/.14)}.toast :focus-visible{outline-color:#fff;outline-offset:-2px}
 
 /* Segmented control (ToggleGroup) */
 .seg{display:inline-flex;padding:4px;border-radius:var(--r-pill);background:var(--soft)}

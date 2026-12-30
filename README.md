@@ -44,7 +44,7 @@ The pyramid is your hours goal: one square is one hour, and it fills from the bo
 
 ![Logging half an hour of watching](docs/images/log-study.webp)
 
-A small counter stays on every page and says how much you studied today, out of the time you planned for a day. It moves while time is counted and turns grey while it isn't. Click it to see what is left, or drag it anywhere.
+A small counter stays on every page and says how much you studied today, out of the time you planned for a day, and how many of your goal's hours you have done. It moves while time is counted and turns grey while it isn't. Click it to see what is left, or drag it anywhere.
 
 ![A review, with the counter of today's study in the corner](docs/images/study-counter.webp)
 

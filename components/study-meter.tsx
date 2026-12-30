@@ -1,12 +1,12 @@
 'use client';
-// How much was studied today, out of the plan. It floats over every page, and can be dragged to any place.
+// How much was studied today, out of the plan, and in all, out of the hours goal. It floats over every page, and can be dragged to any place.
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from 'react';
 import { buttonVariants } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { onStudy, refreshStudy, setStudy, studyNow, type Counting } from '@/lib/client/clock';
-import { duration } from '@/lib/client/format';
+import { duration, hours } from '@/lib/client/format';
 import type { StudyToday } from '@/lib/contract';
 import { Icon } from './icon';
 
@@ -48,10 +48,11 @@ export function StudyMeter({ initial }: { initial: StudyToday }) {
 
   if (HIDDEN.some((page) => path === page || path.startsWith(`${page}/`))) return null;
 
-  const { seconds, plan } = live ?? initial;
+  const { seconds, plan, total, goalHours } = live ?? initial;
   const counting = live?.counting ?? 'off';
   const minutes = Math.floor(seconds / 60);
   const done = minutes >= plan;
+  const all = total / 3600;
 
   const down = (e: PointerEvent<HTMLButtonElement>) => {
     moved.current = false;
@@ -85,18 +86,23 @@ export function StudyMeter({ initial }: { initial: StudyToday }) {
     <Popover open={open} onOpenChange={(next) => { if (!moved.current) setOpen(next); }}>
       <PopoverTrigger asChild>
         <button type="button" className={place ? `meter at-${place.side} at-${place.edge}` : 'meter'} style={style} data-is={done ? 'done' : counting}
-          aria-label={`Studied today: ${duration(minutes)} of ${duration(plan)}`}
+          aria-label={`Studied today: ${duration(minutes)} of ${duration(plan)}. In all: ${hours(all)} of ${goalHours} hours`}
           // The answer being written keeps the cursor.
           onMouseDown={(e) => { writing.current = document.activeElement; e.preventDefault(); }}
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
           <Ring part={plan ? seconds / 60 / plan : 1} done={done} />
-          <span className="num"><b>{duration(minutes)}</b><span className="of"> of {duration(plan)}</span></span>
+          <span className="num meter-said">
+            <span><b>{duration(minutes)}</b><span className="of"> of {duration(plan)}</span></span>
+            <span className="meter-all"><b>{hours(all)}</b> of {goalHours} h</span>
+            <span className="meter-line" aria-hidden="true"><i style={{ width: `${Math.min(100, (all / goalHours) * 100)}%` }} /></span>
+          </span>
         </button>
       </PopoverTrigger>
       <PopoverContent side="top" align="start" className="meter-more" aria-label="Study today"
         onCloseAutoFocus={(e) => { if (writing.current instanceof HTMLElement && writing.current !== document.body && writing.current.isConnected) { e.preventDefault(); writing.current.focus(); } writing.current = null; }}>
         <h2>{done ? 'You did what you planned today' : `${duration(plan - minutes)} left today`}</h2>
         <p className="sm muted">{SAYS[counting]}</p>
+        <p className="sm muted num">{all >= goalHours ? `You reached your ${goalHours} hours.` : `${hours(goalHours - all)} hours left to your goal.`}</p>
         <Link className={buttonVariants({ variant: 'secondary' })} href="/settings#daily"><Icon name="target" />Change the target</Link>
       </PopoverContent>
     </Popover>
