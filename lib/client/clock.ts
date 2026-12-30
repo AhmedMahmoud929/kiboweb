@@ -3,10 +3,10 @@ import type { StudyToday } from '../contract';
 import { dayNumber } from '../days';
 import { api } from './api';
 
-/** Looking at numbers or changing settings is not study. */
-const NOT_STUDY = ['/progress', '/settings', '/usage', '/welcome', '/stories/setup', '/widget', '/studio'];
-/** Whether time on this page counts. A new page counts unless it is listed here. */
-export const isStudy = (path: string) => path !== '/' && !NOT_STUDY.some((page) => path === page || path.startsWith(`${page}/`));
+/** Where something is practised, read or heard. Choosing from a list, adding words, looking at numbers and changing settings is not study. */
+const STUDY = [/^\/(review|practice)$/, /^\/(episode|song|story|talk|words)\/[^/]+$/, /^\/structures\/(?!new$)[^/]+$/, /^\/add\/check$/];
+/** Whether time on this page counts. A new page does not count unless it is listed here. */
+export const isStudy = (path: string) => STUDY.some((page) => page.test(path));
 
 const IDLE = 60_000;
 /** A screen of text that nobody touches counts no longer than this. */

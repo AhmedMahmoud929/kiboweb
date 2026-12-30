@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { isStudy, patience } from '../lib/client/clock';
 
 test('only time on study pages counts', () => {
-  for (const path of ['/review', '/practice', '/talk', '/talk/abc', '/talk/fixes', '/library', '/episode/abc', '/story/abc', '/stories', '/structures/new', '/words', '/words/abc', '/add', '/add/check']) assert.ok(isStudy(path), path);
-  for (const path of ['/', '/progress', '/settings', '/usage', '/welcome', '/stories/setup', '/widget']) assert.ok(!isStudy(path), path);
+  for (const path of ['/review', '/practice', '/talk/abc', '/talk/fixes', '/episode/abc', '/song/abc', '/story/abc', '/structures/abc', '/words/abc', '/add/check']) assert.ok(isStudy(path), path);
+  for (const path of ['/', '/library', '/stories', '/stories/setup', '/talk', '/structures', '/structures/new', '/words', '/studio', '/studio/new', '/studio/abc/voice', '/add', '/add/progress', '/progress', '/settings', '/usage', '/welcome', '/widget']) assert.ok(!isStudy(path), path);
 });
 
 test('the clock waits as long as the text on the screen takes to read', () => {
