@@ -232,6 +232,7 @@ Learn from songs you love, with the music taken out. Drop a song file you have, 
 
 - **Voice only** or **With music**: switch at any moment, and it goes on from the same place. The speaker button beside it turns the song up or down (or press ↑ and ↓).
 - *One by one*, shadowing, starred lines and *Find its structures* work as in the Library.
+- Following line by line needs lyrics with times. When a song has none, *Find lyrics with times* looks again, and *Change the name* in **⋯** helps when the song and its artist were mixed up.
 - When the lyrics run ahead of the voice, open **⋯** and choose *Move the lyrics in time*. Each press moves them by a quarter of a second.
 - **Covers** come from the song file. When it has none, KiboWeb looks for the album's. *Change the cover* shows others, or takes a picture of your own.
 - **No file?** Paste a YouTube link. KiboWeb reads the song's name from the video and finds the lyrics. The song plays in YouTube's own player with the lyrics beside it, and the music stays in.
