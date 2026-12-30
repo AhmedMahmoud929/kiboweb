@@ -104,10 +104,10 @@ export function Segmented<T extends string | number>({ label, value, options, on
 }
 
 /** A dialog; on a phone it comes up from the bottom. The first control with `data-first` gets the focus. */
-export function Modal({ title, onClose, children, wide, alert }: { title: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean; alert?: boolean }) {
+export function Modal({ title, onClose, children, wide, alert, study }: { title: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean; alert?: boolean; /** What it shows is studied, so its time counts. */ study?: boolean }) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent role={alert ? 'alertdialog' : 'dialog'} className={wide ? 'max-w-[760px]' : undefined}
+      <DialogContent {...(study ? { 'data-study': '' } : { 'data-not-study': '' })} role={alert ? 'alertdialog' : 'dialog'} className={wide ? 'max-w-[760px]' : undefined}
         onOpenAutoFocus={(event) => {
           const first = (event.currentTarget as HTMLElement).querySelector<HTMLElement>('[data-first]');
           if (first) { event.preventDefault(); first.focus({ preventScroll: true }); }

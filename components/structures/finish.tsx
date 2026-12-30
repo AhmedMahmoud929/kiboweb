@@ -33,7 +33,7 @@ export function Finish({ from, id, lesson, pictures, said, right, joined, next, 
   const line = said ?? lesson.card.situations[0]?.answer ?? lesson.line;
   const title = !said ? 'Take this line with you' : right >= OWNED ? 'You can say this now' : 'You said it right';
   return (
-    <main className="fin nofoot">
+    <main className="fin nofoot" data-not-study="">
       {today && <Cheers goals={today.goals} />}
       <Place pictures={pictures}>
         <div className="cap quote" lang={lesson.card.learning} dir="ltr"><span><Lit text={line} /></span><Hear text={plain(line)} learning={lesson.card.learning} /></div>

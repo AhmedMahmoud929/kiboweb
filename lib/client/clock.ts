@@ -38,6 +38,8 @@ let unsent = 0;
 let total = 0;
 /** Whether an episode of the library is playing. */
 let playing = false;
+/** Whether what plays was just heard: it can go round and round in an empty room. */
+let round = false;
 
 /** Anything that shows someone is there: also called while listening or reading aloud. */
 export const touch = () => void (active = Date.now());
@@ -46,8 +48,9 @@ export function watch(on: boolean) {
   if (on === playing) return;
   flush();
   playing = on;
-  touch();
 }
+/** Tells the clock that what plays now was just played: then the learner has to show that they are there. */
+export const repeating = (on: boolean) => void (round = on);
 /** Seconds of study counted since the page was opened. */
 export const studiedSeconds = () => total;
 
@@ -89,7 +92,8 @@ export function flush(): Promise<unknown> | undefined {
 export const refreshStudy = () => void (flush() ?? api<StudyToday>('GET', 'activity').then(setStudy, () => {}));
 
 function countingNow(): Counting {
-  if (!isStudy(location.pathname)) return 'off';
+  // The end of a session, waiting for the AI, a dialog that asks something: marked with `data-not-study`. A dialog that teaches has `data-study`.
+  if (!isStudy(location.pathname) || (document.querySelector('[data-not-study]') && !document.querySelector('[data-study]'))) return 'off';
   const still = Date.now() - active;
   // Measured only when it matters: without a touch, the text on the screen stays the same.
   return still > LONGEST || (still > IDLE && still > patience(wordsOnScreen())) ? 'still' : 'on';
@@ -100,7 +104,7 @@ export function startClock(): () => void {
   const events = ['pointerdown', 'pointermove', 'keydown', 'scroll'] as const;
   for (const e of events) window.addEventListener(e, touch, { passive: true, capture: true });
   const timer = setInterval(() => {
-    if (playing) touch();
+    if (playing && !round) touch();
     if (document.hidden) return;
     const before = counting;
     counting = countingNow();

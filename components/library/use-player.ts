@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { touch, watch } from '@/lib/client/clock';
+import { repeating, touch, watch } from '@/lib/client/clock';
 import { hush } from '@/lib/client/voice';
 import { audioPlayer } from '@/lib/client/audio';
 import { ENDED, PLAYING, youtube, type Events, type Player } from '@/lib/client/youtube';
@@ -16,6 +16,8 @@ export function usePlayer(video: string, start: number, rate: number, onEnd: () 
   const player = useRef<Player | null>(null);
   const from = useRef(start);
   const span = useRef<Span | null>(null);
+  /** Where the last part that was played began. */
+  const last = useRef<number | null>(null);
   const speed = useRef(rate);
   const loud = useRef(volume);
   const ended = useRef(onEnd);
@@ -87,6 +89,7 @@ export function usePlayer(video: string, start: number, rate: number, onEnd: () 
       // Another sound of the same thing goes on where this one was.
       if (player.current) from.current = player.current.getCurrentTime();
       watch(false);
+      repeating(false);
       // Audio can be left before it was ready.
       (player.current ?? (audio ? made : null))?.destroy();
       player.current = null;
@@ -104,9 +107,9 @@ export function usePlayer(video: string, start: number, rate: number, onEnd: () 
     player.current.seekTo(to, true);
     player.current.playVideo();
   }, []);
-  const seek = useCallback((to: number) => { span.current = null; move(to); }, [move]);
+  const seek = useCallback((to: number) => { span.current = last.current = null; repeating(false); move(to); }, [move]);
   /** Plays from one time to another, stops there and tells it. */
-  const playSpan = useCallback((a: number, b: number, end: () => void) => { span.current = { from: a, to: b, there: false, end }; move(a); }, [move]);
+  const playSpan = useCallback((a: number, b: number, end: () => void) => { repeating(last.current === a); last.current = a; span.current = { from: a, to: b, there: false, end }; move(a); }, [move]);
   /** Forgets where it should stop. */
   const free = useCallback(() => void (span.current = null), []);
   useEffect(() => { speed.current = rate; player.current?.setPlaybackRate(rate); }, [rate]);

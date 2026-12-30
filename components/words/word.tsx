@@ -102,7 +102,7 @@ export function Edit({ id, data, onCancel, onDone, inList }: { id: string; data:
   const leave = () => (JSON.stringify([meaning, example, situations]) === first ? onCancel() : setAsking(true));
   useKeys({ Escape: leave, 'Ctrl+Enter': save });
   return (
-    <div className="ed">
+    <div className="ed" data-not-study="">
       <Title className={inList ? 'text-2xl' : undefined}>Edit “{frameText(data.term)}”</Title>
       <div><Label htmlFor="meaning">Meaning</Label><Input className="own" id="meaning" {...own(data.native)} autoFocus value={meaning} onChange={(e) => setMeaning(e.target.value)} /></div>
       <div><Label htmlFor="example">Example</Label><Textarea id="example" rows={2} lang={data.learning} value={example} onChange={(e) => setExample(e.target.value)} /></div>

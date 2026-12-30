@@ -162,7 +162,7 @@ export function EpisodePage({ initial, watching, provider }: { initial: EpisodeS
   const problem = stopped && problemOf(stopped.reason, stopped.provider);
   if (mode === 'wait')
     return (
-      <main className="fin nofoot">
+      <main className="fin nofoot" data-not-study="">
         {problem ? (
           <><Trouble {...problem} /><div className="acts"><Button type="button" variant="secondary" size="lg" onClick={() => setMode('watch')}>Back to the episode</Button><Button type="button" size="lg" onClick={() => void act({ do: 'ask' }).then(setState, () => {})}><Icon name="retry" />Try again</Button></div></>
         ) : (
@@ -296,7 +296,7 @@ function End({ episode, learning, quiz, score, missed, native, onBack, onStructu
   const left = quiz.words.filter((w) => !added.has(w.term));
   useKeys({ Escape: onLeave });
   return (
-    <main className="fin nofoot told">
+    <main className="fin nofoot told" data-not-study="">
       <h1>{score ? `${score.right} of ${score.of} right` : 'Episode done'}</h1>
       <p className="muted mt-2" lang={learning}>{episode.name}</p>
       <MissedList missed={missed} story={{ learning, native }} />

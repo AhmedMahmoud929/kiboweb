@@ -90,7 +90,8 @@ export function TextPage({ initial, level, show }: { initial: TextState; level: 
     </DropdownMenu>
   );
   return (
-    <main className="wrap structures of-text">
+    // A list to choose from: what it opens is studied.
+    <main className="wrap structures of-text" data-not-study="">
       <div className="head"><Link className={buttonVariants({ variant: 'ghost', className: '-ml-3.5' })} href="/structures"><Icon name="left" />Structures</Link>{menu}</div>
       {early ? <Finding state={state} /> : (
         <Place pictures={picturesOf(next?.lesson ?? ready[0]?.lesson ?? null, text.video, 'video')}>
@@ -122,7 +123,7 @@ export function TextPage({ initial, level, show }: { initial: TextState; level: 
       )}
       {failed > 0 && !stopped && <Button type="button" variant="secondary" className="mt-5" onClick={() => act('retry')}><Icon name="retry" />Write {failed === 1 ? 'the missing one' : `the ${failed} missing ones`} again</Button>}
       {current && !dialog && <Detail structure={current} moment={moments[current.id]} onAdd={() => add(current.id)} onRemove={() => remove(current)} onClose={() => setOpen(null)} />}
-      {dialog === 'text' && <Modal wide title={<span lang={learning}>{text.title}</span>} onClose={() => setDialog(null)}><Source text={text} structures={structures} onOpen={(id) => { setDialog(null); setOpen(id); }} /></Modal>}
+      {dialog === 'text' && <Modal study wide title={<span lang={learning}>{text.title}</span>} onClose={() => setDialog(null)}><Source text={text} structures={structures} onOpen={(id) => { setDialog(null); setOpen(id); }} /></Modal>}
       {dialog === 'delete' && (
         <Modal alert title="Delete this text?" onClose={() => setDialog(null)}>
           <p className="muted mt-2">Its structures and your practice go with it. The ones in your reviews stay there.</p>
@@ -147,7 +148,7 @@ function Finding({ state: { text, structures } }: { state: TextState }) {
 
 function Detail({ structure: { id, frame, lesson, line, best, cardId, status, right }, moment, onAdd, onRemove, onClose }: { structure: StructureRow; moment: Moment | undefined; onAdd: () => void; onRemove: () => void; onClose: () => void }) {
   return (
-    <Modal wide title={<span className="frame"><Frame term={frame} /></span>} onClose={onClose}>
+    <Modal study wide title={<span className="frame"><Frame term={frame} /></span>} onClose={onClose}>
       <div className="detail">
         <p className="its-line"><Sentence text={line} /><Hear text={line.replaceAll('*', '')} /></p>
         {moment && <MomentPlayer moment={moment} />}

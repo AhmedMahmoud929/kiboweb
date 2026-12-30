@@ -63,7 +63,7 @@ export function Questions({ path, chapter, story, noun = 'story', look, provider
             : <Talk {...step} path={path} question={chapter.talk} provider={provider} />}
         </div>
       </main>
-      {looking && <Modal title={`The ${noun}`} wide onClose={() => setLooking(false)}><div className="look">{look ?? <Tale chapter={chapter} learning={story.learning} />}</div></Modal>}
+      {looking && <Modal study title={`The ${noun}`} wide onClose={() => setLooking(false)}><div className="look">{look ?? <Tale chapter={chapter} learning={story.learning} />}</div></Modal>}
     </div>
   );
 }

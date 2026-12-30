@@ -124,7 +124,7 @@ export function Talk({ talk: first, provider }: { talk: TalkRow; provider: Provi
     return (
       <div className="rv nofoot tk">
         <Top label="Leave" onEnd={leave} esc={false} middle={<span className="sm muted">{talk.scene.title}</span>} />
-        <main className="mid">
+        <main className="mid" data-not-study="">
           {problem ? (
             <>
               <Trouble title="Your feedback didn’t arrive." fix={`${problem.title} ${problem.fix} What you ${talk.kind === 'write' ? 'wrote' : 'said'} is safe.`} />
@@ -155,7 +155,7 @@ export function Talk({ talk: first, provider }: { talk: TalkRow; provider: Provi
       <Top label="Back" onEnd={leave} middle={<span className="sm muted">{KIND[kind].name}</span>} />
       <main>
         <Place pictures={picturesOf(scene.image?.url ?? null, scene.title)}><Own native={talk.native} className="cap">{scene.place}</Own></Place>
-        <div className="col intro">
+        <div className="col intro" data-not-study="">
           <h1 lang={talk.learning}>{scene.title}</h1>
           {scene.partner && <p className="muted">{kind === 'write' ? 'You write to' : 'You talk with'} <span lang={talk.learning}>{scene.partner.name}, {scene.partner.who}</span></p>}
           <Goals told talk={talk} reached={[]} />

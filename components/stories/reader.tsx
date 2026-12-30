@@ -100,7 +100,7 @@ export function Reader({ story, chapter: { id, number, data, readAt, score }, pr
   if (mode === 'end') {
     const over = number === total;
     return (
-      <main className="fin nofoot told">
+      <main className="fin nofoot told" data-not-study="">
         {over && total > 1 && first && <Confetti />}
         <h1>{over && total > 1 ? <>You finished “<span lang={learning}>{title}</span>”</> : result ? `${result.right} of ${result.of} right` : 'Chapter read'}</h1>
         <p className="muted mt-2">{over && total > 1 && result ? `${result.right} of ${result.of} right in the last chapter. ` : ''}{over ? 'The story is on your shelf now.' : later ? '' : `Chapter ${number + 1} comes tomorrow.`}</p>

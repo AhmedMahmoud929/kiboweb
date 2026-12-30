@@ -46,7 +46,7 @@ export function Finish({ done, total, minutes, photo, onContinue }: { done: Done
   const title = left ? `${count(done.length, 'review')} done, ${left} left` : `${count(done.length, 'review')} done${right === done.length ? ', no fixes' : ''}`;
   const heading = <h1 className="cap" style={{ lineHeight: 1.4, fontWeight: 500, ...(photo ? {} : { marginTop: 'var(--s7)' }) }}>{title}</h1>;
   return (
-    <main className="fin nofoot">
+    <main className="fin nofoot" data-not-study="">
       {today && <Cheers goals={today.goals} />}
       {photo ? <Scene image={photo.image} alt={photo.alt}>{heading}</Scene> : heading}
       <dl className="stats">

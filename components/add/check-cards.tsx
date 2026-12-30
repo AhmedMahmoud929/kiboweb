@@ -63,7 +63,7 @@ export function CheckCards() {
     const still = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)} are` : `${names[0]} is`;
     return (
       <main className="wrap">
-        <div className="empty">
+        <div className="empty" data-not-study="">
           <span className="big-tick"><Icon name="check" /></span>
           <h1>{wordsCount(added)} added</h1>
           <p className="muted">{waits ? `${waits < added ? `${added - waits} for today, and ${waits}` : added === 1 ? 'It' : 'They'} ${waits === 1 ? 'waits' : 'wait'} for another day, because of your daily limit.` : `${added === 1 ? 'It is' : 'They are'} due now.`}{names.length > 0 && ` ${still} still waiting to be fixed.`}</p>
@@ -78,7 +78,7 @@ export function CheckCards() {
   if (!failed.length && !ready.length)
     return (
       <main className="wrap">
-        <div className="empty">
+        <div className="empty" data-not-study="">
           <h1>{making ? 'The cards aren’t ready yet' : 'No cards to check'}</h1>
           <p className="muted">{making ? 'You can wait here or come back later.' : 'New cards wait here until you look at them.'}</p>
           <Link className={buttonVariants()} href={making ? '/add/progress' : '/add'}>{making ? 'See the progress' : <><Icon name="plus" />Add words</>}</Link>

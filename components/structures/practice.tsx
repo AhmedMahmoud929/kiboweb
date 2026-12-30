@@ -337,7 +337,7 @@ function Heard({ lesson, video, player, onNext }: Omit<HearingProps, 'moment'> &
           <Button type="button" size="lg" autoFocus onClick={onNext}>My turn<Key>Enter</Key></Button>
         </div>
       </div>
-      {more && <Modal wide title={<span className="frame" lang={learning}><Frame term={card.term} /></span>} onClose={() => setMore(false)}><LessonBody lesson={lesson} /></Modal>}
+      {more && <Modal study wide title={<span className="frame" lang={learning}><Frame term={card.term} /></span>} onClose={() => setMore(false)}><LessonBody lesson={lesson} /></Modal>}
     </>
   );
 }

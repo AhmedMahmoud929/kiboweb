@@ -20,7 +20,7 @@ const HIDDEN = ['/welcome', '/widget'];
 const SAYS: Record<Counting, string> = {
   on: 'Counting now.',
   still: 'Paused. It goes on when you do.',
-  off: 'This page isn’t study, so it doesn’t count.',
+  off: 'This isn’t study, so it doesn’t count.',
 };
 
 function placeKept(): Place | null {
