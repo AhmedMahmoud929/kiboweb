@@ -219,7 +219,7 @@ Videos play in YouTube's own player, podcasts from their makers' own files. Show
 
 ### Studio
 
-Learn from songs you love, with the music taken out. Choose a song file you have, and the Studio finds its lyrics, keeps only the voice, and follows it line by line.
+Learn from songs you love, with the music taken out. Drop a song file you have, and the Studio finds its lyrics, keeps only the voice, and follows it line by line.
 
 ![The Studio with six songs](docs/images/studio.webp)
 
@@ -234,7 +234,7 @@ Learn from songs you love, with the music taken out. Choose a song file you have
 - *One by one*, shadowing, starred lines and *Find its structures* work as in the Library.
 - When the lyrics run ahead of the voice, open **⋯** and choose *Move the lyrics in time*. Each press moves them by a quarter of a second.
 - **Covers** come from the song file. When it has none, KiboWeb looks for the album's. *Change the cover* shows others, or takes a picture of your own.
-- **No file?** Paste a YouTube link. The song plays in YouTube's own player with the lyrics beside it, and the music stays in.
+- **No file?** Paste a YouTube link. KiboWeb reads the song's name from the video and finds the lyrics. The song plays in YouTube's own player with the lyrics beside it, and the music stays in.
 
 The music is taken out in your browser, on your computer; the song is not sent anywhere. The first time you press *Take the music out*, KiboWeb downloads the tool for that (98 MB). A graphics card makes it much faster. Without one it still works, but takes longer than the song itself.
 
