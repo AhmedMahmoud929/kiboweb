@@ -15,7 +15,7 @@ import { useShell } from './shell';
 import { FromEpisode } from './library/from';
 import { Mixed, Own, useMedia } from './common';
 import { FactBadge, TypeBadge } from './words/fact-badge';
-import { WorthIt } from './words/worth';
+import { WorthBadge, WorthWhy } from './words/worth';
 
 const WORD = /([\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*)/u;
 
@@ -231,16 +231,17 @@ export const HelpWords = ({ situation, data }: { situation: Situation; data: Ton
 interface Found { term: string; meaning: string; native: Native; state: 'new' | 'saved' | 'waiting'; id: string | null; pos?: string | null; cefr?: string | null; topic?: string | null; facts?: WordFacts | null; worth?: (Worth & { have: boolean }) | null; /** The expression around the word, which can be a card too. */ phrase?: (Phrase & { have: boolean }) | null; /** The verdict is still being written. */ pending?: boolean }
 
 /** The same type, level and topic labels as on a saved word. A lookup can carry them too. */
-function WordTags({ term, pos, cefr, topic, facts }: { term: string; pos?: string | null; cefr?: string | null; topic?: string | null; facts?: WordFacts | null }) {
+function WordTags({ term, pos, cefr, topic, facts, worth, pending }: { term: string; pos?: string | null; cefr?: string | null; topic?: string | null; facts?: WordFacts | null; worth?: Worth | null | undefined; /** The verdict is still being written. */ pending?: boolean | undefined }) {
   const type = facts?.type ?? pos;
   const level = facts?.cefr ?? cefr;
   const about = facts?.topic ?? topic;
-  if (isFrame(term) || (!type && !level && !about)) return null;
+  if (isFrame(term) || (!type && !level && !about && !worth)) return null;
   return (
     <p className="tags mt-2">
       {type && <TypeBadge pos={type} />}
       {level && <FactBadge by="cefr" value={level} />}
       {about && <FactBadge by="topic" value={about} />}
+      {worth ? <WorthBadge verdict={worth.verdict} /> : pending && <span className="sk" style={{ width: 118, height: 24 }} />}
     </p>
   );
 }
@@ -328,11 +329,11 @@ function WordBody({ word, sentence }: { word: string; sentence: string }) {
       )}
       {data && (
         <>
-          <WordTags term={data.term} pos={data.pos} cefr={data.cefr} topic={data.topic} facts={data.facts} />
+          <WordTags term={data.term} pos={data.pos} cefr={data.cefr} topic={data.topic} facts={data.facts} worth={worth} pending={data.pending} />
           <Own still native={data.native} className={!isFrame(data.term) && (data.facts || data.pos || data.cefr || data.topic) ? 'text-xl mt-2' : 'text-xl'}>{data.meaning}</Own>
           {itself && <InOwn ask={(signal) => apiInPieces<Meaning>('lookup', { word, sentence, own: true }, signal)} />}
-          {worth && <WorthIt worth={worth} have={worth.have} native={data.native} learning={learning} />}
-          {data.pending && <><span role="status" className="sr">Checking whether it is worth learning</span><span className="sk mt-3" style={{ width: '100%', height: 96 }} /></>}
+          {worth && <WorthWhy worth={worth} have={worth.have} native={data.native} learning={learning} />}
+          {data.pending && <><span role="status" className="sr">Checking whether it is worth learning</span><span className="sk mt-2" style={{ width: '85%', height: 20 }} /></>}
           {data.state === 'new' && !data.pending && (
             <div className="mt-4 flex flex-wrap gap-2">
               {instead && <Button type="button" onClick={() => add(instead)}><Icon name="plus" />Add “{instead}”</Button>}

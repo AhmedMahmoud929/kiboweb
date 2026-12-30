@@ -169,6 +169,9 @@ export const Lesson = z.object({
   levelUp: z.string().nullable(),
   /** Beginnings to finish. */
   starts: z.array(z.string()).length(2),
+  /** The level at which learners usually begin to use it, and whether it deserves the time. Missing on lessons from before 30 December 2026 until they are judged. */
+  cefr: z.enum(CEFR).nullish(),
+  worth: Worth.nullish(),
 });
 export type Lesson = z.infer<typeof Lesson>;
 export interface StructureRow {
@@ -209,7 +212,7 @@ export interface TextRow {
   video: Video | null;
 }
 /** What the page of one text follows. */
-export interface TextState { text: Omit<TextRow, 'video'> & { video: string | null }; /** By structure: where it was said. */ moments: Record<string, Moment>; structures: StructureRow[]; busy: boolean; /** Pictures are still being looked for. */ looking: boolean; stopped: { reason: Reason; provider: ProviderId } | null }
+export interface TextState { text: Omit<TextRow, 'video'> & { video: string | null }; /** By structure: where it was said. */ moments: Record<string, Moment>; structures: StructureRow[]; busy: boolean; /** Pictures or verdicts are still on their way. */ looking: boolean; stopped: { reason: Reason; provider: ProviderId } | null }
 /** Finishing a sentence that was begun, or saying one's own in a situation. */
 export const PRACTICE = ['finish', 'say'] as const;
 export type PracticeStep = (typeof PRACTICE)[number];

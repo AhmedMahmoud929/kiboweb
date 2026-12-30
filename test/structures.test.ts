@@ -4,7 +4,7 @@ import { checkPractice } from '../lib/core/check';
 import { AppError } from '../lib/core/errors';
 import { frameKey, markFrame, marksFrame, revealsFrame } from '../lib/core/frame';
 import { firstLetters, sentenceStart } from '../lib/core/hints';
-import { findStructures, writeLesson } from '../lib/core/structures';
+import { findStructures, judgeStructures, writeLesson } from '../lib/core/structures';
 import { cleanTranscript } from '../lib/core/transcript';
 import { openStore } from '../lib/store';
 import { createStructures } from '../lib/structures';
@@ -20,6 +20,7 @@ const taught = {
   short: { native: 'المشكلة إن', target: 'the point is' }, meaning: { native: 'بتقدّم رأيك في حاجة', target: 'to give your main point' },
   situations: [situation, situation, situation], when: 'لما تقول رأيك.', how: 'بعد that جملة كاملة.', trap: null, examples: [answer, '*The thing about* cats *is that* they sleep a lot.'],
   levelUp: null, starts: ['The thing about remote work is that…', 'The thing about cats is that'],
+  cefr: 'B2', worth: { verdict: 'learn', why: 'بتتقال كل يوم في الكلام.', instead: '[x] is that [y]' },
 };
 const job = { frame, line, gloss: 'main point', level: 'B1', learning: 'en', native: 'arz' } as const;
 
@@ -63,6 +64,34 @@ test('a lesson has a card for the reviews, and a bad one is sent back', async ()
   assert.equal(lesson.card.term, frame);
   assert.equal(lesson.line, '*The thing about* building products *is that* nobody tells you when you are done.');
   assert.deepEqual(lesson.starts, ['The thing about remote work is that', 'The thing about cats is that']);
+});
+
+test('a structure has a level and a verdict, and only another structure takes its place', async () => {
+  const lesson = await writeLesson(fake({ teach_structure: [taught] }).ai, job);
+  assert.deepEqual([lesson.cefr, lesson.worth?.verdict, lesson.worth?.instead], ['B2', 'learn', null]);
+  const why = 'قديمة ومحدش بيقولها دلوقتي.';
+  const old = (number: number, instead: string, said = why) => ({ number, cefr: 'C1', worth: { verdict: 'skip', why: said, instead } });
+  const w = fake({ judge_structures: [{ structures: [old(1, 'I wish [x]'), old(2, 'maybe'), old(3, 'x [y]', 'Nobody says it.'), old(9, 'x [y]')] }] });
+  const got = await judgeStructures(w.ai, { level: 'B1', learning: 'en', native: 'arz' }, ['Would that [x]', 'Perchance [x]', 'Lest [x]'].map((f) => ({ frame: f, gloss: 'g' })));
+  assert.deepEqual([...got].map(([i, { worth }]) => [i, worth.instead]), [[0, 'I wish [x]'], [1, null]]);
+});
+
+test('structures from before get their level and verdict in the background, once', async () => {
+  const w = fake({ judge_structures: [{ structures: [{ number: 1, cefr: 'B2', worth: taught.worth }] }] });
+  const lesson = await writeLesson(fake({ teach_structure: [taught] }).ai, job);
+  const store = openStore(':memory:', () => 1_800_000_000_000);
+  const id = store.structures.addText(text);
+  store.structures.setText(id, 'reading');
+  store.structures.setFound(id, { title: 'x', level: 'B2', structures: [{ frame, line, gloss: 'main point' }], known: [] });
+  const one = store.structures.take();
+  assert.ok(one);
+  store.structures.setLesson(one.id, { ...lesson, cefr: undefined, worth: undefined });
+  assert.equal(store.structures.withoutWorth().length, 1);
+  createStructures(store, () => w.deps).start();
+  for (let i = 0; i < 50 && store.structures.withoutWorth().length; i++) await new Promise((go) => setTimeout(go, 5));
+  const { lesson: now } = store.structures.get(one.id);
+  assert.deepEqual([now?.cefr, now?.worth?.verdict, now?.when], ['B2', 'learn', lesson.when]);
+  assert.equal(w.calls.filter((c) => c.toolName === 'judge_structures').length, 1);
 });
 
 test('practice: a begun sentence is judged with its beginning, and one in a situation with that', async () => {

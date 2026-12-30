@@ -8,6 +8,7 @@
 .is-adjective{--tone:var(--adjective);--tone-soft:var(--adjective-soft)}.is-adverb{--tone:var(--adverb);--tone-soft:var(--adverb-soft)}.is-idiom{--tone:var(--idiom);--tone-soft:var(--idiom-soft)}
 .is-phrase{--tone:var(--phrase);--tone-soft:var(--phrase-soft)}.is-connector{--tone:var(--connector);--tone-soft:var(--connector-soft)}.is-other{--tone:var(--other);--tone-soft:var(--other-soft)}
 .is-a1{--tone:var(--on-a1);--tone-soft:var(--a1)}.is-a2{--tone:var(--on-a2);--tone-soft:var(--a2)}.is-b1{--tone:var(--on-b1);--tone-soft:var(--b1)}.is-b2{--tone:var(--on-b2);--tone-soft:var(--b2)}.is-c1{--tone:var(--on-c1);--tone-soft:var(--c1)}.is-c2{--tone:var(--on-c2);--tone-soft:var(--c2)}
+.of-worth.is-learn{--tone:var(--on-right);--tone-soft:var(--right)}.of-worth.is-understand{--tone:var(--on-middling);--tone-soft:var(--middling)}.of-worth.is-skip{--tone:var(--on-wrong);--tone-soft:var(--wrong)}
 .is-due{--tone:var(--ink);--tone-soft:var(--soft)}.is-new{--tone:var(--noun);--tone-soft:var(--ice)}
 .fact-link{display:inline-flex;border-radius:var(--r-mark);text-decoration:none}.fact-link:hover .badge{box-shadow:0 0 0 1.5px currentColor}
 /* The same labels as filters, with how many words each has. */

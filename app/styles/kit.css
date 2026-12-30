@@ -162,10 +162,8 @@ body:has(.rv,.fin) .toast{left:var(--s5);bottom:96px;transform:none}.toast .btn{
 .cap{--touch:rgb(255 255 255/.18)}.cap .translate{color:inherit}.cap .translate:hover,.cap .translate[aria-expanded=true]{color:#fff}
 .in-own{margin-top:var(--s3);padding-top:var(--s3);border-top:1px solid var(--line)}
 .translation{max-width:min(420px,calc(100vw - 24px));font-size:var(--text-md);line-height:1.7}
-/* Whether a tapped word is worth learning. The color is only in the icon and its label. */
-.worth{margin-top:var(--s3);padding:var(--s3) var(--s4);border-radius:var(--r-field);background:var(--soft);font-size:var(--text-sm)}.worth>*+*{margin-top:var(--s1)}
-.worth>b{display:flex;align-items:center;gap:6px;font-weight:var(--medium)}.worth>b .ic{width:18px;height:18px}.worth p b{font-weight:var(--medium)}
-.worth.is-learn>b{color:var(--green)}.worth.is-skip>b{color:var(--danger)}
+/* Why something is worth learning or not, under its badge, and what people say instead. */
+.worth{margin-top:var(--s2);color:var(--muted);font-size:var(--text-sm)}.worth>*+*{margin-top:2px}.worth b{color:var(--ink);font-weight:var(--medium)}
 .whole{display:grid;justify-items:start;gap:var(--s1);margin-top:var(--s4);padding-top:var(--s4);border-top:1px solid var(--line)}.whole>b{font-size:var(--text-lg);font-weight:var(--medium)}.whole>.own{justify-self:stretch}.whole>button{margin-top:var(--s2)}
 .verdict-of{display:flex;flex-wrap:wrap;align-items:end;gap:var(--s2) var(--s3);margin-block:var(--s3)}.verdict-of .worth{flex:0 1 460px;margin-top:0}
 /* Cards by kind: New, Learn, Due. */

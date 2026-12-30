@@ -41,6 +41,7 @@ html[data-theme=dark] { color-scheme: dark; }
   /* Color: a correction in a sentence, what was wrong and what is right. Calm: it teaches, it is not an alarm. */
   --wrong: light-dark(#F9DAD4, #4C2925); --on-wrong: light-dark(#8A231A, #F9C2BA);
   --right: light-dark(#C9EAD8, #1F4C3B); --on-right: light-dark(#0F4232, #C2EED8);
+  --middling: light-dark(#FBE6A2, #4A3C12); --on-middling: light-dark(#5C4300, #F5DC94);
   /* Color: a frozen day */
   --ice: light-dark(#D9EDF9, #1D3747);
   /* Color: the types of words. Each is used for its type only. */

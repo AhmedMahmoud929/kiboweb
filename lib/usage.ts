@@ -7,7 +7,7 @@ const PURPOSES: Record<string, string> = {
   translate: 'Translating sentences', translate_lines: 'Translating sentences',
   describe_words: 'Word facts',
   check_sentence: 'Checking sentences', look_up: 'Explaining tapped words', answer_question: 'Questions about cards',
-  find_structures: 'Structures', teach_structure: 'Structures',
+  find_structures: 'Structures', teach_structure: 'Structures', judge_structures: 'Structures',
   write_story: 'Stories', draw_cover: 'Stories', write_quiz: 'Library questions', find_answer: 'Library questions',
   write_scenes: 'Scenes to talk in', answer_line: 'Speaking and writing', review_talk: 'Speaking and writing', how_to_say: 'Speaking and writing',
   new_situations: 'New situations', reply: 'Tests in Settings',

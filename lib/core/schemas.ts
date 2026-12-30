@@ -70,7 +70,9 @@ export const Extracted = z.object({
   structures: z.array(z.object({ frame: z.string().min(3).max(120), line: z.string().min(1).max(400), gloss: z.string().min(1).max(80) })).max(8),
 });
 export type Extracted = z.infer<typeof Extracted>;
-export const Taught = CardData.pick({ short: true, meaning: true }).extend({ situations: Moments, ...Lesson.omit({ card: true, line: true }).shape });
+export const Taught = CardData.pick({ short: true, meaning: true }).extend({ situations: Moments, ...Lesson.omit({ card: true, line: true }).shape, cefr: z.enum(CEFR), worth: Worth });
+/** For structures whose lessons were written before they had a level and a verdict. */
+export const Judged = z.object({ structures: z.array(z.object({ number: z.number().int(), cefr: z.enum(CEFR), worth: Worth })) });
 
 /** One chapter. `title` and `plan` count only in the first. */
 export const Told = z.object({

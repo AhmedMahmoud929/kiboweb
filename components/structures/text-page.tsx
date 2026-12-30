@@ -19,6 +19,7 @@ import { Frame } from '../frame';
 import { Icon } from '../icon';
 import { Sentence } from '../sentence';
 import { useShell } from '../shell';
+import { StructureTags } from '../words/worth';
 import { LessonBody } from './lesson';
 import { MomentPlayer } from './moment';
 import { Place } from './place';
@@ -112,7 +113,7 @@ export function TextPage({ initial, level, show }: { initial: TextState; level: 
             <li key={s.id}>
               <button type="button" onClick={() => setOpen(s.id)}>
                 <span><span lang={text.learning} dir="ltr"><Marked text={s.line} /></span>
-                  {s.lesson ? <span className="own muted" {...own(s.lesson.card.native)}>{s.lesson.card.short.native}</span>
+                  {s.lesson ? <><span className="own muted" {...own(s.lesson.card.native)}>{s.lesson.card.short.native}</span><StructureTags cefr={s.lesson.cefr} worth={s.lesson.worth} /></>
                     : s.status === 'failed' ? <span className="sm err">Its explanation couldn’t be written</span> : stopped ? <span className="sm muted">Waiting for the AI</span> : <span role="status"><span className="sr">Writing its explanation</span><Gap w={180} h={16} mt={8} /></span>}
                 </span>
                 {s.right >= OWNED ? <span className="got"><Icon name="check" /><span className="sr">You can say it</span></span> : <Icon name="right" />}

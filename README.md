@@ -59,7 +59,7 @@ Paste up to 50 words or phrases, one per line. For each one the AI writes a card
 </tr>
 </table>
 
-You read the cards before they join your words, and can change anything that looks wrong. My words shows the ones that still wait for you, also those you added from a story or a video. Each one says whether the word is worth learning. When people hardly say it any more, one button makes the card for the word they say instead.
+You read the cards before they join your words, and can change anything that looks wrong. My words shows the ones that still wait for you, also those you added from a story or a video. A green, yellow or red label on each one says whether the word is worth learning. When people hardly say it any more, one button makes the card for the word they say instead.
 
 ![Checking new cards, each with its example, its photo and whether it is worth learning](docs/images/add-check.webp)
 
@@ -280,7 +280,7 @@ The music is taken out in your browser, on your computer; the song is not sent a
 
 ### Structures
 
-Some things are not words but shapes: *"The thing about … is that …"*. Give the link of a YouTube video with captions, or paste any text, and KiboWeb finds the sentence structures worth learning in it.
+Some things are not words but shapes: *"The thing about … is that …"*. Give the link of a YouTube video with captions, or paste any text, and KiboWeb finds the sentence structures worth learning in it. Each one has its level and a label: *Worth learning*, *Just understand* or *Don’t bother*, with the reason and what people say instead.
 
 <table>
 <tr>

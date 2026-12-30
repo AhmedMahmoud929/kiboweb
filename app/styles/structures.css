@@ -31,6 +31,7 @@
 @keyframes lit{from{background:transparent;color:inherit}}
 .dlg .src{margin-top:var(--s4)}
 /* All about one structure */
+.ls .tags{margin-bottom:var(--s2)}.picks .tags{margin-top:4px}
 .detail .its-line{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);margin-top:var(--s4);font-size:var(--text-lg);font-weight:var(--light);line-height:1.75}.dlg h2 .frame{font-size:var(--text-xl)}
 .mine{display:flex;align-items:baseline;gap:var(--s3);margin-top:var(--s4);padding:10px 16px;border-radius:var(--r-field);background:var(--panel)}.mine .sm{flex:none;color:var(--green);font-weight:var(--medium)}
 .ls{display:grid;gap:var(--s5);margin-top:var(--s4);text-align:left}.ls .gloss{color:var(--ink);font-size:var(--text-lg)}.ls .usage-two{display:grid;grid-template-columns:1fr 1fr;gap:var(--s5)}.ls section[dir=rtl]{text-align:right}.ls h3{margin-bottom:var(--s1);color:var(--muted);font-size:var(--text-sm);font-weight:var(--regular)}

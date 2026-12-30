@@ -1,7 +1,7 @@
 import { Lesson, Video, type CardData, type StructureRow, type TextRow } from './contract';
 import { AppError } from './core/errors';
 import { markFrame } from './core/frame';
-import type { FoundStructure, FoundText } from './core/structures';
+import type { FoundStructure, FoundText, Judgement } from './core/structures';
 import type { Learning } from './languages';
 
 type Value = string | number | null;
@@ -100,6 +100,9 @@ export function structureStore({ all, one, run, together, now, learning, addCard
     },
     /** Structures that can be practised but have no picture yet. */
     withoutPhoto: (): StructureRow[] => all("SELECT * FROM structures WHERE lesson IS NOT NULL AND removed = 0 AND json_extract(lesson, '$.card.image') IS NULL ORDER BY created_at DESC, position").map(toStructure),
+    /** Structures whose lesson has no level and no verdict yet. */
+    withoutWorth: (): StructureRow[] => all("SELECT * FROM structures WHERE lesson IS NOT NULL AND removed = 0 AND json_extract(lesson, '$.worth') IS NULL ORDER BY created_at DESC, position").map(toStructure),
+    setWorth: (id: string, { cefr, worth }: Judgement) => void run("UPDATE structures SET lesson = json_set(lesson, '$.cefr', ?, '$.worth', json(?)) WHERE id = ? AND lesson IS NOT NULL", cefr, JSON.stringify(worth), id),
     /** Its card gets the picture too, unless it has one. */
     addPhoto(id: string, { image, queries }: Pick<CardData, 'image' | 'queries'>) {
       const values = [JSON.stringify(image), JSON.stringify(queries), id];

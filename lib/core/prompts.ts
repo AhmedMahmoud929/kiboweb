@@ -158,14 +158,23 @@ ${DATA_RULE}
 Each line of <words> has a number, a word and its meaning. Answer with one entry in words for each line, with its number. ${FACTS(LEARNING_INFO[learning].name)}`;
 
 /** An honest verdict: most words are fine, and the few that would sound odd have to be named. */
-const worthRule = (tongues: Tongues, level: Cefr) => {
+const worthRule = (tongues: Tongues, level: Cefr, structure = false) => {
   const { target, own } = both(tongues);
-  return `The learner wants to sound like people do today and has no feeling yet for a word that hardly anyone says, that is old, or that is embarrassing. Judge by how adult native speakers of ${target} really speak and write now, not by the text the word stands in: an old story or a comedy is full of words nobody uses any more.
-  verdict: "learn" when people today really say or write it, also when it is formal, informal, specific or hard: "hinder" is normal in a report, and "leash" is simply the name of a thing. "understand" when the learner will meet it but would sound odd saying it: literary, very formal, of one region or one profession, slang of one group or age, rude or vulgar, or a name. "skip" when it is not worth the time: old-fashioned or dead, also when everybody still understands it ("groovy", "swell"), very rare, slang that is over, or a word that makes people cringe when someone says it seriously.
-  Most words are "learn". Never lower a word only for being informal, new or above the learner's level, and never call one cringe because of your own taste. When you are not sure, choose the kinder verdict and let why say what you are sure of.
+  const what = structure ? 'structure' : 'word';
+  return `The learner wants to sound like people do today and has no feeling yet for a ${what} that hardly anyone says, that is old, or that is embarrassing. Judge by how adult native speakers of ${target} really speak and write now, not by the text the ${what} stands in: an old story or a comedy is full of ${what}s nobody uses any more.
+  verdict: "learn" when people today really say or write it, also when it is formal, informal, specific or hard${structure ? ': "[something] hinges on [the deciding thing]" is normal at work and in the news' : ': "hinder" is normal in a report, and "leash" is simply the name of a thing'}. "understand" when the learner will meet it but would sound odd saying it: literary, very formal, of one region or one profession, slang of one group or age, rude or vulgar${structure ? '' : ', or a name'}. "skip" when it is not worth the time: old-fashioned or dead, also when everybody still understands it (${structure ? '"Would that [something] were [so]"' : '"groovy", "swell"'}), very rare, slang that is over, or a ${what} that makes people cringe when someone says it seriously.
+  Most words are "learn". Never lower a ${what} only for being informal, new or above the learner's level, and never call one cringe because of your own taste. When you are not sure, choose the kinder verdict and let why say what you are sure of.
   why: one sentence of at most 16 words that gives the real reason: who says it, where, or since when nobody does. For "learn", say where it is used. Never only that it is common or useful. It is in ${explainsItself(tongues) ? voiceOf(tongues, level) : VOICE[tongues.native]}.${explainsItself(tongues) ? '' : ` Write nothing in it that is not ${own}, apart from words of ${target} being talked about.`}
-  instead: for "understand" and "skip", the one word or phrase in ${target} that people say today for this meaning, in its dictionary form and nothing else. Null for "learn", and when there is no such word.`;
+  instead: for "understand" and "skip", ${structure ? `the one structure in ${target} that people use today for the same purpose, written like the given one with its slots in brackets, at most 60 characters` : `the one word or phrase in ${target} that people say today for this meaning, in its dictionary form and nothing else`}. Null for "learn", and when there is no such ${what}.`;
 };
+
+const FRAME_LEVEL = 'the CEFR level at which learners usually begin to use this structure themselves. It is not the level of this learner, and not the level of the words in its slots.';
+/** For structures whose lessons were written before they had a level and a verdict. */
+export const judgeSystem = (tongues: Tongues, level: Cefr) => `You judge sentence structures for an adult learner of ${both(tongues).target} at CEFR level ${level}. A structure has fixed words, and slots in brackets.
+${DATA_RULE}
+Each line of <structures> has a number, a structure and what it does. Answer with one entry in structures for each line, with its number.
+- cefr: ${FRAME_LEVEL}
+- worth: whether this structure deserves the learner's time. ${worthRule(tongues, level, true)}${sameFor(tongues.learning)}`;
 
 export const writeSystem = (level: Cefr, view: PhotoView, tongues: Tongues, translate = false) => {
   const { learning, native } = tongues;
@@ -304,7 +313,7 @@ Answer with:
   line: the sentence of the text it is in, copied word for word. Only punctuation and capital letters may be added. At most 35 words: cut a long one at its start or end.
   gloss: a short English label of what it does: "giving the real reason".
 Prefer frames for opinions and hedging, contrast, cause and result, emphasis, telling a story, moving on to the next point, disagreeing politely and answering in an interview, and collocations with a fixed preposition.
-Leave out what a ${level} learner already says: "I think that…", "because…", "there is…", "I want to…", simple comparisons. Leave out two frames that do the same thing, and everything in <already_has>, also when it is worded a little differently.${sameFor(learning)}`;
+Leave out what a ${level} learner already says: "I think that…", "because…", "there is…", "I want to…", simple comparisons. Leave out two frames that do the same thing, frames that native speakers hardly use any more, and everything in <already_has>, also when it is worded a little differently.${sameFor(learning)}`;
 };
 
 export const teachSystem = (level: Cefr, tongues: Tongues) => {
@@ -322,6 +331,8 @@ Rules:
 ${situationRules(tongues, true)}
 - starts: 2 beginnings to finish, each with the fixed words up to the last slot, which is left out: "The thing about remote work is that". Everyday topics, no dots at the end.
 - levelUp: one other way to say the same that sounds more advanced, as a frame with slots, or null.
+- cefr: ${FRAME_LEVEL}
+- worth: whether this structure deserves the learner's time. ${worthRule(tongues, level, true)}
 - Apart from the structure, use vocabulary a ${level} learner knows, and at most ${EXAMPLE_WORDS[level] + 4} words in an example or answer.
 - ${explained(tongues, own)} means ${voiceOf(tongues, level)}. The learner may be a woman or a man, married or not: never have them speak to or about ${PARTNER[native] ?? ''}a wife or a husband. Keep everything short. Never translate word by word.${NATIVE_INFO[native].script === 'Arabic' ? ` Write ${target} words in Latin letters inside the explanation, never in Arabic letters.` : ''}${sameFor(learning)}`;
 };
