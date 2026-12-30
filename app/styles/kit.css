@@ -87,6 +87,9 @@ textarea.field{resize:vertical;line-height:1.8}
  .links a{flex-direction:row;justify-content:flex-start;gap:var(--s3);min-height:44px;padding:0 var(--s4) 0 14px;font-size:var(--text-sm)}.links .n{position:static;margin-left:auto}
 }
 .brand{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;font-size:var(--text-lg);font-weight:var(--semibold);color:var(--ink);text-decoration:none;letter-spacing:-.01em}
+.to-and-fro{display:flex;margin-left:calc(-1*var(--s3))}.to-and-fro .btn[disabled]{background:none;opacity:.45}
+/* A phone goes back by itself, and has no room for them. */
+@media (max-width:480px){.to-and-fro{display:none}}
 .nav .end{margin-left:auto;display:flex;align-items:center;gap:var(--s3)}
 .tabs{display:none}
 .wrap{max-width:calc(var(--page) + 2*var(--s5));margin:0 auto;padding:var(--s5) var(--s5) var(--s9)}

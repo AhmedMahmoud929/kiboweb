@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { useSyncExternalStore } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { count } from '@/lib/client/format';
 import type { Profile } from '@/lib/contract';
@@ -24,6 +25,27 @@ export function Links({ stories }: { stories: boolean }) {
   return <nav className="links" aria-label="Main">{PAGES.filter(([href]) => href !== '/stories' || stories).map(([href, name, icon]) => <Link key={href} href={href} aria-current={isHere(path, href)}><Icon name={icon} />{name}{href === '/words' && notes.length > 0 && <span className="n num" title={`${count(notes.length, 'word')} you noted`}>{notes.length}<span className="sr"> noted</span></span>}</Link>)}</nav>;
 }
 
+/** The browser's own list of visited pages, which TypeScript does not describe yet. An older browser has none, and both buttons stay on. */
+const visited = () => (window as unknown as { navigation?: EventTarget & { canGoBack: boolean; canGoForward: boolean } }).navigation;
+function onMove(change: () => void) {
+  const pages = visited();
+  pages?.addEventListener('currententrychange', change);
+  return () => pages?.removeEventListener('currententrychange', change);
+}
+
+/** To the page before and after this one: the program's own window has no buttons for it. */
+function Steps() {
+  const router = useRouter();
+  const back = useSyncExternalStore(onMove, () => visited()?.canGoBack ?? true, () => false);
+  const forward = useSyncExternalStore(onMove, () => visited()?.canGoForward ?? true, () => false);
+  return (
+    <div className="to-and-fro">
+      <Button type="button" variant="ghost" size="icon" aria-label="Back" title="Back" disabled={!back} onClick={() => router.back()}><Icon name="left" /></Button>
+      <Button type="button" variant="ghost" size="icon" aria-label="Forward" title="Forward" disabled={!forward} onClick={() => router.forward()}><Icon name="right" /></Button>
+    </div>
+  );
+}
+
 export function Nav({ profiles, streak }: { profiles: Profile[]; streak: { count: number; frozen: boolean; done: boolean } }) {
   const path = usePathname();
   const here = (href: string) => isHere(path, href);
@@ -35,6 +57,7 @@ export function Nav({ profiles, streak }: { profiles: Profile[]; streak: { count
     <>
       <header className="nav">
         <Link className="brand" href="/"><Logotype /></Link>
+        <Steps />
         <div className="end">
           <LanguageMenu profiles={profiles} />
           {left > 0 && path !== '/add/progress' && <Link className={buttonVariants({ variant: 'ghost', className: 'num' })} href="/add/progress"><span className="spin" />Making {left}</Link>}
