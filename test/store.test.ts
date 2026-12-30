@@ -290,3 +290,18 @@ test('a new card that is not worth learning can be made for the word people say 
   const [now] = store.batch();
   assert.deepEqual([now?.input, now?.context, now?.status, now?.sure, now?.data], ['cool', 'What a cool party!', 'queued', true, null]);
 });
+
+test('the study of today counts every kind, beside the plan', () => {
+  const { store, clock } = world();
+  store.saveSettings({ dailyMinutes: 120 });
+  assert.equal(store.studyToday().seconds, 0);
+  clock.now += 30_000;
+  store.tick(30);
+  store.log('watching', 20);
+  store.log('watching', 45, true);
+  assert.deepEqual({ ...store.studyToday(), day: 0 }, { day: 0, seconds: 20 * 60 + 30, plan: 120 }, 'yesterday is left out');
+  store.saveSettings({ learning: 'de' });
+  assert.equal(store.studyToday().seconds, 20 * 60 + 30, 'another language is study too');
+  clock.now += DAY;
+  assert.equal(store.studyToday().seconds, 0);
+});

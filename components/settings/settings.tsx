@@ -105,7 +105,7 @@ export function SettingsPage({ profiles, initial, keys: initialKeys, installed, 
           <div><h2><Icon name="target" />Goal</h2><p className="sm muted">For {language.name}. About 200 hours take most people from one level to the next.</p></div>
           <div className="gl"><GoalFields value={{ level, goal, goalHours }} onChange={(g) => put(g, `Goal is now ${g.level} → ${g.goal}, ${g.goalHours} hours`)} /></div>
         </section>
-        <section className="sec">
+        <section className="sec" id="daily">
           <div><h2><Icon name="calendar" />Study a day</h2><p className="sm muted">Your plan for a day. For the streak, {DAY_NEEDS.reviews} reviews or {Math.min(DAY_NEEDS.minutes, dailyMinutes)} minutes are enough.</p></div>
           <div><Daily value={dailyMinutes} onChange={(m) => m !== dailyMinutes && put({ dailyMinutes: m }, `Your plan is now ${duration(m)} a day`)} />
             <Button type="button" variant="secondary" className="mt-4" onClick={() => api<Goals>('GET', 'goals').then(setGoals, (e: unknown) => toast(messageOf(e)))}><Icon name="check" />Choose daily goals</Button>

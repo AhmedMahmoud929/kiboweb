@@ -6,9 +6,14 @@ import { body, route } from '@/lib/http';
 const Minutes = z.number().int().min(1).max(720);
 const Entry = z.union([z.object({ tick: z.number().min(1).max(60), library: z.boolean().optional() }), z.object({ kind: z.enum(ACTIVITIES), minutes: Minutes, yesterday: z.boolean().optional() })]);
 
+export const dynamic = 'force-dynamic';
+export const GET = route(async () => app().store.studyToday());
 export const POST = route(async (request) => {
   const entry = await body(request, Entry);
-  if ('tick' in entry) return app().store.tick(entry.tick, entry.library ? 'library' : 'site');
+  if ('tick' in entry) {
+    app().store.tick(entry.tick, entry.library ? 'library' : 'site');
+    return app().store.studyToday();
+  }
   return { id: app().store.log(entry.kind, entry.minutes, entry.yesterday) };
 });
 export const PATCH = route(async (request) => {

@@ -508,3 +508,6 @@ export interface TalkRow { id: string; learning: Learning; native: Native; level
 export interface Slip extends TalkFix { learning: Learning; native: Native; right: number }
 export type TalkCard = Pick<TalkRow, 'id' | 'kind' | 'own' | 'level'> & Pick<TalkScene, 'title' | 'place' | 'partner' | 'goals'> & { image: string | null; /** Finished rounds. */ times: number; /** Begun and not finished. */ open: boolean };
 export interface TalkHome { ready: TalkCard[]; done: TalkCard[]; making: TalkKind[]; /** Mistakes that wait to be said right. */ slips: number; habits: { kind: SlipKind; times: number; from: string; to: string }[]; stopped: { reason: Reason; provider: ProviderId } | null }
+
+/** The study of one day so far, and the minutes planned for it. */
+export interface StudyToday { day: number; seconds: number; plan: number }

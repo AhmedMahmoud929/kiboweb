@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/client/api';
-import { flush, startClock } from '@/lib/client/clock';
+import { refreshStudy, startClock } from '@/lib/client/clock';
 import { speak } from '@/lib/client/voice';
 import type { Batch, Voice } from '@/lib/contract';
 import { THEME_COOKIE, type Theme } from '@/lib/theme';
@@ -67,7 +67,7 @@ export function Shell({ initial, theme: first, voice, sounds, learning, native, 
 
   const refreshBatch = useCallback(() => void api<Batch>('GET', 'batch').then(setBatch, () => {}), []);
   // The minutes shown on the next page should include this one.
-  useEffect(() => void flush(), [path]);
+  useEffect(refreshStudy, [path]);
   // A review makes new words old ones, and a word can have been deleted.
   const seen = useRef(path);
   useEffect(() => {

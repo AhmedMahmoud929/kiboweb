@@ -1,0 +1,25 @@
+/* Today's study, floating over every page: under the panels and dialogs, over what sticks to the bottom of a page. */
+.meter{position:fixed;z-index:25;left:var(--s4);bottom:var(--s4);display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 16px 6px 8px;border:0;border-radius:var(--r-pill);background:var(--panel);box-shadow:var(--shadow-float);color:var(--muted);font-size:var(--text-sm);line-height:1.2;white-space:nowrap;cursor:pointer;touch-action:none;user-select:none;transition:background-color var(--fast) ease-out}
+.meter:hover{background:var(--soft)}.meter:active{cursor:grabbing}
+.meter b{color:var(--ink);font-weight:var(--medium)}
+/* A window that got smaller keeps it inside. */
+.meter.at-left{left:min(var(--x),calc(100vw - 180px));right:auto}.meter.at-right{right:min(var(--x),calc(100vw - 180px));left:auto}
+.meter.at-top{top:min(var(--y),calc(100dvh - 56px));bottom:auto}.meter.at-bottom{bottom:min(var(--y),calc(100dvh - 56px));top:auto}
+.meter .dial{position:relative;display:grid;place-items:center;flex:none;width:30px;height:30px}
+.meter .dial svg:first-child{width:100%;height:100%;transform:rotate(-90deg);fill:none;stroke:var(--soft-hover);stroke-width:4}
+.meter .got{stroke:var(--green);stroke-linecap:round;transition:stroke-dasharray var(--slow) var(--ease-out)}
+/* Not counting: the ring is quiet. */
+.meter:is([data-is=still],[data-is=off]) .got{stroke:var(--muted)}
+.meter .dial .ic{position:absolute;width:16px;height:16px;stroke-width:3;color:var(--on-green)}
+.meter[data-is=done] .dial{border-radius:50%;background:var(--green);animation:met .5s cubic-bezier(.2,1.5,.4,1)}.meter[data-is=done] .dial svg:first-child{display:none}
+@keyframes met{from{transform:scale(.4)}}
+.meter-more:focus-visible{outline:0}.meter-more{width:auto;min-width:250px;max-width:320px}.meter-more h2{font-size:var(--text-md)}.meter-more .btn{margin-top:var(--s4)}
+/* An episode is full down to its corners; the free place is in the bar on top. */
+@media (min-width:761px){body:has(.episode) .meter:not(.at-top,.at-bottom){top:calc((var(--nav) - 44px)/2);bottom:auto;left:150px}}
+/* A song has its player at the bottom. */
+body:has(.song) .meter:not(.at-top,.at-bottom){bottom:150px}
+@media (max-width:760px){
+ .meter:not(.at-top,.at-bottom){bottom:104px}body:has(.song) .meter:not(.at-top,.at-bottom){bottom:220px}
+ .meter{left:var(--s3);padding-right:12px}.meter .of{display:none}
+ body:has(.tabs) .meter:not(.at-top,.at-bottom){bottom:calc(76px + env(safe-area-inset-bottom))}
+}

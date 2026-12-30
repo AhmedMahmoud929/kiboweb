@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
 import { Shell } from '@/components/shell';
+import { StudyMeter } from '@/components/study-meter';
 import { app } from '@/lib/app';
 import { GROUND, readTheme, THEME_COOKIE } from '@/lib/theme';
 import './globals.css';
@@ -22,7 +23,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
   const { voice, sounds, learning, native, home } = app().store.settings();
   return (
     <html lang="en" dir="ltr" data-theme={theme}>
-      <body><Shell initial={app().batch()} theme={theme} voice={voice} sounds={sounds} learning={learning} native={native} home={home}>{children}</Shell></body>
+      <body><Shell initial={app().batch()} theme={theme} voice={voice} sounds={sounds} learning={learning} native={native} home={home}>{children}<StudyMeter initial={app().store.studyToday()} /></Shell></body>
     </html>
   );
 }

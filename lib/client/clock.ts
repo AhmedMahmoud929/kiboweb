@@ -1,4 +1,6 @@
 // Counts the time spent studying. It pauses after a minute without activity (later where there is text to read), while the tab is hidden and on pages that are not study.
+import type { StudyToday } from '../contract';
+import { dayNumber } from '../days';
 import { api } from './api';
 
 /** Looking at numbers or changing settings is not study. */
@@ -49,12 +51,48 @@ export function watch(on: boolean) {
 /** Seconds of study counted since the page was opened. */
 export const studiedSeconds = () => total;
 
+/** `on` while time is counted, `still` when nobody seems to be there, `off` on a page that is not study. */
+export type Counting = 'on' | 'still' | 'off';
+export interface StudyNow extends StudyToday { counting: Counting }
+/** Sent, and not answered yet. */
+let sending = 0;
+/** What the server said last. It knows the other tabs and what was logged by hand. */
+let saved: StudyToday | null = null;
+let counting: Counting = 'off';
+let shown: StudyNow | null = null;
+const watchers = new Set<() => void>();
+function show() {
+  shown = saved && { ...saved, seconds: saved.seconds + sending + unsent, counting };
+  for (const tell of watchers) tell();
+}
+/** Today's study up to this second, or null before the server said anything. */
+export const studyNow = () => shown;
+export function onStudy(tell: () => void): () => void {
+  watchers.add(tell);
+  return () => void watchers.delete(tell);
+}
+export function setStudy(today: StudyToday) {
+  saved = today;
+  show();
+}
+
 /** Sends what is not saved yet. */
 export function flush(): Promise<unknown> | undefined {
   const seconds = Math.min(60, unsent);
   if (seconds < 1) return;
   unsent = 0;
-  return api('POST', 'activity', { tick: seconds, library: playing }).catch(() => (unsent += seconds));
+  sending += seconds;
+  return api<StudyToday>('POST', 'activity', { tick: seconds, library: playing })
+    .then((today) => { sending -= seconds; setStudy(today); }, () => { sending -= seconds; unsent += seconds; });
+}
+/** Saves what is left, and asks how much today has: the plan or the time may have been changed somewhere else. */
+export const refreshStudy = () => void (flush() ?? api<StudyToday>('GET', 'activity').then(setStudy, () => {}));
+
+function countingNow(): Counting {
+  if (!isStudy(location.pathname)) return 'off';
+  const still = Date.now() - active;
+  // Measured only when it matters: without a touch, the text on the screen stays the same.
+  return still > LONGEST || (still > IDLE && still > patience(wordsOnScreen())) ? 'still' : 'on';
 }
 
 export function startClock(): () => void {
@@ -63,17 +101,21 @@ export function startClock(): () => void {
   for (const e of events) window.addEventListener(e, touch, { passive: true, capture: true });
   const timer = setInterval(() => {
     if (playing) touch();
-    if (!isStudy(location.pathname) || document.hidden) return;
-    const still = Date.now() - active;
-    // Measured only when it matters: without a touch, the text on the screen stays the same.
-    if (still > LONGEST || (still > IDLE && still > patience(wordsOnScreen()))) return;
-    total++;
-    if (++unsent >= SEND_EVERY) flush();
+    if (document.hidden) return;
+    const before = counting;
+    counting = countingNow();
+    // Midnight: the new day starts from zero.
+    if (saved && saved.day !== dayNumber(Date.now())) saved = { ...saved, day: dayNumber(Date.now()), seconds: 0 };
+    if (counting === 'on') {
+      total++;
+      if (++unsent >= SEND_EVERY) flush();
+    }
+    if (counting === 'on' || counting !== before) show();
   }, 1000);
-  document.addEventListener('visibilitychange', flush);
+  document.addEventListener('visibilitychange', refreshStudy);
   return () => {
     clearInterval(timer);
-    document.removeEventListener('visibilitychange', flush);
+    document.removeEventListener('visibilitychange', refreshStudy);
     for (const e of events) window.removeEventListener(e, touch, { capture: true });
   };
 }

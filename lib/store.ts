@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { Card } from 'ts-fsrs';
-import { CardData, EASY_AFTER, SETUP_STEPS, Settings, type CardImage, type Activity, type Counted, type CardError, type CardRow, type CheckResult, type Phrase, type QueueItem, type Rating, type Said, type SetupStep, type Situation, type Strength, type Usage, type UsageRow, type WordFacts, type Worth } from './contract';
+import { CardData, EASY_AFTER, SETUP_STEPS, Settings, type CardImage, type Activity, type Counted, type CardError, type CardRow, type CheckResult, type Phrase, type QueueItem, type Rating, type Said, type SetupStep, type Situation, type Strength, type StudyToday, type Usage, type UsageRow, type WordFacts, type Worth } from './contract';
 import { minutesFor, shareOf, USUAL, type Cards } from './core/limits';
 import { AppError } from './core/errors';
 import type { Photo } from './core/deps';
@@ -608,6 +608,11 @@ export function openStore(file: string, now: () => number = Date.now) {
         else run("INSERT INTO activity (day, at, kind, seconds, learning) VALUES (?, ?, ?, ?, ?)", day, at, kind, counted, learning());
         game.studied(counted, last);
       });
+    },
+    /** What was studied today, in any language and outside KiboWeb too, beside the plan for a day. */
+    studyToday(): StudyToday {
+      const today = dayNumber(now());
+      return { day: today, seconds: Number(one('SELECT sum(seconds) AS s FROM activity WHERE day = ?', today)?.s ?? 0), plan: settings().dailyMinutes };
     },
     log(kind: Activity, minutes: number, yesterday = false): number {
       return Number(run('INSERT INTO activity (day, at, kind, seconds, learning, late) VALUES (?, ?, ?, ?, ?, ?)', dayNumber(now()) - Number(yesterday), now(), kind, minutes * 60, learning(), Number(yesterday)).lastInsertRowid);
