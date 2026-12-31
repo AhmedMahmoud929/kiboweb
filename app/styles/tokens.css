@@ -6,6 +6,7 @@ html[data-theme=dark] { color-scheme: dark; }
 :root {
   /* Color: surfaces */
   --ground: light-dark(#F3F6F3, #0F1613);        /* page background */
+  --stage: light-dark(#A5DDC5, #1B4335);         /* behind Kibo in the setup */
   --panel: light-dark(#FFFFFF, #19221E);         /* fields, rows, popovers, dialogs */
   --soft: light-dark(#DFE7E1, #25322C);          /* secondary buttons, selected nav, tracks */
   --soft-hover: light-dark(#CFDBD3, #314139);

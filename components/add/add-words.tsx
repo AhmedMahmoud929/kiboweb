@@ -19,7 +19,7 @@ import { Key } from '../common';
 const DRAFT = 'words-draft';
 
 /** Where words are pasted: on Add words, and as the last step of the first run. */
-export function AddWords({ saved, first, skip }: { saved: { id: string; term: string }[]; first?: boolean; skip?: ReactNode }) {
+export function AddWords({ saved, first, skip, onCount }: { saved: { id: string; term: string }[]; first?: boolean; skip?: ReactNode; /** How many are written, each time it changes. */ onCount?: (words: number) => void }) {
   const router = useRouter();
   const { batch, setBatch, learning } = useShell();
   const [text, setText] = useState('');
@@ -30,6 +30,7 @@ export function AddWords({ saved, first, skip }: { saved: { id: string; term: st
   const [error, setError] = useState('');
 
   const words = parseWords(text);
+  useEffect(() => onCount?.(words.length), [words.length, onCount]);
   // The examples can be used as they are.
   const offer = first && !text.trim() ? LEARNING_INFO[learning].examples : null;
   const mine = new Map(saved.map((w) => [normaliseInput(w.term), w.id]));

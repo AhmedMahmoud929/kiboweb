@@ -8,9 +8,9 @@ import { Label } from '@/components/ui/label';
 import { RadioCard, RadioGroup } from '@/components/ui/radio-group';
 import type { TestResult } from '@/lib/app';
 import { api, messageOf } from '@/lib/client/api';
-import { count } from '@/lib/client/format';
+import { count, duration } from '@/lib/client/format';
 import { useKeys } from '@/lib/client/use-keys';
-import type { Cefr, ProviderId, Settings, SetupStep } from '@/lib/contract';
+import { MAX_WORDS, type Cefr, type ProviderId, type Settings, type SetupStep } from '@/lib/contract';
 import { DAY_NEEDS } from '@/lib/core/streak';
 import { anotherThan, LEARNING, LEARNING_INFO, NATIVE_INFO, type Learning, type Taught } from '@/lib/languages';
 import { PROVIDER_INFO, type KeyName, type KeyState, type Problem } from '@/lib/providers';
@@ -43,34 +43,40 @@ export function Welcome({ step: saved, installed, keys, settings: initial }: { s
     setSettings((await api<{ settings: Settings }>('PATCH', 'settings', patch)).settings);
     await go(next);
   };
-  const language = LEARNING_INFO[settings.learning];
+  if (step === 'intro') return <main className="fr greet"><Intro settings={settings} onSave={() => go('languages')} /></main>;
   return (
-    <main className="fr">
-      <span className="brand"><Logotype /></span>
-      {step !== 'intro' && <ol className="steps" aria-label={`Setup, step ${at + 1} of ${STEPS.length}`}>{STEPS.map(([s, name], i) => <li key={s} className={i === at ? 'on' : i < at ? 'ok' : ''} aria-current={i === at ? 'step' : undefined}>{name}</li>)}</ol>}
-      {step === 'intro' && <Intro settings={settings} onSave={() => go('languages')} />}
+    // Each step starts with Kibo's first words again.
+    <main key={step} className="fr">
       {step === 'languages' && <Languages settings={settings} onBack={back} onSave={(patch) => save(patch, 'level')} />}
       {step === 'level' && <Level settings={settings} onBack={back} onSave={(patch) => save(patch, 'plan')} />}
       {step === 'plan' && <Plan settings={settings} onBack={back} onSave={(patch) => save(patch, 'ai')} />}
       {step === 'ai' && <Connect settings={settings} installed={installed} keys={keys} onBack={back} onSave={(patch) => save(patch, 'photos')} />}
       {step === 'photos' && <Photos state={keys.PIXABAY_API_KEY} onBack={back} onNext={() => go('words')} />}
-      {step === 'words' && (
-        <>
-          <Title step="words" title={`Add your first ${language.name} words`}>Paste a few words you met this week, one per line.</Title>
-          <AddWords first saved={[]} skip={<div className="flex gap-1"><Button type="button" variant="ghost" onClick={back}>Back</Button><Button type="button" variant="ghost" onClick={() => go('done')}>Skip for now</Button></div>} />
-        </>
-      )}
+      {step === 'words' && <Words settings={settings} onBack={back} onSkip={() => go('done')} />}
     </main>
   );
 }
 
-/** The question of a step, with Kibo doing it beside. */
-function Title({ step, title, id, children }: { step: Exclude<Open, 'intro'>; title: string; id?: string; children: ReactNode }) {
+/** What Kibo says, and its language when it isn't English. */
+type Line = { text: string; lang?: string };
+
+/** One question: Kibo on one side, who answers every choice, and what to choose on the other. */
+function Ask({ step, says: { text, lang }, title, id, note, children }: { step: Exclude<Open, 'intro'>; says: Line; title: string; id?: string; note?: ReactNode; children: ReactNode }) {
+  const at = STEPS.findIndex(([s]) => s === step);
   return (
-    <div className="title">
-      <div><h1 id={id}>{title}</h1><p className="muted">{children}</p></div>
-      <img src={`/welcome/${step}.webp`} alt="" width={136} height={136} />
-    </div>
+    <>
+      <aside className="kibo">
+        <span className="brand"><Logotype /></span>
+        <div className="bubble" role="status"><p key={text} lang={lang} dir="auto">{text}</p></div>
+        <img key={`${step} ${text}`} src={`/welcome/${step}.webp`} alt="" width={480} height={480} />
+      </aside>
+      <section className="kibo-ask">
+        <ol className="steps" aria-label={`Setup, step ${at + 1} of ${STEPS.length}`}>{STEPS.map(([s, name], i) => <li key={s} className={i === at ? 'on' : i < at ? 'ok' : ''} aria-current={i === at ? 'step' : undefined}>{name}</li>)}</ol>
+        <h1 id={id}>{title}</h1>
+        {note && <p className="muted">{note}</p>}
+        {children}
+      </section>
+    </>
   );
 }
 
@@ -102,7 +108,7 @@ function Foot({ onBack, save, busy, error, note, label = 'Continue' }: { onBack?
   );
 }
 
-const COMES_BACK = ['Tomorrow', 'In 4 days', 'In 2 weeks', 'In 2 months'];
+const COMES_BACK = ['1 day', '4 days', '2 weeks', '2 months'];
 
 /** What KiboWeb is, shown with a real card. */
 function Intro({ settings: { learning, native }, onSave }: Step<void>) {
@@ -112,25 +118,24 @@ function Intro({ settings: { learning, native }, onSave }: Step<void>) {
   const [before, word, after] = LEARNING_INFO[learning].answer.split('*');
   return (
     <>
-      <img className="hello" src="/welcome/intro.webp" alt="" width={1534} height={764} />
-      <h1 className="mt-6">Learn new words by using them</h1>
-      <p className="muted">KiboWeb turns the words you meet into small situations, and you answer with a sentence of your own.</p>
+      <span className="brand"><Logotype /></span>
+      <div className="hello"><div><img src="/welcome/intro.webp" alt="" width={1534} height={764} /><p>Hi, I’m Kibo!</p></div></div>
+      <h1>Learn new words by using them</h1>
       <ol className="tour">
         <li>
-          <div><h2>You get a situation</h2><p className="sm muted">A small moment from real life, with the word to use.</p></div>
+          <h2>I give you a situation</h2>
           <p className="say own" {...own(native)}>{moment} <b>{task}</b></p>
         </li>
         <li>
-          <div><h2>You say it your way</h2><p className="sm muted">Type it or speak. AI checks your sentence and explains any mistake.</p></div>
+          <h2>You say it your way</h2>
           <div className="reply"><p lang={learning}>{before}<span className="mark in">{word}</span>{after}</p><p className="verdict"><Icon name="check" />Correct</p></div>
         </li>
         <li>
-          <div><h2>It comes back in time</h2><p className="sm muted">Each word returns when you’re about to forget it. Easy ones wait longer.</p></div>
-          <ul className="back">{COMES_BACK.map((when) => <li key={when}>{when}</li>)}</ul>
+          <h2>It comes back in time</h2>
+          <div className="reply"><p>Just before you forget it.</p><ul className="back">{COMES_BACK.map((when) => <li key={when}>{when}</li>)}</ul></div>
         </li>
       </ol>
-      <p className="sm muted">Later you also get videos to watch, sentence structures to make your own, and stories written with your words.</p>
-      <Foot {...saving} label="Set it up" note={account ? 'Your words are saved with your account.' : 'Your words are saved on this computer.'} />
+      <Foot {...saving} label="Let’s start" note={account ? 'Your words are saved with your account.' : 'Your words are saved on this computer.'} />
     </>
   );
 }
@@ -138,46 +143,59 @@ function Intro({ settings: { learning, native }, onSave }: Step<void>) {
 function Languages({ settings, onBack, onSave }: Step<Pick<Settings, 'learning' | 'native' | 'home'>> & { onBack: () => void }) {
   const [learning, setLearning] = useState(settings.learning);
   const [{ native, home }, setExplains] = useState<Explains>(settings);
+  const [says, say] = useState<Line>({ text: 'First things first. What are we learning?' });
   const saving = useSave({ learning, native, home }, onSave);
+  const explain = (next: Explains) => {
+    setExplains(next);
+    if (next.native !== native) say({ text: NATIVE_INFO[next.native].agreed, lang: NATIVE_INFO[next.native].tag });
+  };
   const learn = (next: Learning) => {
     setLearning(next);
+    say({ text: LEARNING_INFO[next].hello, lang: next });
     setExplains({ native: native === learning ? next : anotherThan(next, native), home: anotherThan(next, home) });
   };
   const [moment, task] = NATIVE_INFO[native].situation;
   const [before, word, after] = LEARNING_INFO[learning].answer.split('*');
   return (
-    <>
-      <Title step="languages" id="q" title="Which language are you learning?">You can change it later, or learn more than one.</Title>
+    <Ask step="languages" says={says} id="q" title="Choose your language" note="You can change it later, or learn more than one.">
       <RadioGroup aria-labelledby="q" className="mt-5 grid-cols-2 sm:grid-cols-3" value={learning} onValueChange={(l) => learn(l as Learning)}>
         {LEARNING.map((l) => <RadioCard key={l} value={l} autoFocus={l === settings.learning}><Flag of={LEARNING_INFO[l].flag} /><span><b lang={l}>{LEARNING_INFO[l].own}</b>{l !== 'en' && <small>{LEARNING_INFO[l].name}</small>}</span></RadioCard>)}
       </RadioGroup>
-      <div className="mt-8"><ExplainsPicker big id="native" value={{ native, home }} learning={learning} onChange={setExplains} /></div>
+      <div className="mt-8"><ExplainsPicker big id="native" value={{ native, home }} learning={learning} onChange={explain} /></div>
       <figure className="sample">
         <figcaption>A card will look like this</figcaption>
         <p className="say own" {...own(native)}>{moment} <b>{task}</b></p>
         <p className="reply" lang={learning}>{before}<span className="mark in">{word}</span>{after}</p>
       </figure>
       <Foot {...saving} onBack={onBack} />
-    </>
+    </Ask>
   );
 }
 
+/** What Kibo answers to each level. */
+const TO_LEVEL: Record<Taught, string> = {
+  A1: 'Good place to start. We’ll keep it short and simple.',
+  A2: 'You can already tell a small story. Let’s make it longer.',
+  B1: 'You get by already. Next, we make you sound natural.',
+  B2: 'Nice. Now we go after the words you keep avoiding.',
+  C1: 'Show-off! I’ll save the hard ones for you.',
+};
 const TAUGHT = ['A1', 'A2', 'B1', 'B2', 'C1'] as const satisfies readonly Taught[];
 
 function Level({ settings, onBack, onSave }: Step<Pick<Settings, 'level' | 'goal' | 'goalHours'>> & { onBack: () => void }) {
   const [level, setLevel] = useState<Cefr>(settings.level);
+  const [says, say] = useState(`Read these to me. How far can you go in ${LEARNING_INFO[settings.learning].name}?`);
   // The next step starts from a goal that fits this level.
   const same = level === settings.level;
   const saving = useSave({ level, goal: same ? settings.goal : levelsAbove(level)[0] ?? 'C2', goalHours: same ? settings.goalHours : HOURS_A_LEVEL }, onSave);
-  const { name, levels } = LEARNING_INFO[settings.learning];
+  const { levels } = LEARNING_INFO[settings.learning];
   return (
-    <>
-      <Title step="level" id="q" title={`How much ${name} do you know?`}>Choose the last sentence you understand without help. If you’re just starting, choose the first.</Title>
-      <RadioGroup aria-labelledby="q" className="mt-6" value={level} onValueChange={(l) => setLevel(l as Cefr)}>
+    <Ask step="level" says={{ text: says }} id="q" title="Which is the last one you understand?" note="Without help. If you’re just starting, choose the first.">
+      <RadioGroup aria-labelledby="q" className="mt-6" value={level} onValueChange={(l) => { setLevel(l as Taught); say(TO_LEVEL[l as Taught]); }}>
         {TAUGHT.map((l) => <RadioCard key={l} value={l} autoFocus={l === settings.level} className="level"><span className="code">{l}</span><span><q lang={settings.learning}>{levels[l]}</q><small>{LEVEL_NAMES[l]}</small></span></RadioCard>)}
       </RadioGroup>
       <Foot {...saving} onBack={onBack} />
-    </>
+    </Ask>
   );
 }
 
@@ -198,21 +216,24 @@ function Plan({ settings, onBack, onSave }: Step<Pick<Settings, 'goal' | 'goalHo
   const [dailyMinutes, setDaily] = useState(settings.dailyMinutes);
   const saving = useSave({ goal, goalHours, dailyMinutes }, onSave);
   const above = levelsAbove(level);
+  // Kibo counts again after every change.
+  const [touched, touch] = useState(false);
+  const says = touched ? `${duration(dailyMinutes)} a day takes you to ${goal} in about ${pace(goalHours, dailyMinutes)}.` : `You’re at ${level} now. How far do we go?`;
+  const change = <T,>(set: (value: T) => void) => (value: T) => { touch(true); set(value); };
   const choose = (next: Cefr) => { setGoal(next); setHours((above.indexOf(next) + 1) * HOURS_A_LEVEL); };
   return (
-    <>
-      <Title step="plan" title="Where do you want to get?">You’re at {level} now, {LEVEL_NAMES[level].toLowerCase()}.</Title>
+    <Ask step="plan" says={{ text: says }} title="Where do you want to get?">
       <h2 className="mt-7 mb-3">My goal</h2>
-      <Segmented label="Goal" value={goal} options={above.map((l) => ({ value: l, label: l }))} onChange={choose} />
+      <Segmented label="Goal" value={goal} options={above.map((l) => ({ value: l, label: l }))} onChange={change(choose)} />
       <p className="sm muted mt-2">{LEVEL_NAMES[goal]}</p>
       <h2 className="mt-7 mb-3"><label htmlFor="hours">Study time to get there</label></h2>
-      <div className="max-w-[220px]"><Hours id="hours" value={goalHours} onChange={setHours} /></div>
+      <div className="max-w-[220px]"><Hours id="hours" value={goalHours} onChange={change(setHours)} /></div>
       <p className="sm muted mt-2">About {HOURS_A_LEVEL} hours a level for most people. Films, reading and lessons count too, not only cards.</p>
       <h2 className="mt-7 mb-3">Every day</h2>
-      <Daily live value={dailyMinutes} onChange={setDaily} />
-      <p className="sm muted mt-2">{goalHours} hours at this pace take about {pace(goalHours, dailyMinutes)}. Busy days are fine: {DAY_NEEDS.reviews} reviews or {Math.min(DAY_NEEDS.minutes, dailyMinutes)} minutes keep your streak.</p>
+      <Daily live value={dailyMinutes} onChange={change(setDaily)} />
+      <p className="sm muted mt-2">Busy days are fine: {DAY_NEEDS.reviews} reviews or {Math.min(DAY_NEEDS.minutes, dailyMinutes)} minutes keep your streak.</p>
       <Foot {...saving} onBack={onBack} />
-    </>
+    </Ask>
   );
 }
 
@@ -252,12 +273,18 @@ function Connect({ settings, installed, keys, onBack, onSave }: Step<Pick<Settin
   };
   useKeys({ Enter: test });
 
+  const says = testing ? `One moment. I’m asking ${info.short} for an example.`
+    : problem ? 'Hmm, that didn’t work. Here is what to do.'
+    : !chosen ? 'I need a brain to write and check your cards. Whose?'
+    : info.kind === 'program' ? `${info.short} it is. I’ll use the account you already have.`
+    : usable(provider) ? `${info.short} it is. Your key is already here.`
+    : info.free ? `${info.short} is free! Get a key, and paste it for me.`
+    : `${info.short} works with a key. Paste it, and I’ll try it.`;
   const card = (p: ProviderId, note?: string) => (
     <RadioCard key={p} value={p} disabled={!installed[p] || testing} autoFocus={p === provider}><Logo provider={p} /><span><b>{PROVIDER_INFO[p].short}</b><small><span className={PROVIDER_INFO[p].free && 'free'}>{PROVIDER_INFO[p].tag}</span>{note && `, ${note}`}</small></span></RadioCard>
   );
   return (
-    <>
-      <Title step="ai" id="q" title="Who should write and check your cards?">Choose one to start. In Settings each job can have its own.</Title>
+    <Ask step="ai" says={{ text: says }} id="q" title="Choose your AI" note="One is enough to start. In Settings each job can have its own.">
       {provider !== 'gemini' && (
         <div className="offer">
           <Logo provider="gemini" />
@@ -283,13 +310,13 @@ function Connect({ settings, installed, keys, onBack, onSave }: Step<Pick<Settin
         )}
         {problem && <div className="mt-5"><Trouble {...problem} /></div>}
         <div className="foot">
-          {testing ? <span className="sm muted" role="status">Asking {info.short} for one example</span> : <Button type="button" variant="ghost" onClick={onBack}>Back</Button>}
+          {testing ? <span /> : <Button type="button" variant="ghost" onClick={onBack}>Back</Button>}
           <Button key={problem ? 'again' : 'test'} size="lg" autoFocus={Boolean(problem)} disabled={!ready} aria-busy={testing || undefined}>
             {testing ? <><span className="spin" />Testing</> : <>{problem ? <><Icon name="retry" />Test again</> : 'Test and continue'}<Key>Enter</Key></>}
           </Button>
         </div>
       </form>
-    </>
+    </Ask>
   );
 }
 
@@ -305,8 +332,7 @@ function Photos({ state, onBack, onNext }: { state: KeyState; onBack: () => void
     await onNext();
   });
   return (
-    <>
-      <Title step="photos" title="Add a photo to every card">A photo makes the situation easier to picture. Your AI picks the one that fits. With a free Pixabay key you get better ones. Without it, KiboWeb looks in open collections, and draws a picture when nothing fits.</Title>
+    <Ask step="photos" says={{ text: key ? 'Thanks! Better photos are coming.' : state.from ? 'Your key is already here. Shall we go on?' : 'A photo helps a word stick. This one is up to you.' }} title="Better photos, for free" note="With a Pixabay key there are more photos to choose from. Without it, I look in open collections, and draw a picture when nothing fits.">
       <form onSubmit={(e) => { e.preventDefault(); if (ready) save(); }}>
         {!state.from && (
           <ol className="how">
@@ -328,6 +354,19 @@ function Photos({ state, onBack, onNext }: { state: KeyState; onBack: () => void
           </div>
         </div>
       </form>
-    </>
+    </Ask>
+  );
+}
+
+function Words({ settings: { learning }, onBack, onSkip }: { settings: Settings; onBack: () => void; onSkip: () => void }) {
+  const [words, setWords] = useState(0);
+  const says = !words ? 'Last one! Which words did you meet this week?'
+    : words > MAX_WORDS ? `That’s a lot! ${MAX_WORDS} at a time, please.`
+    : words === 1 ? 'One word is a start. Any more?'
+    : `${words} words! I can’t wait to use them.`;
+  return (
+    <Ask step="words" says={{ text: says }} title={`Your first ${LEARNING_INFO[learning].name} words`} note="Paste a few, one per line.">
+      <AddWords first saved={[]} onCount={setWords} skip={<div className="flex gap-1"><Button type="button" variant="ghost" onClick={onBack}>Back</Button><Button type="button" variant="ghost" onClick={onSkip}>Skip for now</Button></div>} />
+    </Ask>
   );
 }

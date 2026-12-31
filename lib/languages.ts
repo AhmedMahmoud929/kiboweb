@@ -24,6 +24,8 @@ interface LearningInfo {
   /** What to do in a situation that doesn't say it. */
   say: string;
   voiceTest: string;
+  /** What Kibo says when it is chosen in the setup. */
+  hello: string;
   /** What someone at this level can read without help. */
   levels: Record<Taught, string>;
 }
@@ -31,7 +33,7 @@ interface LearningInfo {
 export const LEARNING_INFO: Record<Learning, LearningInfo> = {
   en: {
     name: 'English', own: 'English', flag: 'us', speech: 'en-US', accent: 'General American', examples: ['refund', 'run out of', 'reliable'],
-    answer: 'We need to *postpone* the meeting to Monday.', say: 'What do you say?', voiceTest: 'This is how fast English is read to you.',
+    answer: 'We need to *postpone* the meeting to Monday.', say: 'What do you say?', voiceTest: 'This is how fast English is read to you.', hello: 'Good choice. Let’s talk!',
     levels: {
       A1: 'I live in a small flat with my brother.',
       A2: 'Last weekend we went to the beach, but it was too cold to swim.',
@@ -42,7 +44,7 @@ export const LEARNING_INFO: Record<Learning, LearningInfo> = {
   },
   de: {
     name: 'German', own: 'Deutsch', flag: 'de', speech: 'de-DE', accent: 'Standard German', examples: ['Termin', 'aufgeben', 'zuverlässig'],
-    answer: 'Wir müssen das Treffen auf Montag *verschieben*.', say: 'Was sagst du?', voiceTest: 'So schnell wird dir Deutsch vorgelesen.',
+    answer: 'Wir müssen das Treffen auf Montag *verschieben*.', say: 'Was sagst du?', voiceTest: 'So schnell wird dir Deutsch vorgelesen.', hello: 'Sehr gut. Los geht’s!',
     levels: {
       A1: 'Ich wohne mit meinem Bruder in einer kleinen Wohnung.',
       A2: 'Letztes Wochenende waren wir am Strand, aber es war zu kalt zum Schwimmen.',
@@ -53,7 +55,7 @@ export const LEARNING_INFO: Record<Learning, LearningInfo> = {
   },
   fr: {
     name: 'French', own: 'Français', flag: 'fr', speech: 'fr-FR', accent: 'Standard French', examples: ['rendez-vous', 'se rendre compte', 'fiable'],
-    answer: 'Il faut *reporter* la réunion à lundi.', say: 'Qu’est-ce que tu dis ?', voiceTest: 'Voici à quelle vitesse le français t’est lu.',
+    answer: 'Il faut *reporter* la réunion à lundi.', say: 'Qu’est-ce que tu dis ?', voiceTest: 'Voici à quelle vitesse le français t’est lu.', hello: 'Très bien. On y va !',
     levels: {
       A1: 'J’habite dans un petit appartement avec mon frère.',
       A2: 'Le week-end dernier, nous sommes allés à la plage, mais il faisait trop froid pour se baigner.',
@@ -64,7 +66,7 @@ export const LEARNING_INFO: Record<Learning, LearningInfo> = {
   },
   es: {
     name: 'Spanish', own: 'Español', flag: 'es', speech: 'es-ES', accent: 'Castilian Spanish', examples: ['cita', 'darse cuenta', 'fiable'],
-    answer: 'Tenemos que *aplazar* la reunión al lunes.', say: '¿Qué dices?', voiceTest: 'Así de rápido se te lee en español.',
+    answer: 'Tenemos que *aplazar* la reunión al lunes.', say: '¿Qué dices?', voiceTest: 'Así de rápido se te lee en español.', hello: '¡Genial! ¡Vamos!',
     levels: {
       A1: 'Vivo en un piso pequeño con mi hermano.',
       A2: 'El fin de semana pasado fuimos a la playa, pero hacía demasiado frío para bañarse.',
@@ -75,7 +77,7 @@ export const LEARNING_INFO: Record<Learning, LearningInfo> = {
   },
   it: {
     name: 'Italian', own: 'Italiano', flag: 'it', speech: 'it-IT', accent: 'Standard Italian', examples: ['appuntamento', 'rendersi conto', 'affidabile'],
-    answer: 'Dobbiamo *rimandare* la riunione a lunedì.', say: 'Che cosa dici?', voiceTest: 'Ecco a che velocità ti viene letto l’italiano.',
+    answer: 'Dobbiamo *rimandare* la riunione a lunedì.', say: 'Che cosa dici?', voiceTest: 'Ecco a che velocità ti viene letto l’italiano.', hello: 'Perfetto. Andiamo!',
     levels: {
       A1: 'Abito in un piccolo appartamento con mio fratello.',
       A2: 'Lo scorso fine settimana siamo andati al mare, ma faceva troppo freddo per fare il bagno.',
@@ -94,6 +96,8 @@ interface NativeInfo {
   tag: string;
   dir: 'rtl' | 'ltr';
   script: 'Arabic' | 'Latin';
+  /** What Kibo says when it is chosen to explain, in the setup. */
+  agreed: string;
   /** A situation as cards ask it. */
   situation: [string, string];
   /** The other kinds of question a card can ask. */
@@ -103,25 +107,25 @@ interface NativeInfo {
 }
 
 export const NATIVE_INFO: Record<Native, NativeInfo> = {
-  arz: { name: 'Egyptian Arabic', own: 'العربي المصري', flag: 'eg', tag: 'ar', dir: 'rtl', script: 'Arabic', situation: ['الاجتماع بكرة، والعميل طلب يبقى يوم الاتنين.', 'قول لمديرك.'],
+  arz: { name: 'Egyptian Arabic', own: 'العربي المصري', flag: 'eg', tag: 'ar', dir: 'rtl', script: 'Arabic', agreed: 'تمام، هشرحلك بالمصري.', situation: ['الاجتماع بكرة، والعميل طلب يبقى يوم الاتنين.', 'قول لمديرك.'],
     tell: ['افتكر مرة النت وقّف شغلك.', 'احكي حصل إيه.'], write: ['بتكتب تقرير عن مشروع اتأخر.', 'اكتب السبب في جملة.'],
     translate: ['أجّلنا السفر عشان أخويا تعب.', 'ترجم الجملة.'] },
-  ar: { name: 'Standard Arabic', own: 'العربية الفصحى', flag: 'ar', tag: 'ar', dir: 'rtl', script: 'Arabic', situation: ['الاجتماع غدًا، والعميل يريده يوم الاثنين.', 'أخبر مديرك.'],
+  ar: { name: 'Standard Arabic', own: 'العربية الفصحى', flag: 'ar', tag: 'ar', dir: 'rtl', script: 'Arabic', agreed: 'حسنًا، سأشرح لك بالفصحى.', situation: ['الاجتماع غدًا، والعميل يريده يوم الاثنين.', 'أخبر مديرك.'],
     tell: ['تذكّر يومًا انقطع فيه الإنترنت وأنت تعمل.', 'احكِ ما حدث.'], write: ['تكتب تقريرًا عن مشروع تأخر.', 'اكتب السبب في جملة.'],
     translate: ['أجّلنا السفر لأن أخي مرض.', 'ترجم الجملة.'] },
-  en: { name: 'English', own: 'English', flag: 'us', tag: 'en', dir: 'ltr', script: 'Latin', situation: ['The meeting is tomorrow, but the client asked for Monday.', 'Tell your manager.'],
+  en: { name: 'English', own: 'English', flag: 'us', tag: 'en', dir: 'ltr', script: 'Latin', agreed: 'Sure, I’ll explain in English.', situation: ['The meeting is tomorrow, but the client asked for Monday.', 'Tell your manager.'],
     tell: ['Think of a day when the internet stopped your work.', 'Tell what happened.'], write: ['You are writing a report about a project that is late.', 'Give the reason in one sentence.'],
     translate: ['We moved the trip because my brother got ill.', 'Translate the sentence.'] },
-  fr: { name: 'French', own: 'Français', flag: 'fr', tag: 'fr', dir: 'ltr', script: 'Latin', situation: ['La réunion est demain, mais le client la veut lundi.', 'Dis-le à ton responsable.'],
+  fr: { name: 'French', own: 'Français', flag: 'fr', tag: 'fr', dir: 'ltr', script: 'Latin', agreed: 'D’accord, j’explique en français.', situation: ['La réunion est demain, mais le client la veut lundi.', 'Dis-le à ton responsable.'],
     tell: ['Pense à un jour où une panne d’internet a bloqué ton travail.', 'Raconte.'], write: ['Tu écris un rapport sur un projet en retard.', 'Donne la raison en une phrase.'],
     translate: ['On a repoussé le voyage parce que mon frère était malade.', 'Traduis la phrase.'] },
-  de: { name: 'German', own: 'Deutsch', flag: 'de', tag: 'de', dir: 'ltr', script: 'Latin', situation: ['Das Treffen ist morgen, aber der Kunde möchte es am Montag.', 'Sag es deinem Chef.'],
+  de: { name: 'German', own: 'Deutsch', flag: 'de', tag: 'de', dir: 'ltr', script: 'Latin', agreed: 'Gut, ich erkläre auf Deutsch.', situation: ['Das Treffen ist morgen, aber der Kunde möchte es am Montag.', 'Sag es deinem Chef.'],
     tell: ['Denk an einen Tag, an dem das Internet bei der Arbeit ausfiel.', 'Erzähl, was passiert ist.'], write: ['Du schreibst einen Bericht über ein verspätetes Projekt.', 'Nenne den Grund in einem Satz.'],
     translate: ['Wir haben die Reise verschoben, weil mein Bruder krank war.', 'Übersetze den Satz.'] },
-  es: { name: 'Spanish', own: 'Español', flag: 'es', tag: 'es', dir: 'ltr', script: 'Latin', situation: ['La reunión es mañana, pero el cliente la quiere el lunes.', 'Díselo a tu jefe.'],
+  es: { name: 'Spanish', own: 'Español', flag: 'es', tag: 'es', dir: 'ltr', script: 'Latin', agreed: 'Vale, te lo explico en español.', situation: ['La reunión es mañana, pero el cliente la quiere el lunes.', 'Díselo a tu jefe.'],
     tell: ['Piensa en un día en que internet te dejó sin trabajar.', 'Cuenta qué pasó.'], write: ['Escribes un informe sobre un proyecto que va con retraso.', 'Da la razón en una frase.'],
     translate: ['Aplazamos el viaje porque mi hermano se puso enfermo.', 'Traduce la frase.'] },
-  it: { name: 'Italian', own: 'Italiano', flag: 'it', tag: 'it', dir: 'ltr', script: 'Latin', situation: ['La riunione è domani, ma il cliente la vuole lunedì.', 'Dillo al tuo capo.'],
+  it: { name: 'Italian', own: 'Italiano', flag: 'it', tag: 'it', dir: 'ltr', script: 'Latin', agreed: 'Va bene, ti spiego in italiano.', situation: ['La riunione è domani, ma il cliente la vuole lunedì.', 'Dillo al tuo capo.'],
     tell: ['Pensa a un giorno in cui internet ti ha bloccato il lavoro.', 'Racconta che cosa è successo.'], write: ['Scrivi una relazione su un progetto in ritardo.', 'Spiega il motivo in una frase.'],
     translate: ['Abbiamo rimandato il viaggio perché mio fratello stava male.', 'Traduci la frase.'] },
 };

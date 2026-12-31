@@ -20,18 +20,18 @@ The pictures show sample words and progress. The episodes opened in the Library 
 
 ### Setup
 
-The first run asks a few short questions: which language, your level, where you want to get and how many hours you have for it, which AI, and your first words. You can start it again from Settings.
+The first run asks a few short questions: which language, your level, where you want to get and how many hours you have for it, which AI, and your first words. Kibo, the cat of the logo, answers every choice. You can start it again from Settings.
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/welcome-1.webp" alt="The first page"><br>What it does, with three examples below.</td>
+<td width="50%" valign="top"><img src="docs/images/welcome-1.webp" alt="The first page"><br>What it does, with an example of each part.</td>
 <td width="50%" valign="top"><img src="docs/images/welcome-2.webp" alt="Choosing a language"><br>What you learn, what explains it, and how a card will look.</td>
 </tr>
 </table>
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/welcome-3.webp" alt="Choosing a level"><br>Choose the last sentence you understand.</td>
+<td width="50%" valign="top"><img src="docs/images/welcome-3.webp" alt="Choosing a level"><br>Choose the last sentence you understand, and Kibo tells you what comes next.</td>
 <td width="50%" valign="top"><img src="docs/images/welcome-5.webp" alt="Choosing an AI"><br>Each one says what it costs. Gemini works with a free key.</td>
 </tr>
 </table>
