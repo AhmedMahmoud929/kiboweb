@@ -8,8 +8,8 @@ import { app } from '@/lib/app';
 
 export const metadata: Metadata = { title: 'Stories' };
 
-export default function Page() {
-  const { store, stories } = app();
+export default async function Page() {
+  const { store, stories } = await app();
   const today = stories.today(store.settings().jobs.write.provider);
   if (today.state === 'off') redirect('/');
   if (today.state === 'found') redirect('/stories/setup');

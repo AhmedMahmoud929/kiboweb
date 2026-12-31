@@ -11,7 +11,7 @@ const Edit = z.object({ short: Line, meaning: Line, example: Line, paused: z.boo
 
 export const PATCH = route(async (request, { params }: Params<'id'>) => {
   const { id } = await params;
-  const { store, pictures } = app();
+  const { store, pictures } = await app();
   const edit = await body(request, Edit);
   const { paused, ...text } = edit;
   if (paused !== undefined) store.pause(id, paused);
@@ -41,4 +41,4 @@ export const PATCH = route(async (request, { params }: Params<'id'>) => {
   pictures.start();
   return { card };
 });
-export const DELETE = route(async (_request, { params }: Params<'id'>) => app().store.remove((await params).id));
+export const DELETE = route(async (_request, { params }: Params<'id'>) => (await app()).store.remove((await params).id));

@@ -5,8 +5,8 @@ import { app } from '@/lib/app';
 
 export const metadata: Metadata = { title: 'Set up stories' };
 
-export default function Page() {
-  const { stories } = app().store;
+export default async function Page() {
+  const { stories } = (await app()).store;
   if (!stories.isOpen()) redirect('/');
   if (stories.chosen()) redirect('/settings#stories');
   return <StorySetup initial={stories.taste()} />;

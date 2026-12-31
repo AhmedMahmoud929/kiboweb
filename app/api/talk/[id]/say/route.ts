@@ -7,5 +7,5 @@ const Line = z.object({ at: z.number().int().min(1), text: z.string().trim().min
 
 export const POST = route(async (request, { params }: Params<'id'>) => {
   const line = await body(request, Line);
-  return app().talks.say((await params).id, line, AbortSignal.any([request.signal, AbortSignal.timeout(45_000)]));
+  return (await app()).talks.say((await params).id, line, AbortSignal.any([request.signal, AbortSignal.timeout(45_000)]));
 });

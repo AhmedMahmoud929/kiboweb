@@ -19,9 +19,9 @@ const Action = z.discriminatedUnion('do', [
 ]);
 
 export const dynamic = 'force-dynamic';
-export const GET = route(async () => app().batch());
+export const GET = route(async () => (await app()).batch());
 export const POST = route(async (request) => {
-  const { store, maker, finder, batch } = app();
+  const { store, maker, finder, batch } = await app();
   const action = await body(request, Action);
   if (action.do === 'accept') store.accept(action.ids);
   else if (action.do === 'restore') store.restore(action.id, action.data);

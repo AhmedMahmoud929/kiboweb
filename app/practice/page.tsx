@@ -11,9 +11,9 @@ export const metadata: Metadata = { title: 'Practise a structure' };
 
 /** One structure: the one asked for, or the next of a text or of all. `after` names the ones just practised, which can wait. */
 export default async function Page({ searchParams }: { searchParams: Promise<{ text?: string; one?: string; after?: string }> }) {
-  needSetup();
+  await needSetup();
   const { text, one, after = '' } = await searchParams;
-  const { store } = app();
+  const { store } = await app();
   const rows = (text ? store.structures.of(text) : store.structures.all()).filter((s) => s.lesson);
   const seen = after.split(',').filter(Boolean);
   const chosen = one ? rows.find((s) => s.id === one) : nextUp(rows, seen)[0];

@@ -27,6 +27,8 @@ interface Shell {
   /** The learner's own language. The same as `native`, unless the learned one explains itself. */
   home: Native;
   voice: Voice;
+  /** The name of the account, when KiboWeb runs on a server. Null on one's own computer. */
+  account: string | null;
   /** Whether a new badge is heard. */
   sounds: boolean;
   theme: Theme;
@@ -52,7 +54,7 @@ const POLL_MS = 1500;
 
 const isWorking = ({ stopped, cards, photos }: Batch) => photos.left > 0 || (!stopped && cards.some((c) => c.status === 'queued' || c.status === 'making'));
 
-export function Shell({ initial, theme: first, voice, sounds, learning, native, home, children }: Tongues & { home: Native; initial: Batch; theme: Theme; voice: Voice; sounds: boolean; children: ReactNode }) {
+export function Shell({ account, initial, theme: first, voice, sounds, learning, native, home, children }: Tongues & { home: Native; account: string | null; initial: Batch; theme: Theme; voice: Voice; sounds: boolean; children: ReactNode }) {
   const [batch, setBatch] = useState(initial);
   const [toast, setToast] = useState<Toast | null>(null);
   const [theme, keepTheme] = useState(first);
@@ -90,7 +92,7 @@ export function Shell({ initial, theme: first, voice, sounds, learning, native, 
 
   const showToast = useCallback((text: string, ...actions: ToastAction[]) => setToast({ id: Date.now(), text, actions }), []);
   const say = useCallback((text: string, language = learning) => speak(text, voice, language), [voice, learning]);
-  const value = useMemo(() => ({ batch, setBatch, refreshBatch, fresh, toast: showToast, say, learning, native, home, voice, sounds, theme, setTheme }), [batch, refreshBatch, fresh, showToast, say, learning, native, home, voice, sounds, theme, setTheme]);
+  const value = useMemo(() => ({ account, batch, setBatch, refreshBatch, fresh, toast: showToast, say, learning, native, home, voice, sounds, theme, setTheme }), [account, batch, refreshBatch, fresh, showToast, say, learning, native, home, voice, sounds, theme, setTheme]);
 
   return (
     <Context value={value}>

@@ -6,6 +6,8 @@ export class ApiError extends Error {
   }
 }
 
+const unreachable = () => new ApiError(['localhost', '127.0.0.1'].includes(location.hostname) ? 'KiboWeb isn’t running. Start it again in the terminal.' : 'KiboWeb can’t be reached. Check your internet connection.', 'offline');
+
 /** Calls a route of this site. A failure always has a message that can be shown. */
 export async function api<T = unknown>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const raw = body instanceof Blob;
@@ -14,9 +16,10 @@ export async function api<T = unknown>(method: 'GET' | 'POST' | 'PATCH' | 'DELET
     ...(body === undefined ? {} : { body: raw ? body : JSON.stringify(body), headers: { 'content-type': raw ? 'application/octet-stream' : 'application/json' } }),
   }).catch((error: unknown) => {
     if (signal?.aborted) throw error;
-    throw new ApiError('KiboWeb isn’t running. Start it again in the terminal.', 'offline');
+    throw unreachable();
   });
   const reply = (await response.json().catch(() => null)) as (T & { message?: string; reason?: Reason }) | null;
+  if (response.status === 401) location.assign('/login');
   if (!response.ok) throw new ApiError(reply?.message ?? 'Something went wrong.', reply?.reason);
   return reply as T;
 }
@@ -25,7 +28,7 @@ export async function api<T = unknown>(method: 'GET' | 'POST' | 'PATCH' | 'DELET
 export async function apiInPieces<T>(path: string, body: unknown, signal: AbortSignal, onPiece: (piece: T) => void = () => {}): Promise<T> {
   const response = await fetch(`/api/${path}`, { method: 'POST', signal, body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }).catch((error: unknown) => {
     if (signal.aborted) throw error;
-    throw new ApiError('KiboWeb isn’t running. Start it again in the terminal.', 'offline');
+    throw unreachable();
   });
   const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader();
   type Piece = T & { error?: string; message?: string; reason?: Reason };
@@ -41,6 +44,7 @@ export async function apiInPieces<T>(path: string, body: unknown, signal: AbortS
   }
   // What the server refuses before it starts has no line end.
   const reply = rest ? (JSON.parse(rest) as Piece) : last;
+  if (response.status === 401) location.assign('/login');
   if (!response.ok || !reply || reply.error) throw new ApiError(reply?.message ?? 'Something went wrong.', reply?.reason);
   return reply;
 }

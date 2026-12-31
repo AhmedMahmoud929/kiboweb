@@ -11,6 +11,7 @@
     "dev": "next dev -H 127.0.0.1 -p 4600",
     "build": "next build",
     "start": "next start -H 127.0.0.1 -p 4600",
+    "accounts": "tsx --disable-warning=ExperimentalWarning --env-file-if-exists=.env bin/accounts.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "next typegen && tsc --noEmit"
   },

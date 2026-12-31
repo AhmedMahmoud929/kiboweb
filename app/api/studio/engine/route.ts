@@ -3,5 +3,5 @@ import { route } from '@/lib/http';
 
 export const dynamic = 'force-dynamic';
 
-export const GET = route(async () => app().studio.engine());
-export const POST = route(async () => app().studio.getEngine());
+export const GET = route(async () => (await app()).studio.engine());
+export const POST = route(async () => (await app()).studio.getEngine());

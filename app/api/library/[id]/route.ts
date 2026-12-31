@@ -17,13 +17,13 @@ const Action = z.discriminatedUnion('do', [
   z.object({ do: z.literal('paste'), text: z.string().max(MAX_TEXT * 5) }),
   z.object({ do: z.literal('score'), right: z.number().int().min(0).max(20), of: z.number().int().min(1).max(20) }),
 ]);
-const state = (id: string) => app().library.episode(id, app().store.settings().jobs.write.provider);
+const state = async (id: string) => (await app()).library.episode(id, (await app()).store.settings().jobs.write.provider);
 
 export const GET = route(async (_request, { params }: Params<'id'>) => state((await params).id));
 export const POST = route(async (request, { params }: Params<'id'>) => {
   const { id } = await params;
   const action = await body(request, Action);
-  const { store, library, structures } = app();
+  const { store, library, structures } = await app();
   const { episodes } = store;
   episodes.get(id);
   switch (action.do) {

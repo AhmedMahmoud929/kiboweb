@@ -1,17 +1,19 @@
 // Puts the pieces together once for the whole server.
 import { join } from 'node:path';
 import { z } from 'zod';
+import { folderOf } from './accounts';
 import { ANTIGRAVITY, createAntigravity } from './ai/antigravity';
 import { createAnthropic, createChat, isKeyAccepted, listModels } from './ai/api';
 import { CLAUDE_CODE, createClaudeCode } from './ai/claude-code';
 import { CODEX, createCodex } from './ai/codex';
 import { createGrok, GROK } from './ai/grok';
 import { hasProgram } from './ai/program';
-import { PROVIDERS, type Batch, type Job, type JobSetting, type ProviderId } from './contract';
+import { JOBS, PROVIDERS, type Batch, type Job, type JobSetting, type ProviderId } from './contract';
 import type { AiCall, AiResult, Deps, Photos, Provider } from './core/deps';
 import { AppError, isAppError } from './core/errors';
 import { lookupCall } from './core/lookup';
 import { createCommons, createOpenverse, createPexels, createPixabay, previewWith } from './core/photo-sources';
+import { DATA_DIR, publicAddress } from './hosted';
 import { LEARNING_INFO } from './languages';
 import { createBackup } from './backup';
 import { createLanguages } from './languages-kept';
@@ -24,6 +26,7 @@ import { createPhotoFinder } from './photo-finder';
 import { defaultsFor, KEYS, problemOf, PROVIDER_INFO, type KeyName, type KeyState, type Model, type Problem } from './providers';
 import { createScenes } from './scenes';
 import { createRefresher } from './refresher';
+import { signedIn } from './session';
 import { createNotes } from './notes';
 import { openStore } from './store';
 import { createStories } from './stories';
@@ -32,15 +35,18 @@ import { createStructures } from './structures';
 import { createStudio } from './studio';
 import { createTalks } from './talks';
 
+/** Finding photos costs nothing, so those keys of the server may serve every account. */
+const PHOTO_KEYS: ReadonlySet<KeyName> = new Set(['PIXABAY_API_KEY', 'PEXELS_API_KEY']);
+
 export type TestResult = { ok: true; seconds: number; reply: string } | ({ ok: false; seconds: number } & Problem);
 
-function create() {
-  const dataDir = process.env.KIBOWEB_DATA || join(process.cwd(), 'data');
+/** Everything of one learner. `hosted`: on a server, where the programs and the AI keys of whoever runs it are not for the accounts. */
+function create(dataDir: string, hosted: boolean) {
   const store = openStore(join(dataDir, 'kiboweb.db'));
   const backup = createBackup(store, dataDir);
   const notes = createNotes(store, dataDir);
   const files = photoFiles(join(dataDir, 'photos'));
-  const inEnv = (name: KeyName) => process.env[name]?.trim() || undefined;
+  const inEnv = (name: KeyName) => (hosted && !PHOTO_KEYS.has(name) ? undefined : process.env[name]?.trim() || undefined);
   const keyOf = (name: KeyName) => inEnv(name) ?? store.savedKey(name) ?? '';
 
   const here = { env: process.env };
@@ -71,7 +77,17 @@ function create() {
     return keyed.length ? { photos: keyed, morePhotos: [createCommons(), createOpenverse()] } : { photos: [createCommons()], morePhotos: [createOpenverse()] };
   };
 
+  const offered = (p: ProviderId) => !hosted || PROVIDER_INFO[p].kind === 'key';
+  /** On a server a job that a program did, by default or in a copy from someone's computer, goes to the free service. */
+  const settle = () => {
+    const { jobs } = store.settings();
+    if (JOBS.every((job) => offered(jobs[job].provider))) return;
+    const free = defaultsFor('gemini', null);
+    store.saveSettings({ jobs: Object.fromEntries(JOBS.map((job) => [job, offered(jobs[job].provider) ? jobs[job] : { provider: 'gemini', model: free[job] }])) as Record<Job, JobSetting> });
+  };
+  settle();
   const call = async (setting: JobSetting, request: AiCall): Promise<AiResult> => {
+    if (!offered(setting.provider)) throw new AppError('unavailable', 'This provider only works on your own computer.', 'not_installed');
     const result = await providers[setting.provider]()(request, setting.model);
     // What a program reports as its cost is not paid: the plan covers it.
     const cost = PROVIDER_INFO[setting.provider].kind === 'key' ? result.costUsd ?? null : null;
@@ -113,7 +129,7 @@ function create() {
   refresher.start();
 
   return {
-    backup,
+    backup: { ...backup, bring: (zip: Buffer) => { const before = backup.bring(zip); settle(); return before; } },
     languages: createLanguages(store, backup, dataDir),
     store, files, deps, maker, finder, structures, stories, talks, library, studio, refresher, pictures,
     batch(): Batch {
@@ -125,12 +141,12 @@ function create() {
     /** Gets the AI ready to explain a word, when it is one that takes long to start. Asks nothing. */
     readyForWords() {
       const { jobs, learning, native, level } = store.settings();
-      if (jobs.check.provider === 'codex') programs.codex.prepare(lookupCall({ learning, native }, level), jobs.check.model);
+      if (jobs.check.provider === 'codex' && offered('codex')) programs.codex.prepare(lookupCall({ learning, native }, level), jobs.check.model);
     },
     /** Which services can be used right now, without asking them anything. */
     installed: (): Record<ProviderId, boolean> => {
       const specs = { 'claude-code': CLAUDE_CODE, codex: CODEX, grok: GROK, antigravity: ANTIGRAVITY };
-      return Object.fromEntries(PROVIDERS.map((p) => [p, !(p in specs) || hasProgram(specs[p as keyof typeof specs], process.env)])) as Record<ProviderId, boolean>;
+      return Object.fromEntries(PROVIDERS.map((p) => [p, !(p in specs) || (offered(p) && hasProgram(specs[p as keyof typeof specs], process.env))])) as Record<ProviderId, boolean>;
     },
     /** Where each key comes from and its last characters; its value never leaves the server. */
     keys: () => Object.fromEntries(KEYS.map((name) => [name, { from: inEnv(name) ? 'env' : store.savedKey(name) ? 'saved' : null, last4: keyOf(name).slice(-4) }])) as Record<KeyName, KeyState>,
@@ -144,7 +160,7 @@ function create() {
     },
     async models(provider: ProviderId): Promise<{ models: Model[]; defaults: Record<Job, string> }> {
       const { key, models: known } = PROVIDER_INFO[provider];
-      const listed = provider === 'claude-code' ? null
+      const listed = provider === 'claude-code' || !offered(provider) ? null
         : provider in programs ? await programs[provider as keyof typeof programs].models().catch(() => null)
         : await listModels(provider as Parameters<typeof listModels>[0], key ? keyOf(key) : '');
       return { models: listed?.length ? listed : known, defaults: defaultsFor(provider, listed) };
@@ -171,6 +187,20 @@ function create() {
   };
 }
 
+export type App = ReturnType<typeof create>;
+
 // Each route is a separate bundle, and development reloads modules: one copy has to serve them all.
-const shared = globalThis as typeof globalThis & { kiboweb?: ReturnType<typeof create> };
-export const app = () => (shared.kiboweb ??= create());
+const shared = globalThis as typeof globalThis & { kiboweb?: Map<string, App> };
+const open = (dataDir: string, hosted: boolean): App => {
+  const all = (shared.kiboweb ??= new Map());
+  const there = all.get(dataDir) ?? create(dataDir, hosted);
+  all.set(dataDir, there);
+  return there;
+};
+/** Everything of the person who asks. On one's own computer that is always the same one; on a server, the account that is signed in. */
+export async function app(): Promise<App> {
+  if (!publicAddress()) return open(DATA_DIR, false);
+  const account = await signedIn();
+  if (!account) throw new AppError('signed_out', 'Sign in again.');
+  return open(folderOf(DATA_DIR, account), true);
+}

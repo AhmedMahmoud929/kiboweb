@@ -15,7 +15,7 @@ export const POST = route(async (request) => {
   const input = await body(request, Add);
   const items = 'text' in input ? parseWords(input.text).map((text) => ({ text })) : [{ text: input.word, context: input.context, episode: input.episode }];
   if (items.length > MAX_WORDS) throw new AppError('bad_request', `At most ${MAX_WORDS} words at once.`);
-  const added = app().store.enqueue(items);
-  app().maker.start();
+  const added = (await app()).store.enqueue(items);
+  (await app()).maker.start();
   return { added };
 });

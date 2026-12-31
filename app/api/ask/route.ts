@@ -14,7 +14,7 @@ const Asked = z.object({
 /** A question about the card that is being reviewed. Nothing of the chat is kept here. */
 export const POST = route(async (request) => {
   const { cardId, before, question, ...moment } = await body(request, Asked);
-  const { data } = app().store.get(cardId);
+  const { data } = (await app()).store.get(cardId);
   if (!data) throw new AppError('bad_request', 'this card is not made yet');
-  return askTutor(app().deps().ai, data, moment, before, question, AbortSignal.any([request.signal, AbortSignal.timeout(60_000)]));
+  return askTutor((await app()).deps().ai, data, moment, before, question, AbortSignal.any([request.signal, AbortSignal.timeout(60_000)]));
 });

@@ -11,25 +11,25 @@ import type { CardRow } from '@/lib/contract';
 import { RATING_NAMES } from '@/lib/contract';
 
 type Props = { params: Promise<{ id: string }> };
-function load(id: string): CardRow | null {
+async function load(id: string): Promise<CardRow | null> {
   try {
-    const card = app().store.get(id);
+    const card = (await app()).store.get(id);
     return card.status === 'active' ? card : null;
   } catch {
     return null;
   }
 }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const data = load((await params).id)?.data;
+  const data = (await load((await params).id))?.data;
   return { title: data ? headword(frameText(data.term), data.facts?.type ?? data.pos, data.learning) : 'Word' };
 }
 
 export default async function Page({ params }: Props) {
-  const card = load((await params).id);
+  const card = await load((await params).id);
   if (!card?.data) notFound();
-  const last = app().store.lastReview(card.id);
+  const last = (await app()).store.lastReview(card.id);
   const facts: [string, string][] = [
-    ['Next review', card.paused ? 'Paused' : card.due <= Date.now() ? (app().store.queue().some((q) => q.id === card.id) ? 'Today' : 'Another day (daily limit)') : dayLabel(card.due)],
+    ['Next review', card.paused ? 'Paused' : card.due <= Date.now() ? ((await app()).store.queue().some((q) => q.id === card.id) ? 'Today' : 'Another day (daily limit)') : dayLabel(card.due)],
     ['Last review', last ? `${dayLabel(last.at)}, ${RATING_NAMES[last.rating]}` : 'Not yet'],
     ['Reviewed', card.reps === 1 ? 'Once' : `${card.reps} times`],
     ['Added', dayLabel(card.createdAt)],
@@ -40,6 +40,6 @@ export default async function Page({ params }: Props) {
     ...(known.register === 'neutral' ? [] : [['Style', factName(known.register)] as [string, string]]),
     ...(known.family.length ? [['Family', known.family.join(', ')] as [string, string]] : []),
   ] : [];
-  const said = app().store.said(card.id).map((s) => ({ ...s, when: dayLabel(s.at) }));
+  const said = (await app()).store.said(card.id).map((s) => ({ ...s, when: dayLabel(s.at) }));
   return <><Fresh /><WordPage id={card.id} data={card.data} reps={card.reps} paused={card.paused} strength={card.strength} facts={facts} about={about} said={said} /></>;
 }

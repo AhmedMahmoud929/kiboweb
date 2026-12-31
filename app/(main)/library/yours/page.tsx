@@ -4,6 +4,6 @@ import { app } from '@/lib/app';
 
 export const metadata: Metadata = { title: 'Your episodes' };
 
-export default function Page() {
-  return <YourEpisodes episodes={app().library.yours()} />;
+export default async function Page() {
+  return <YourEpisodes episodes={(await app()).library.yours()} />;
 }

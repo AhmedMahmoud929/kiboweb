@@ -5,7 +5,7 @@ import { app } from '@/lib/app';
 
 export const metadata: Metadata = { title: 'Studio' };
 
-export default function Page() {
-  const songs = app().store.songs.list();
+export default async function Page() {
+  const songs = (await app()).store.songs.list();
   return songs.length ? <Songs songs={songs} /> : <NewSong first />;
 }

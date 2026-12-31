@@ -6,6 +6,6 @@ import { widgetNow } from '@/lib/widget';
 export const metadata: Metadata = { title: { absolute: 'KiboWeb widget' } };
 
 /** The small window on the desktop. */
-export default function Page() {
-  return <Widget initial={widgetNow(app())} />;
+export default async function Page() {
+  return <Widget initial={widgetNow((await app()))} />;
 }

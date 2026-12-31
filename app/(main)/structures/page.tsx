@@ -13,8 +13,8 @@ import { videoIn } from '@/lib/structures';
 
 export const metadata: Metadata = { title: 'Structures' };
 
-export default function Page() {
-  const { store } = app();
+export default async function Page() {
+  const { store } = await app();
   const texts = store.structures.texts();
   if (!texts.length) return <NewText recent={store.episodes.recent(sourcesOf(store.settings().learning))} first />;
   const all = store.structures.all();

@@ -7,7 +7,7 @@ import { body, route, type Params } from '@/lib/http';
 
 export const POST = route(async (request, { params }: Params<'id'>) => {
   const { answer } = await body(request, z.object({ answer: z.string().trim().min(1).max(MAX_ANSWER) }));
-  const { store, deps } = app();
+  const { store, deps } = await app();
   const { quiz } = store.episodes.get((await params).id);
   if (!quiz) throw new AppError('bad_request', 'this episode has no questions yet');
   const { learning, native, level } = store.settings();

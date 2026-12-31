@@ -5,8 +5,8 @@ import { app } from '@/lib/app';
 
 export const metadata: Metadata = { title: 'Speak and write' };
 
-export default function Page() {
-  const { store, talks } = app();
+export default async function Page() {
+  const { store, talks } = await app();
   // New scenes are on their way before they are missed.
   talks.fill();
   const { provider } = store.settings().jobs.write;

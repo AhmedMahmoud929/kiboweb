@@ -9,5 +9,5 @@ import { fetchCaptions } from '@/lib/youtube';
 export const POST = route(async (request) => {
   const id = videoId((await body(request, z.object({ url: z.string().max(2000) }))).url);
   if (!id) throw new AppError('bad_request', 'This is not a link to a YouTube video.');
-  return fetchCaptions(id, app().store.settings().learning);
+  return fetchCaptions(id, (await app()).store.settings().learning);
 });

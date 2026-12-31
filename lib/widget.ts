@@ -1,5 +1,5 @@
 // What the desktop widget shows. The program that shows it is in widget/.
-import type { app } from './app';
+import type { App } from './app';
 import type { CardImage, CardRow } from './contract';
 import { endOfDay } from './days';
 import type { Goals, TaskNow } from './game-store';
@@ -30,7 +30,7 @@ export function wordsToRemember(cards: CardRow[], now: number): WidgetWord[] {
 }
 
 /** Null before the setup is done. */
-export function widgetNow({ store }: ReturnType<typeof app>, now = Date.now()): WidgetNow | null {
+export function widgetNow({ store }: App, now = Date.now()): WidgetNow | null {
   if (store.setup() !== 'done') return null;
   const { count, frozen } = store.game.streak();
   const { today, tasks } = store.game.goals();

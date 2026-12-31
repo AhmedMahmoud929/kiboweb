@@ -6,8 +6,8 @@ import { isAppError } from '@/lib/core/errors';
 import { needSetup } from '@/lib/setup';
 
 type Props = { params: Promise<{ id: string }> };
-function load(id: string) {
-  const { stories } = app().store;
+async function load(id: string) {
+  const { stories } = (await app()).store;
   try {
     const chapter = stories.chapter(id);
     return { chapter, story: stories.get(chapter.storyId) };
@@ -17,13 +17,13 @@ function load(id: string) {
   }
 }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: load((await params).id)?.story.title ?? 'Story' };
+  return { title: (await load((await params).id))?.story.title ?? 'Story' };
 }
 
 export default async function Page({ params }: Props) {
-  needSetup();
-  const found = load((await params).id);
+  await needSetup();
+  const found = await load((await params).id);
   if (!found) notFound();
   const { chapter, story } = found;
-  return <Reader key={chapter.id} chapter={chapter} story={{ ...story, chapters: story.chapters.map(({ id, number, readAt }) => ({ id, number, read: readAt !== null })) }} provider={app().store.settings().jobs.check.provider} />;
+  return <Reader key={chapter.id} chapter={chapter} story={{ ...story, chapters: story.chapters.map(({ id, number, readAt }) => ({ id, number, read: readAt !== null })) }} provider={(await app()).store.settings().jobs.check.provider} />;
 }

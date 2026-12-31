@@ -10,10 +10,10 @@ const Said = z.object({ step: z.enum(PRACTICE), index: z.number().int().min(0).m
 export const POST = route(async (request, { params }: Params<'id'>) => {
   const { id } = await params;
   const { step, index, answer, helped, aloud } = await body(request, Said);
-  const { structures, game } = app().store;
+  const { structures, game } = (await app()).store;
   const { lesson, right } = structures.get(id);
   if (!lesson) throw new AppError('bad_request', 'this structure is not ready yet');
-  const result = await checkPractice(app().deps().ai, lesson, step, index, answer, aloud, AbortSignal.any([request.signal, AbortSignal.timeout(30_000)]));
+  const result = await checkPractice((await app()).deps().ai, lesson, step, index, answer, aloud, AbortSignal.any([request.signal, AbortSignal.timeout(30_000)]));
   // Only sentences the learner made up count, and only when the structure is in them.
   const counts = step === 'say' && !helped && result.verdict === 'correct' && !result.otherWord;
   if (counts) game.count('sentences');

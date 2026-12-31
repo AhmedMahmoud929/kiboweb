@@ -7,8 +7,8 @@ import { needSetup } from '@/lib/setup';
 export const metadata: Metadata = { title: 'Review' };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ one?: string }> }) {
-  needSetup();
-  const { store } = app();
+  await needSetup();
+  const { store } = await app();
   const { one } = await searchParams;
   // One word, to say it for its own sake.
   const queue = one ? store.queueOf(one) : store.queue();

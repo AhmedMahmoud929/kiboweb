@@ -5,8 +5,8 @@ import { app } from '@/lib/app';
 import { isAppError } from '@/lib/core/errors';
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ show?: string }> };
-function load(id: string) {
-  const { store, structures } = app();
+async function load(id: string) {
+  const { store, structures } = await app();
   try {
     return structures.state(id, store.settings().jobs.write.provider);
   } catch (error) {
@@ -15,11 +15,11 @@ function load(id: string) {
   }
 }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: load((await params).id)?.text.title ?? 'Text' };
+  return { title: (await load((await params).id))?.text.title ?? 'Text' };
 }
 
 export default async function Page({ params, searchParams }: Props) {
-  const state = load((await params).id);
+  const state = await load((await params).id);
   if (!state) notFound();
-  return <TextPage initial={state} level={app().store.levelIn(state.text.learning)} show={(await searchParams).show ?? null} />;
+  return <TextPage initial={state} level={(await app()).store.levelIn(state.text.learning)} show={(await searchParams).show ?? null} />;
 }

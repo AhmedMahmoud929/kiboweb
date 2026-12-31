@@ -4,9 +4,11 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { api, messageOf } from '@/lib/client/api';
 import { Icon } from '../icon';
 import { Modal } from '../common';
+import { useShell } from '../shell';
 
 /** A copy of everything in one file, and the way back from it. */
 export function YourData() {
+  const { account } = useShell();
   const file = useRef<HTMLInputElement>(null);
   const [chosen, setChosen] = useState<File | null>(null);
   const [state, setState] = useState<'ask' | 'working' | { failed: string } | { before: string }>('ask');
@@ -19,7 +21,7 @@ export function YourData() {
   };
   return (
     <section className="sec" id="data">
-      <div><h2><Icon name="data" />Your data</h2><p className="sm muted">Everything is on this computer only. Save a copy now and then, and keep it somewhere else.</p></div>
+      <div><h2><Icon name="data" />Your data</h2><p className="sm muted">{account ? 'Everything is kept with your account.' : 'Everything is on this computer only.'} Save a copy now and then, and keep it somewhere else.</p></div>
       <div>
         <div className="flex flex-wrap gap-2">
           <a className={buttonVariants({ variant: 'secondary' })} href="/api/backup" download><Icon name="file" />Save a copy</a>

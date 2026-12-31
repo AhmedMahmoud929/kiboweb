@@ -9,16 +9,16 @@ const Action = z.discriminatedUnion('do', [
   z.object({ do: z.literal('wish'), kind: z.enum(TALK_KINDS), wish: z.string().trim().min(3).max(MAX_WISH) }),
   z.object({ do: z.literal('blank') }),
 ]);
-const provider = () => app().store.settings().jobs.write.provider;
+const provider = async () => (await app()).store.settings().jobs.write.provider;
 
 export const dynamic = 'force-dynamic';
-export const GET = route(async () => app().talks.state(provider()));
+export const GET = route(async () => (await app()).talks.state(await provider()));
 export const POST = route(async (request) => {
-  const { talks } = app();
+  const { talks } = await app();
   const action = await body(request, Action);
   if (action.do === 'wish') return { id: await talks.wish(action.kind, action.wish, AbortSignal.any([request.signal, AbortSignal.timeout(90_000)])) };
   if (action.do === 'blank') return { id: talks.blank() };
   if (action.do === 'others') TALK_KINDS.forEach((kind) => talks.others(kind));
   else talks.fill(true);
-  return talks.state(provider());
+  return talks.state(await provider());
 });

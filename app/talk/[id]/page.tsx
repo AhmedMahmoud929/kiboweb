@@ -6,21 +6,21 @@ import { isAppError } from '@/lib/core/errors';
 import { needSetup } from '@/lib/setup';
 
 type Props = { params: Promise<{ id: string }> };
-function load(id: string) {
+async function load(id: string) {
   try {
-    return app().store.talks.get(id);
+    return (await app()).store.talks.get(id);
   } catch (error) {
     if (isAppError(error)) return null;
     throw error;
   }
 }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: load((await params).id)?.scene.title ?? 'Speak and write' };
+  return { title: (await load((await params).id))?.scene.title ?? 'Speak and write' };
 }
 
 export default async function Page({ params }: Props) {
-  needSetup();
-  const talk = load((await params).id);
+  await needSetup();
+  const talk = await load((await params).id);
   if (!talk) notFound();
-  return <Talk key={talk.id} talk={talk} provider={app().store.settings().jobs.check.provider} />;
+  return <Talk key={talk.id} talk={talk} provider={(await app()).store.settings().jobs.check.provider} />;
 }

@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 import { Shell } from '@/components/shell';
 import { StudyMeter } from '@/components/study-meter';
 import { app } from '@/lib/app';
+import { publicAddress } from '@/lib/hosted';
+import { signedIn } from '@/lib/session';
 import { GROUND, readTheme, THEME_COOKIE } from '@/lib/theme';
 import './globals.css';
 
@@ -20,10 +22,14 @@ export const dynamic = 'force-dynamic';
 
 export default async function Layout({ children }: { children: ReactNode }) {
   const theme = await chosen();
-  const { voice, sounds, learning, native, home } = app().store.settings();
+  const account = await signedIn();
+  // Only the sign-in page is shown to nobody in particular.
+  if (publicAddress() && !account) return <html lang="en" dir="ltr" data-theme={theme}><body>{children}</body></html>;
+  const { store, batch } = await app();
+  const { voice, sounds, learning, native, home } = store.settings();
   return (
     <html lang="en" dir="ltr" data-theme={theme}>
-      <body><Shell initial={app().batch()} theme={theme} voice={voice} sounds={sounds} learning={learning} native={native} home={home}>{children}<StudyMeter initial={app().store.studyToday()} /></Shell></body>
+      <body><Shell account={account?.name ?? null} initial={batch()} theme={theme} voice={voice} sounds={sounds} learning={learning} native={native} home={home}>{children}<StudyMeter initial={store.studyToday()} /></Shell></body>
     </html>
   );
 }

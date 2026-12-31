@@ -9,7 +9,7 @@ const Check = z.object({ cardId: z.string(), situation: z.number().int().min(0).
 
 export const POST = route(async (request) => {
   const { cardId, situation, answer, aloud } = await body(request, Check);
-  const { data } = app().store.get(cardId);
+  const { data } = (await app()).store.get(cardId);
   if (!data) throw new AppError('bad_request', 'this card is not made yet');
-  return checkAnswer(app().deps().ai, data, situation, answer, aloud, AbortSignal.any([request.signal, AbortSignal.timeout(30_000)]));
+  return checkAnswer((await app()).deps().ai, data, situation, answer, aloud, AbortSignal.any([request.signal, AbortSignal.timeout(30_000)]));
 });

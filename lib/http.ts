@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 import { AppError, isAppError, type ErrorCode } from './core/errors';
 
-const STATUS: Record<ErrorCode, number> = { bad_request: 400, forbidden: 403, not_found: 404, unavailable: 503 };
+const STATUS: Record<ErrorCode, number> = { bad_request: 400, forbidden: 403, not_found: 404, unavailable: 503, signed_out: 401 };
 
 /** Sends an answer in pieces, one JSON object a line. What fails after the first piece comes as the last line. */
 export function inPieces(work: (send: (piece: object) => void) => Promise<object>): Response {

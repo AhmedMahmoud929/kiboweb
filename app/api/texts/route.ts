@@ -13,7 +13,7 @@ export const POST = route(async (request) => {
   const text = cleanTranscript(given);
   if (text.length > MAX_TEXT) throw new AppError('bad_request', 'This text is too long. Paste about half an hour of talking at most.');
   if (text.split(/\s+/).length < MIN_TEXT_WORDS) throw new AppError('bad_request', 'This text is too short. Paste at least a few sentences.');
-  const id = app().store.structures.addText(text, video && (belongs(video.cues, text) ? video : { ...video, cues: [] }));
-  app().structures.start();
+  const id = (await app()).store.structures.addText(text, video && (belongs(video.cues, text) ? video : { ...video, cues: [] }));
+  (await app()).structures.start();
   return { id };
 });

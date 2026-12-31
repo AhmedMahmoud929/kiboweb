@@ -1,4 +1,4 @@
-export type ErrorCode = 'bad_request' | 'forbidden' | 'not_found' | 'unavailable';
+export type ErrorCode = 'bad_request' | 'forbidden' | 'not_found' | 'unavailable' | 'signed_out';
 
 /**
  * Why an AI service gave no answer. All but `bad_reply` will hit the next request as well.

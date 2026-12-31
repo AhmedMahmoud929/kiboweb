@@ -12,12 +12,12 @@ const Action = z.discriminatedUnion('do', [
 ]);
 
 export const POST = route(async (request) => {
-  const { structures } = app().store;
+  const { structures } = (await app()).store;
   const action = await body(request, Action);
   if (action.do === 'meet') {
     const { do: _, ...met } = action;
-    const id = structures.addMet(met, app().store.settings().level);
-    app().structures.start();
+    const id = structures.addMet(met, (await app()).store.settings().level);
+    (await app()).structures.start();
     return { id };
   }
   if (action.do === 'add') return { added: structures.addToCards(action.ids) };
@@ -27,6 +27,6 @@ export const POST = route(async (request) => {
   }
   structures.setRemoved(action.id, action.do === 'remove');
   // One that came back may still have to be written.
-  if (action.do === 'restore') app().structures.start();
+  if (action.do === 'restore') (await app()).structures.start();
   return { added: 0 };
 });

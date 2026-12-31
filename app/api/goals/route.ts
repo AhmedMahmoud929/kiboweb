@@ -5,11 +5,11 @@ import { BADGES, MOST_GOALS, RANGE, TASKS, type BadgeId } from '@/lib/core/goals
 import { body, route } from '@/lib/http';
 
 export const dynamic = 'force-dynamic';
-export const GET = route(async () => app().store.game.goals());
+export const GET = route(async () => (await app()).store.game.goals());
 
 const Seen = z.object({ day: z.boolean(), tasks: z.boolean(), badges: z.array(z.enum(BADGES.map((b) => b.id) as [BadgeId, ...BadgeId[]])) });
 /** What was celebrated is not celebrated again. */
-export const POST = route(async (request) => app().store.game.seen(await body(request, Seen)));
+export const POST = route(async (request) => (await app()).store.game.seen(await body(request, Seen)));
 
 const Mine = z.object({
   goals: z.array(z.object({ kind: z.enum(TASKS), target: z.number().int().min(1) }).refine((t) => t.target <= RANGE[t.kind].most, 'too much for one day'))
@@ -20,7 +20,7 @@ const Mine = z.object({
 /** The goals of every day: chosen, or null to have them picked. */
 export const PATCH = route(async (request) => {
   const { goals, plan } = await body(request, Mine);
-  const { game } = app().store;
+  const { game } = (await app()).store;
   game.setMine(goals, plan);
   return game.goals();
 });

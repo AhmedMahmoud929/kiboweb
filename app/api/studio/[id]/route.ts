@@ -18,11 +18,11 @@ const Action = z.discriminatedUnion('do', [
   z.object({ do: z.enum(['structures', 'shadowed', 'find-cover']) }),
 ]);
 
-export const GET = route(async (_request, { params }: Params<'id'>) => app().studio.state((await params).id));
+export const GET = route(async (_request, { params }: Params<'id'>) => (await app()).studio.state((await params).id));
 export const POST = route(async (request, { params }: Params<'id'>) => {
   const { id } = await params;
   const action = await body(request, Action);
-  const { store: { songs, game }, studio, structures } = app();
+  const { store: { songs, game }, studio, structures } = await app();
   songs.get(id);
   switch (action.do) {
     case 'at': return songs.setAt(id, action.at);
@@ -47,4 +47,4 @@ export const POST = route(async (request, { params }: Params<'id'>) => {
     }
   }
 });
-export const DELETE = route(async (_request, { params }: Params<'id'>) => app().studio.remove((await params).id));
+export const DELETE = route(async (_request, { params }: Params<'id'>) => (await app()).studio.remove((await params).id));

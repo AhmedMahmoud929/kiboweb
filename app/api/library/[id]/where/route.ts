@@ -10,7 +10,7 @@ const Question = z.union([z.number().int().min(0).max(9), z.literal('order')]);
 export const POST = route(async (request, { params }: Params<'id'>) => {
   const { id } = await params;
   const { question } = await body(request, z.object({ question: Question }));
-  const { store, deps } = app();
+  const { store, deps } = await app();
   const { quiz, lines } = store.episodes.get(id);
   if (!quiz || !lines) throw new AppError('bad_request', 'this episode has no questions yet');
   const kept = quiz.where?.[question];

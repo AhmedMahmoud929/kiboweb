@@ -26,7 +26,7 @@ const aboutOf = (looked: { pos: string | null; cefr: string | null; topic: strin
 /** The meaning of a tapped word or of selected words in their sentence, the expression around a tapped word, and whether the learner already has it. `own` asks for the learner's own language. It comes in pieces: first the meaning, then all of it. */
 export const POST = route(async (request) => {
   const input = await body(request, z.object({ word: z.string().trim().min(1).max(MAX_TERM), sentence: z.string().trim().max(600), before: z.string().trim().max(600).default(''), own: z.boolean().default(false) }));
-  const { store, deps } = app();
+  const { store, deps } = await app();
   const { learning, home, level, ...settings } = store.settings();
   const native = input.own ? home : settings.native;
   const word = normaliseInput(input.word);

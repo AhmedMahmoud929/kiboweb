@@ -20,6 +20,7 @@ import { ChooseGoals } from '../goals/choose';
 import { LanguageList } from '../languages/list';
 import { Icon } from '../icon';
 import { useShell } from '../shell';
+import { Account } from './account';
 import { Segmented, Trouble } from '../common';
 import { YourData } from './your-data';
 import { TasteFields } from '../stories/taste';
@@ -45,7 +46,7 @@ const keyNames = (key: KeyName) => {
 
 export function SettingsPage({ profiles, initial, keys: initialKeys, installed, stories }: { profiles: Profile[]; stories: StoryTaste | null; initial: Settings; keys: Record<KeyName, KeyState>; installed: Installed }) {
   const router = useRouter();
-  const { toast, theme, setTheme } = useShell();
+  const { account, toast, theme, setTheme } = useShell();
   const [settings, setSettings] = useState(initial);
   // The languages can be changed from the header too.
   useEffect(() => setSettings(initial), [initial]);
@@ -80,6 +81,7 @@ export function SettingsPage({ profiles, initial, keys: initialKeys, installed, 
     <main className="wrap">
       <div className="set">
         <h1 className="mb-8">Settings</h1>
+        {account && <Account name={account} />}
         <section className="sec" id="languages">
           <div><h2><Icon name="translate" />Languages</h2><p className="sm muted">Each language you learn has its own words, level and hours. The streak and the daily goals are shared.</p></div>
           <LanguageList profiles={profiles} />
@@ -91,7 +93,7 @@ export function SettingsPage({ profiles, initial, keys: initialKeys, installed, 
             <ul className="abouts">{used.map((p) => <li key={p}><Logo provider={p} /><span><b>{PROVIDER_INFO[p].name}</b> {PROVIDER_INFO[p].about}</span></li>)}</ul></div>
         </section>
         <section className="sec" id="keys">
-          <div><h2><Icon name="key" />Keys</h2><p className="sm muted">Kept on this computer only. Nobody else sees them.</p></div>
+          <div><h2><Icon name="key" />Keys</h2><p className="sm muted">{account ? 'Kept with your account. Nobody else’s cards use them.' : 'Kept on this computer only. Nobody else sees them.'}</p></div>
           <div>
             {KEYS.filter(inUse).map((name) => <KeyRow key={name} name={name} state={keys[name]} autoFocus={adding.at(-1) === name} onSaved={(state) => { setKeys({ ...keys, [name]: state }); toast(`${keyNames(name).name} ${state.from ? 'saved' : 'removed'}`); }} />)}
             {KEYS.some((k) => !inUse(k)) && (

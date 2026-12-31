@@ -11,7 +11,7 @@ const Action = z.discriminatedUnion('do', [
 export const POST = route(async (request, { params }: Params<'id'>) => {
   const { id } = await params;
   const action = await body(request, Action);
-  const { stories } = app().store;
+  const { stories } = (await app()).store;
   stories.chapter(id);
   if (action.do === 'read') stories.setRead(id);
   else stories.setScore(id, { right: action.right, of: action.of });

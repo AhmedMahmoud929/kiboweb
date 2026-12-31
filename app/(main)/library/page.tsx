@@ -4,8 +4,8 @@ import { app } from '@/lib/app';
 
 export const metadata: Metadata = { title: 'Library' };
 
-export default function Page() {
-  const { store, library } = app();
+export default async function Page() {
+  const { store, library } = await app();
   library.open();
   // Another language has other episodes, and begins afresh.
   return <Library key={store.settings().learning} initial={library.state()} first={library.find({ source: null, topic: null, series: null, show: 'all', q: '', from: 0 })} />;

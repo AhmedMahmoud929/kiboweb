@@ -9,7 +9,7 @@ const WHOLE = '';
 /** What a sentence means, in the language that explains or in the learner's own. Asked for once; after that it comes from this computer. */
 export const POST = route(async (request) => {
   const { sentence, own } = await body(request, z.object({ sentence: z.string().trim().min(1).max(600), own: z.boolean().default(false) }));
-  const { store, deps } = app();
+  const { store, deps } = await app();
   const { learning, home, level, ...settings } = store.settings();
   const native = own ? home : settings.native;
   const kept = store.getLookup(native, WHOLE, sentence);

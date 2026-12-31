@@ -6,8 +6,8 @@ import { nextStep } from '@/lib/next-step';
 
 export const metadata: Metadata = { title: { absolute: 'Today · KiboWeb' } };
 
-export default function Page() {
-  const { store } = app();
+export default async function Page() {
+  const { store } = await app();
   const card = store.queue().find((q) => q.data.image)?.data ?? store.lastReviewed()?.data;
-  return <><Fresh /><Today counts={store.counts()} progress={store.progress()} goals={store.game.goals()} next={nextStep(store, app().stories, { story: false })} story={app().stories.today(store.settings().jobs.write.provider)} photo={card?.image ? { image: card.image, term: card.term } : null} /></>;
+  return <><Fresh /><Today counts={store.counts()} progress={store.progress()} goals={store.game.goals()} next={nextStep(store, (await app()).stories, { story: false })} story={(await app()).stories.today(store.settings().jobs.write.provider)} photo={card?.image ? { image: card.image, term: card.term } : null} /></>;
 }

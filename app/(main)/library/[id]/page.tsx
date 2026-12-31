@@ -5,20 +5,20 @@ import { app } from '@/lib/app';
 import { isAppError } from '@/lib/core/errors';
 
 type Props = { params: Promise<{ id: string }> };
-function load(id: string) {
+async function load(id: string) {
   try {
-    return app().library.record(id);
+    return (await app()).library.record(id);
   } catch (error) {
     if (isAppError(error)) return null;
     throw error;
   }
 }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: load((await params).id)?.episode.name ?? 'Episode' };
+  return { title: (await load((await params).id))?.episode.name ?? 'Episode' };
 }
 
 export default async function Page({ params }: Props) {
-  const found = load((await params).id);
+  const found = await load((await params).id);
   if (!found) notFound();
   return <Record key={found.episode.id} record={found} />;
 }

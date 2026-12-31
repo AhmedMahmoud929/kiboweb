@@ -17,6 +17,7 @@ import { PROVIDER_INFO, type KeyName, type KeyState, type Problem } from '@/lib/
 import { Icon } from '../icon';
 import { AddWords } from '../add/add-words';
 import { Key, Logotype, Segmented, Trouble, own } from '../common';
+import { useShell } from '../shell';
 import { Daily, Hours, HOURS_A_LEVEL, LEVEL_NAMES, levelsAbove, type Models } from './fields';
 import { ExplainsPicker, Flag, GeminiSteps, Logo, PROGRAMS, SERVICES, type Explains, type Installed } from './pickers';
 
@@ -96,6 +97,7 @@ const COMES_BACK = ['Tomorrow', 'In 4 days', 'In 2 weeks', 'In 2 months'];
 
 /** What KiboWeb is, shown with a real card. */
 function Intro({ settings: { learning, native }, onSave }: Step<void>) {
+  const { account } = useShell();
   const saving = useSave(undefined, onSave);
   const [moment, task] = NATIVE_INFO[native].situation;
   const [before, word, after] = LEARNING_INFO[learning].answer.split('*');
@@ -118,7 +120,7 @@ function Intro({ settings: { learning, native }, onSave }: Step<void>) {
         </li>
       </ol>
       <p className="sm muted">Later you also get videos to watch, sentence structures to make your own, and stories written with your words.</p>
-      <Foot {...saving} label="Set it up" note="Your words are saved on this computer." />
+      <Foot {...saving} label="Set it up" note={account ? 'Your words are saved with your account.' : 'Your words are saved on this computer.'} />
     </>
   );
 }
@@ -209,6 +211,7 @@ function Plan({ settings, onBack, onSave }: Step<Pick<Settings, 'goal' | 'goalHo
 
 function Connect({ settings, installed, keys, onBack, onSave }: Step<Pick<Settings, 'jobs'>> & { installed: Installed; keys: Keys; onBack: () => void }) {
   const router = useRouter();
+  const { account } = useShell();
   const [chosen, setProvider] = useState<ProviderId | null>(null);
   const [typed, setTyped] = useState('');
   const [testing, setTesting] = useState(false);
@@ -258,9 +261,9 @@ function Connect({ settings, installed, keys, onBack, onSave }: Step<Pick<Settin
       )}
       <form onSubmit={(e) => { e.preventDefault(); void test(); }}>
         <RadioGroup aria-labelledby="q" className="mt-6 block" value={provider} onValueChange={choose}>
-          <div className="mb-2 flex items-center justify-between gap-3"><h2>On this computer, with your own account</h2>{PROGRAMS.some((p) => !installed[p]) && <Button type="button" variant="ghost" className="-mr-3.5 shrink-0" onClick={() => router.refresh()}><Icon name="retry" />Look again</Button>}</div>
-          <div className="choices grid-cols-2">{PROGRAMS.map((p) => card(p, installed[p] ? undefined : 'not installed'))}</div>
-          <h2 className="mt-6 mb-3">With a key</h2>
+          {!account && <><div className="mb-2 flex items-center justify-between gap-3"><h2>On this computer, with your own account</h2>{PROGRAMS.some((p) => !installed[p]) && <Button type="button" variant="ghost" className="-mr-3.5 shrink-0" onClick={() => router.refresh()}><Icon name="retry" />Look again</Button>}</div>
+          <div className="choices grid-cols-2">{PROGRAMS.map((p) => card(p, installed[p] ? undefined : 'not installed'))}</div></>}
+          <h2 className={account ? 'mb-3' : 'mt-6 mb-3'}>With a key</h2>
           <div className="choices">{SERVICES.map((p) => card(p, savedKey(p)?.from ? 'key saved' : undefined))}</div>
         </RadioGroup>
         <p className="sm muted mt-4">{info.about}</p>
@@ -269,7 +272,7 @@ function Connect({ settings, installed, keys, onBack, onSave }: Step<Pick<Settin
             {provider === 'gemini' && !state?.from && <div className="mb-5"><h2>Get your free key</h2><GeminiSteps /></div>}
             <Label htmlFor="key">{info.short} API key</Label>
             <Input ref={keyField} key={provider} id="key" type="password" autoComplete="off" readOnly={state?.from === 'env'} placeholder={state?.from ? `${state.from === 'env' ? 'Set in .env' : 'Saved'}, ends in ${state.last4}` : 'Paste the key'} value={typed} onChange={(e) => { setTyped(e.target.value); setProblem(null); }} />
-            <p className="sm muted mt-2">Kept on this computer only.{provider !== 'gemini' && <> <a href={info.site} target="_blank" rel="noreferrer">Get a key</a></>}</p>
+            <p className="sm muted mt-2">{account ? 'Kept with your account.' : 'Kept on this computer only.'}{provider !== 'gemini' && <> <a href={info.site} target="_blank" rel="noreferrer">Get a key</a></>}</p>
           </div>
         )}
         {problem && <div className="mt-5"><Trouble {...problem} /></div>}
@@ -286,6 +289,7 @@ function Connect({ settings, installed, keys, onBack, onSave }: Step<Pick<Settin
 
 /** The key is optional: without it, photos come from the free collections alone. */
 function Photos({ state, onBack, onNext }: { state: KeyState; onBack: () => void; onNext: () => Promise<void> }) {
+  const { account } = useShell();
   const [typed, setTyped] = useState('');
   const key = typed.trim();
   const ready = Boolean(key || state.from);
@@ -309,7 +313,7 @@ function Photos({ state, onBack, onNext }: { state: KeyState; onBack: () => void
         <div className="mt-6">
           <Label htmlFor="photo-key">Pixabay key</Label>
           <Input id="photo-key" type="password" autoComplete="off" readOnly={state.from === 'env'} aria-invalid={Boolean(error) || undefined} placeholder={state.from ? `${state.from === 'env' ? 'Set in .env' : 'Saved'}, ends in ${state.last4}` : 'Paste the key'} value={typed} onChange={(e) => setTyped(e.target.value)} />
-          <p className={error ? 'sm err mt-2' : 'sm muted mt-2'} role={error ? 'alert' : undefined}>{error || 'Kept on this computer only.'}</p>
+          <p className={error ? 'sm err mt-2' : 'sm muted mt-2'} role={error ? 'alert' : undefined}>{error || (account ? 'Kept with your account.' : 'Kept on this computer only.')}</p>
         </div>
         <div className="foot">
           <Button type="button" variant="ghost" onClick={onBack}>Back</Button>

@@ -6,9 +6,9 @@ import { needSetup } from '@/lib/setup';
 
 export const metadata: Metadata = { title: 'Say it right' };
 
-export default function Page() {
-  needSetup();
-  const slips = app().store.talks.slips();
+export default async function Page() {
+  await needSetup();
+  const slips = (await app()).store.talks.slips();
   if (!slips.length) redirect('/talk');
   return <Fixes slips={slips} />;
 }

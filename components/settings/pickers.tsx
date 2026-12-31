@@ -8,6 +8,7 @@ import { PROVIDERS, type ProviderId } from '@/lib/contract';
 import { explainsItself, LEARNING_INFO, NATIVE, NATIVE_INFO, type Learning, type Native } from '@/lib/languages';
 import { PROVIDER_INFO, type Model } from '@/lib/providers';
 import { Icon } from '../icon';
+import { useShell } from '../shell';
 
 export type Installed = Record<ProviderId, boolean>;
 export const PROGRAMS = PROVIDERS.filter((p) => PROVIDER_INFO[p].kind === 'program');
@@ -29,6 +30,7 @@ export const GeminiSteps = () => (
 );
 
 export function ProviderPicker({ id, value, installed, onChange }: { id: string; value: ProviderId; installed: Installed; onChange: (provider: ProviderId) => void }) {
+  const { account } = useShell();
   const row = (p: ProviderId) => (
     <SelectItem key={p} value={p} disabled={!installed[p]} side={installed[p] ? PROVIDER_INFO[p].tag : 'Not installed'}><span className="logoed"><Logo provider={p} />{PROVIDER_INFO[p].name}</span></SelectItem>
   );
@@ -36,7 +38,7 @@ export function ProviderPicker({ id, value, installed, onChange }: { id: string;
     <Select value={value} onValueChange={(p) => onChange(p as ProviderId)}>
       <SelectTrigger id={id}><SelectValue /></SelectTrigger>
       <SelectContent>
-        <SelectGroup><SelectLabel>On this computer, with your account</SelectLabel>{PROGRAMS.map(row)}</SelectGroup>
+        {!account && <SelectGroup><SelectLabel>On this computer, with your account</SelectLabel>{PROGRAMS.map(row)}</SelectGroup>}
         <SelectGroup><SelectLabel>With a key</SelectLabel>{SERVICES.map(row)}</SelectGroup>
       </SelectContent>
     </Select>

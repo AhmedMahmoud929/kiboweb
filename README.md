@@ -476,6 +476,24 @@ It also starts the note by the clock, `desktop/app/KiboWebNote.exe`, which stays
 
 On Windows there is also an optional desktop widget, `widget/app/KiboWeb.exe`. After a change in `widget/src`, build it with `dotnet build widget/src/KiboWeb.csproj -c Release -o widget/app`.
 
+### On a server, for several people
+
+KiboWeb can also run on a server, where each person signs in and has their own words, progress and AI key. Nobody can make an account from the site: you make them in the terminal.
+
+1. Put `KIBOWEB_ADDRESS=https://kiboweb.example.com` in `.env`, with your own address. From then on every page asks for an account, and only that address is answered. It has to be https; the microphone needs that too.
+2. `npm ci && npm run build && npm start`. It still listens on `127.0.0.1:4600`, so put a web server with https in front of it that passes the `Host` header on. With [Caddy](https://caddyserver.com) that is `reverse_proxy 127.0.0.1:4600` under your address.
+3. Make the accounts. The password is shown once, and can be changed in Settings:
+
+```sh
+npm run accounts                    # who has an account
+npm run accounts add <name>
+npm run accounts password <name>    # a new one, when it was forgotten
+npm run accounts block <name>       # no more signing in; the words stay
+npm run accounts unblock <name>
+```
+
+Each account's data is in its own folder in `data/accounts/`. To move your words from your computer, use **Save a copy** there and **Bring back a copy** in your account. On a server only AI services with a key work: the programs and AI keys of the server itself are never used for an account.
+
 ## Where things are
 
 | Path | What |
@@ -499,7 +517,9 @@ On Windows there is also an optional desktop widget, `widget/app/KiboWeb.exe`. A
 | `app/widget`, `components/widget`, `lib/widget.ts`, `widget/` | The widget on the desktop: its page, what it shows, and the Windows program around it |
 | `desktop/` | The Windows program that opens KiboWeb from the Start menu and stops it on closing, and the note by the clock |
 | `app/api/` | The routes the pages call |
-| `proxy.ts` | Refuses requests from other websites |
+| `lib/app.ts` | Puts it all together, once for each learner |
+| `lib/accounts.ts`, `lib/session.ts`, `lib/hosted.ts`, `bin/accounts.ts` | Accounts and signing in, only on a server |
+| `proxy.ts` | Refuses requests from other websites, and on a server from people who aren't signed in |
 
 ```sh
 npm test
@@ -524,7 +544,7 @@ No lesson, transcript, photo or key is in this repository. The app fetches what 
 
 ## Security
 
-It listens on `127.0.0.1` only and refuses requests from other websites. Do not put it on a public address: it has no sign-in. Keys saved in Settings are kept as they are in `data/`.
+It listens on `127.0.0.1` only and refuses requests from other websites. On your own computer it has no sign-in, so never put it on a public address without `KIBOWEB_ADDRESS` ([On a server](#on-a-server-for-several-people)). Passwords are kept as scrypt hashes, and ten wrong ones in a row make an account wait 15 minutes. Keys saved in Settings are kept as they are in `data/`: whoever runs the server can read them, and everything else there.
 
 ## License
 

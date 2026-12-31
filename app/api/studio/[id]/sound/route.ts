@@ -8,13 +8,13 @@ const partOf = (request: Request) => new URL(request.url).searchParams.get('of')
 /** The sound of a song. Without `of`, the voice alone where there is one. */
 export const GET = route(async (request, { params }: Params<'id'>) => {
   const { id } = await params;
-  const { studio } = app();
+  const { studio } = await app();
   const of = partOf(request);
   return studio.send(id, of === 'sound' || of === 'voice' ? of : studio.state(id).voice ? 'voice' : 'sound', request.headers.get('range'));
 });
 export const POST = route(async (request, { params }: Params<'id'>) => {
   const { id } = await params;
-  const { studio, store, files } = app();
+  const { studio, store, files } = await app();
   const of = partOf(request);
   if (of === 'cover') {
     store.songs.get(id);

@@ -7,7 +7,7 @@ import { nextStep } from '@/lib/next-step';
 export const dynamic = 'force-dynamic';
 /** What the end of a session shows. */
 export const GET = route(async () => {
-  const { store, stories } = app();
+  const { store, stories } = await app();
   const { tomorrow, held } = store.counts();
   return { streak: store.game.streak().count, goals: store.game.goals(), tomorrow, held, next: nextStep(store, stories, { fresh: true }) };
 });
@@ -15,5 +15,5 @@ export const GET = route(async () => {
 /** Some more cards for today only. */
 export const POST = route(async (request) => {
   const { more } = await body(request, z.object({ more: z.enum(['new', 'reviews']) }));
-  app().store.addToToday({ new: 0, reviews: 0, [more]: MORE[more] });
+  (await app()).store.addToToday({ new: 0, reviews: 0, [more]: MORE[more] });
 });

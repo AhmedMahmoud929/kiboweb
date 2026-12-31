@@ -9,10 +9,10 @@ const Ask = z.discriminatedUnion('do', [
   z.object({ do: z.literal('again') }),
 ]);
 
-export const GET = route(async () => app().library.state());
+export const GET = route(async () => (await app()).library.state());
 export const POST = route(async (request) => {
   const ask = await body(request, Ask);
-  const { library } = app();
+  const { library } = await app();
   if (ask.do === 'find') return library.find(ask);
   library.open(true);
   return library.state();

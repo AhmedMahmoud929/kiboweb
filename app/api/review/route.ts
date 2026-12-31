@@ -12,7 +12,7 @@ const Review = z.object({
 });
 
 export const POST = route(async (request) => {
-  const { store, refresher } = app();
+  const { store, refresher } = await app();
   const reviewed = store.review(await body(request, Review));
   // The card may have become easy: its new situations are ready long before it comes back.
   refresher.start();
@@ -20,4 +20,4 @@ export const POST = route(async (request) => {
 });
 
 /** Takes back the grade that was just given. */
-export const DELETE = route(async (request) => app().store.undoReview((await body(request, z.object({ cardId: z.string() }))).cardId));
+export const DELETE = route(async (request) => (await app()).store.undoReview((await body(request, z.object({ cardId: z.string() }))).cardId));

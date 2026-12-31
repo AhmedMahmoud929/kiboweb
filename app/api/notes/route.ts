@@ -13,7 +13,7 @@ const Action = z.discriminatedUnion('do', [
 ]);
 
 export const POST = route(async (request) => {
-  const { store, maker, batch } = app();
+  const { store, maker, batch } = await app();
   const action = await body(request, Action);
   if (action.do === 'put') store.notes.add(action.notes);
   else if (action.do === 'remove') store.notes.take(action.ids);

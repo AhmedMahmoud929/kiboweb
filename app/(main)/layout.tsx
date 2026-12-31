@@ -4,9 +4,9 @@ import { app } from '@/lib/app';
 import { dayNumber } from '@/lib/days';
 import { needSetup } from '@/lib/setup';
 
-export default function Layout({ children }: { children: ReactNode }) {
-  needSetup();
-  const { stories, game, profiles, settings } = app().store;
+export default async function Layout({ children }: { children: ReactNode }) {
+  await needSetup();
+  const { stories, game, profiles, settings } = (await app()).store;
   const { count, frozen, stateOf } = game.streak();
   return (
     <>

@@ -15,7 +15,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const filter = Object.fromEntries(BY.flatMap(({ by, all }) => (all.includes(String(asked[by])) ? [[by, String(asked[by])]] : [])));
   const view = (await cookies()).get('words-view')?.value === 'grid' ? 'grid' : 'list';
   const end = endOfDay(Date.now());
-  const rows = app().store.words().flatMap(({ id, data, due, reps, strength, paused, lapses, createdAt }): WordRow[] =>
+  const rows = (await app()).store.words().flatMap(({ id, data, due, reps, strength, paused, lapses, createdAt }): WordRow[] =>
     data ? [{ id, term: data.term, meaning: data.short.native, native: data.native, also: data.home?.short ?? null, photo: data.image?.url ?? null, isNew: reps === 0 && !paused, isDue: due <= end && !paused, strength, paused, lapses, createdAt, when: paused ? 'Paused' : reps === 0 ? 'New' : due <= end ? 'Due now' : dayLabel(due), facts: data.facts ?? null }] : []);
-  return <><Fresh /><Words today={app().store.counts().due} rows={rows} view={view} filter={filter} /></>;
+  return <><Fresh /><Words today={(await app()).store.counts().due} rows={rows} view={view} filter={filter} /></>;
 }

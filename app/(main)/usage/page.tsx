@@ -4,4 +4,4 @@ import { UsagePage } from '@/components/usage/usage';
 import { app } from '@/lib/app';
 
 export const metadata: Metadata = { title: 'AI usage' };
-export default function Page() { return <><Fresh /><UsagePage usage={app().store.usage()} /></>; }
+export default async function Page() { return <><Fresh /><UsagePage usage={(await app()).store.usage()} /></>; }
