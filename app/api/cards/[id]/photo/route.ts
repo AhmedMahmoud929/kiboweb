@@ -3,9 +3,10 @@ import { app } from '@/lib/app';
 import type { CardData, CardImage } from '@/lib/contract';
 import { AppError } from '@/lib/core/errors';
 import { altOf, creditOf, findPhotos } from '@/lib/core/photos';
-import { body, route, type Params } from '@/lib/http';
+import { body, type Params } from '@/lib/http';
+import { MAX_IMAGE } from '@/lib/photo-files';
+import { readUpTo, uploadRoute } from '@/lib/upload';
 
-const MAX_UPLOAD = 8 * 1024 * 1024;
 const Page = z.coerce.number().int().min(0).max(20).catch(0);
 const Choice = z.union([z.object({ pick: z.string().max(40), page: Page }), z.object({ link: z.string().trim().max(2000) })]);
 
@@ -21,19 +22,18 @@ async function search(data: CardData, page: number) {
 
 export const dynamic = 'force-dynamic';
 /** Eight photos to choose from; `?page=` gives eight others. */
-export const GET = route(async (request, { params }: Params<'id'>) => {
+export const GET = uploadRoute(async (request, { params }: Params<'id'>) => {
   const photos = await search(await dataOf((await params).id), Page.parse(new URL(request.url).searchParams.get('page')));
   return { options: photos.map((p) => ({ id: p.id, preview: p.previewUrl, alt: altOf(p), source: p.page })) };
 });
 /** JSON picks an option or a link; an image body is a pasted, dropped or chosen file. */
-export const POST = route(async (request, { params }: Params<'id'>) => {
+export const POST = uploadRoute(async (request, { params }: Params<'id'>) => {
   const { store, files } = await app();
   const { id } = await params;
   const data = await dataOf(id);
   let image: CardImage;
   if (!request.headers.get('content-type')?.startsWith('application/json')) {
-    if (Number(request.headers.get('content-length')) > MAX_UPLOAD) throw new AppError('bad_request', 'That photo is larger than 8 MB.');
-    image = { url: files.save(new Uint8Array(await request.arrayBuffer())), alt: '', credit: '', page: '' };
+    image = { url: files.save(await readUpTo(request, MAX_IMAGE, 'That photo is larger than 8 MB.')), alt: '', credit: '', page: '' };
   } else {
     const choice = await body(request, Choice);
     if ('link' in choice) image = { url: await files.saveFrom(choice.link), alt: '', credit: new URL(choice.link).hostname, page: choice.link };

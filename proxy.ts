@@ -25,3 +25,6 @@ export function proxy(request: NextRequest) {
   response.headers.set('x-frame-options', 'DENY');
   return response;
 }
+
+/** All but the routes that take large files. They check the same things themselves: lib/upload.ts. */
+export const config = { matcher: ['/((?!api/backup$|api/studio/[^/]+/sound$|api/cards/[^/]+/photo$).*)'] };

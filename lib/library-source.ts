@@ -133,17 +133,20 @@ async function fromShow({ source, script, lines }: Pick<Episode, 'source' | 'scr
   return readScript(body);
 }
 
-/** What is said in an episode. The first source that has it wins; when none has, the last reason is thrown. */
-export async function fetchLines({ id, source, title, page, audio, script, lines: has }: Pick<Episode, 'id' | 'source' | 'title' | 'page' | 'audio' | 'script' | 'lines'>, get: Get = fetch): Promise<Cue[]> {
+/**
+ * What is said in an episode. The first source that has it wins; when none has, the last reason is thrown.
+ * `outside` fetches the addresses kept with the episode: on a server a copy that was brought back can hold any address.
+ */
+export async function fetchLines({ id, source, title, page, audio, script, lines: has }: Pick<Episode, 'id' | 'source' | 'title' | 'page' | 'audio' | 'script' | 'lines'>, get: Get = fetch, outside: Get = get): Promise<Cue[]> {
   if (audio) {
-    const lines = await fromShow({ source, script, lines: has }, get);
+    const lines = await fromShow({ source, script, lines: has }, outside);
     if (lines.length < FEWEST_LINES) throw new AppError('unavailable', 'This episode has no text to read along.', 'other');
     return lines;
   }
   const captions = async () => linesOf((await fetchCaptions(id, 'en', get)).cues);
   // The transcript on the page has no times, so it comes after the captions.
   const ways = source === 'teded' ? [() => fromTed(title, get), captions]
-    : [captions, ...(page ? [async () => linesOfText(readPage(await read(get, page)))] : [])];
+    : [captions, ...(page ? [async () => linesOfText(readPage(await read(outside, page)))] : [])];
   let reason: unknown = null;
   for (const way of ways) {
     try {

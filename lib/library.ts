@@ -25,7 +25,7 @@ const wait = (ms: number) => new Promise<void>((resolve) => void setTimeout(reso
 const couldHaveTimes = ({ source, lines, script }: Pick<Episode, 'source' | 'lines' | 'script'>) => source === 'slowgerman' && script !== null && lines !== null && !lines.some((l) => l.to > 0);
 
 /** The library of ready episodes: its lists and texts are fetched on this computer, in the background. */
-export function createLibrary(store: Store, deps: () => Deps, { get = fetch, pause = PAUSE }: { get?: typeof fetch; pause?: number } = {}) {
+export function createLibrary(store: Store, deps: () => Deps, { get = fetch, outside = get, pause = PAUSE }: { get?: typeof fetch; outside?: typeof fetch; pause?: number } = {}) {
   const { episodes, stories } = store;
   /** Each language has its own sources, and is looked after by itself. */
   const working = new Map<Learning, Promise<void>>();
@@ -80,7 +80,7 @@ export function createLibrary(store: Store, deps: () => Deps, { get = fetch, pau
     const running = reading.get(id);
     if (running) return running;
     looked.add(id);
-    const job = fetchLines(episodes.get(id), get).then((lines) => { refused.delete(id); episodes.setLines(id, lines); }, (error: unknown) => {
+    const job = fetchLines(episodes.get(id), get, outside).then((lines) => { refused.delete(id); episodes.setLines(id, lines); }, (error: unknown) => {
       if (!isAppError(error)) console.error(error);
       refused.add(id);
     }).finally(() => reading.delete(id));

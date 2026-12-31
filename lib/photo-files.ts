@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AppError } from './core/errors';
 
-const MAX_IMAGE = 8 * 1024 * 1024;
+export const MAX_IMAGE = 8 * 1024 * 1024;
 const TYPES: Record<string, string> = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml' };
 
 /** The type is read from the bytes: what a site or a file name says can be wrong. */

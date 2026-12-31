@@ -26,6 +26,7 @@ import { createPhotoFinder } from './photo-finder';
 import { defaultsFor, KEYS, problemOf, PROVIDER_INFO, type KeyName, type KeyState, type Model, type Problem } from './providers';
 import { createScenes } from './scenes';
 import { createRefresher } from './refresher';
+import { publicFetch } from './public-fetch';
 import { signedIn } from './session';
 import { createNotes } from './notes';
 import { openStore } from './store';
@@ -45,7 +46,9 @@ function create(dataDir: string, hosted: boolean) {
   const store = openStore(join(dataDir, 'kiboweb.db'));
   const backup = createBackup(store, dataDir);
   const notes = createNotes(store, dataDir);
-  const files = photoFiles(join(dataDir, 'photos'));
+  /** For addresses that a learner or a copy brings. On a server they can't lead into its own network. */
+  const outside = hosted ? publicFetch : fetch;
+  const files = photoFiles(join(dataDir, 'photos'), outside);
   const inEnv = (name: KeyName) => (hosted && !PHOTO_KEYS.has(name) ? undefined : process.env[name]?.trim() || undefined);
   const keyOf = (name: KeyName) => inEnv(name) ?? store.savedKey(name) ?? '';
 
@@ -100,7 +103,7 @@ function create(dataDir: string, hosted: boolean) {
       ai: (request) => call(jobs[request.job], request),
       sees: (job) => PROVIDER_INFO[jobs[job].provider].sees,
       ...photoSites(),
-      preview: previewWith(),
+      preview: previewWith(outside),
       savePhoto: files.saveFrom,
       saveDrawing: files.saveDrawing,
       getPhotoSearch: store.getPhotoSearch,
@@ -120,7 +123,7 @@ function create(dataDir: string, hosted: boolean) {
   covers.start();
   const stories = createStories(store, deps, covers);
   const talks = createTalks(store, deps);
-  const library = createLibrary(store, deps);
+  const library = createLibrary(store, deps, { outside });
   const studio = createStudio(store, dataDir, { savePhoto: files.saveFrom });
   const pictures = createMomentPictures(store, deps, scenes.start);
   pictures.start();

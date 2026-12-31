@@ -519,6 +519,7 @@ Each account's data is in its own folder in `data/accounts/`. To move your words
 | `app/api/` | The routes the pages call |
 | `lib/app.ts` | Puts it all together, once for each learner |
 | `lib/accounts.ts`, `lib/session.ts`, `lib/hosted.ts`, `bin/accounts.ts` | Accounts and signing in, only on a server |
+| `lib/upload.ts`, `lib/public-fetch.ts` | Routes that take large files, and fetching an address someone gave: both with care for a server |
 | `proxy.ts` | Refuses requests from other websites, and on a server from people who aren't signed in |
 
 ```sh
