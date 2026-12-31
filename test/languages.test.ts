@@ -66,6 +66,13 @@ test('Turkish words are known under their endings', () => {
   for (const [form, base] of [['atlamak', 'at'], ['ateş', 'at'], ['kalem', 'kalmak'], ['evet', 'ev'], ['yapı', 'yaprak'], ['gelir', 'gitmek'], ['suç', 'su'], ['başka', 'baş'], ['alan', 'ay'], ['yıldız', 'yıl']]) assert.equal(isFormOf(form!, base!, 'tr'), false, `${form} is not ${base}`);
 });
 
+test('a long word that only looks like endings is answered at once', () => {
+  const start = performance.now();
+  assert.equal(isFormOf(`ev${'in'.repeat(200)}x`, 'ev', 'tr'), false);
+  assert.equal(isFormOf(`gel${'in'.repeat(200)}x`, 'gelmek', 'tr'), false);
+  assert.ok(performance.now() - start < 1000);
+});
+
 test('the two letters i of Turkish keep apart, and are the same large and small', () => {
   assert.equal(letters('İyi misin?'), letters('iyi misin'));
   assert.equal(letters('Işık'), letters('ışık'));
