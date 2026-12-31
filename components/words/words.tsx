@@ -42,7 +42,7 @@ const ORDER: By[] = ['type', 'cefr', 'topic'];
 const AS_BADGES = BY.filter((b) => b.by !== 'topic').toSorted((a, b) => ORDER.indexOf(a.by) - ORDER.indexOf(b.by));
 
 // Arabic is searched the way it is typed: without vowel marks, and with any form of alef.
-const flat = (text: string) => text.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[أإآ]/g, 'ا').trim();
+const flat = (text: string) => text.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replaceAll('ı', 'i').replace(/[أإآ]/g, 'ا').trim();
 const says = (r: WordRow, query: string) => [r.term, r.meaning, r.also ?? ''].some((text) => flat(text).includes(query));
 
 const waitingSays = (c: BatchCard, query: string) => [c.input, c.data?.term, c.data?.short.native, c.data?.home?.short].some((text) => text && flat(text).includes(query));

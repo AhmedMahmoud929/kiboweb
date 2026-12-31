@@ -7,6 +7,7 @@ import { flush } from '@/lib/client/clock';
 import { hasKeyboard, useKeys } from '@/lib/client/use-keys';
 import { hush } from '@/lib/client/voice';
 import { MAX_LINE, type Slip } from '@/lib/contract';
+import { lower } from '@/lib/core/lower';
 import { isRepaired, veiled, wordCount } from '@/lib/core/talk';
 import { letters } from '@/lib/core/term';
 import { Hear, Key, Mixed, Own, Trouble } from '../common';
@@ -19,7 +20,7 @@ import { Top } from './parts';
 
 /** A sentence with the part to look at underlined. */
 function Under({ text, part }: { text: string; part: string }) {
-  const at = text.toLowerCase().indexOf(part.toLowerCase());
+  const at = lower(text).indexOf(lower(part));
   return at < 0 || part.length === text.length ? text : <>{text.slice(0, at)}<u>{text.slice(at, at + part.length)}</u>{text.slice(at + part.length)}</>;
 }
 

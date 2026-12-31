@@ -9,7 +9,7 @@ function lowered(part: string, learning: Learning): string {
   const first = /^[\p{L}'’]+/u.exec(part)?.[0] ?? '';
   // Two capitals are an abbreviation.
   const stays = learning === 'de' ? !GERMAN_SMALL.test(first) : KEEPS.test(first) || /\p{Lu}.*\p{Lu}/u.test(first);
-  return stays ? part : part.charAt(0).toLowerCase() + part.slice(1);
+  return stays ? part : (learning === 'tr' ? part.charAt(0).toLocaleLowerCase('tr') : part.charAt(0).toLowerCase()) + part.slice(1);
 }
 
 /** Puts together what was heard between pauses. Browsers end a sentence at each pause, but a learner who stops to think is still in the same one. */

@@ -22,7 +22,7 @@ const PAUSE = 4000;
 const wait = (ms: number) => new Promise<void>((resolve) => void setTimeout(resolve, ms).unref());
 
 /** Its text came with the list, and the times of a machine's are still to be put on it. */
-const couldHaveTimes = ({ source, lines, script }: Pick<Episode, 'source' | 'lines' | 'script'>) => source === 'slowgerman' && script !== null && lines !== null && !lines.some((l) => l.to > 0);
+const couldHaveTimes = ({ source, lines, script }: Pick<Episode, 'source' | 'lines' | 'script'>) => (source === 'slowgerman' || source === 'fluent') && script !== null && lines !== null && !lines.some((l) => l.to > 0);
 
 /** The library of ready episodes: its lists and texts are fetched on this computer, in the background. */
 export function createLibrary(store: Store, deps: () => Deps, { get = fetch, outside = get, pause = PAUSE }: { get?: typeof fetch; outside?: typeof fetch; pause?: number } = {}) {

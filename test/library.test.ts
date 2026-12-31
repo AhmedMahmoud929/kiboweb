@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { linesOfText, marked, matchFeed, metIn, nameOf, readPage, readPlaylist, tedNames, topicOf, type FeedItem } from '../lib/core/episodes';
-import { portionsOf, readScript, readShow, readable, withTimes } from '../lib/core/shows';
+import { isLesson, portionsOf, readScript, readShow, readable, withTimes, withTimesBetween } from '../lib/core/shows';
 import { SHOW_VIDEOS } from '../lib/core/series';
 import { sourcesOf } from '../lib/core/sources';
 import { matchVideos } from '../lib/core/thumbs';
@@ -131,6 +131,34 @@ test('a written text takes the times of what a machine heard, unless it is anoth
   const timed = withTimes(written, heard);
   assert.deepEqual(timed?.map((l) => [l.from, Math.round(l.to)]), [[1, 4], [4, 6], [7, 9]]);
   assert.equal(withTimes(written, [{ from: 0, to: 9, text: 'etwas ganz anderes wird hier heute erz\u00e4hlt' }]), null);
+});
+
+test('a story told in Turkish and then with its English gets the times of the second telling', () => {
+  const said = [['Kedi pencerede oturuyordu.', 'The cat was sitting at the window.'], ['Ayşe kapıyı açtı.', 'Ayşe opened the door.'], ['Dışarıda yağmur vardı.', 'It was raining outside.'], ['Kedi eve girdi.', 'The cat came into the house.']];
+  const notes = `<b>A story</b><br />Story Transcript:<br /><br />${said.map(([tr, en]) => `Tr: ${tr}<br />En: ${en}<br /><br />`).join('')}Vocabulary Words:<ul><li>cat: kedi</li></ul>`;
+  const [story] = readShow(feed(`<item><title>The Cat</title><guid>c</guid><itunes:duration>1000</itunes:duration><enclosure url="https://example.com/c.mp3"/><description><![CDATA[${notes}]]></description>${script}</item>`), 'fluent');
+  assert.ok(story?.pairs && isLesson(story) && !isLesson({ ...story, pairs: null }));
+  assert.deepEqual(story.pairs.map((p) => [p.text, p.english]), said);
+  const heard = [
+    { from: 90, to: 94, text: 'The cat was sitting at the window.' }, { from: 300, to: 303, text: "Let's take another listen." },
+    { from: 304, to: 307, text: 'Kedi pencerede oturuyordu.' }, { from: 308, to: 310, text: 'The cat was sitting at the window.' },
+    // The Turkish of the second one was not understood.
+    { from: 315, to: 317, text: 'Ayşe opened the door.' }, { from: 318, to: 321, text: 'Dışarıda yağmur vardı.' }, { from: 322, to: 324, text: 'It was raining outside.' },
+    { from: 325, to: 327, text: 'Kedi eve girdi.' }, { from: 328, to: 330, text: 'The cat came into the house.' }, { from: 340, to: 343, text: "Here are today's vocabulary words." },
+  ];
+  const timed = withTimesBetween(story.pairs, heard);
+  assert.deepEqual(timed?.map((l) => [Math.round(l.from), Math.round(l.to)]), [[304, 307], [310, 315], [318, 321], [325, 327]]);
+  assert.ok(timed.every((l) => l.english === undefined));
+  assert.equal(withTimesBetween(story.pairs, [{ from: 300, to: 320, text: 'Something else is told here.' }]), null);
+  assert.deepEqual(portionsOf(1000, timed), [], 'the greeting before the text is not a part');
+});
+
+test('the simple news are read without the words of the day and the offers', () => {
+  const news = (title: string) => readShow(feed(`<item><title>${title}</title><guid>n</guid><itunes:duration>00:04:00</itunes:duration><enclosure url="https://example.com/n.mp3"/><description><![CDATA[<p>To enjoy longer episodes, please subscribe</p><p><strong>Köprü: Bridge</strong></p><p>—</p><p>Bugün 3 Mart 2024 Pazar.</p><p>Köprü Açıldı</p><p>Şehirde yeni bir köprü açıldı.</p><p>İnsanlar çok mutlu.</p><p>To hear the rest of the episode, please subscribe.</p>]]></description></item>`), 'haberler')[0];
+  const one = news('3 Mart 2024 Pazar - News in Simple Turkish: Learn Turkish with the news!');
+  assert.equal(one?.text, 'Bugün 3 Mart 2024 Pazar.\nKöprü Açıldı\nŞehirde yeni bir köprü açıldı.\nİnsanlar çok mutlu.');
+  assert.deepEqual([one?.about, nameOf(one!).name], ['Köprü Açıldı', '3 Mart 2024 Pazar']);
+  assert.equal(news('[Premium] 3 Mart 2024')?.text, null);
 });
 
 test('only long episodes have parts, and each begins with a sentence', () => {

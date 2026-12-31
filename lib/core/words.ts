@@ -1,5 +1,7 @@
 // Enough inflection to tell whether a sentence uses the studied word. Not a general stemmer.
 import type { Learning } from '../languages';
+import { lower } from './lower';
+import { isTurkishForm } from './turkish';
 
 const IRREGULAR: Record<string, string> = {
   be: 'am is are was were been being', bear: 'bore borne born', beat: 'beaten', become: 'became', begin: 'began begun',
@@ -33,7 +35,7 @@ const FUNCTION_WORDS = new Set([
 ]);
 
 export function tokens(text: string): string[] {
-  return text.toLowerCase().replace(/[\u2018\u2019]/g, "'").match(/[\p{L}\p{N}']+/gu) ?? [];
+  return lower(text).replace(/[\u2018\u2019]/g, "'").match(/[\p{L}\p{N}']+/gu) ?? [];
 }
 
 function bases(form: string): string[] {
@@ -61,7 +63,7 @@ function bases(form: string): string[] {
   return out;
 }
 
-const unaccented = (word: string) => word.replaceAll('ß', 'ss').normalize('NFKD').replace(/\p{M}/gu, '');
+const unaccented = (word: string) => word.replaceAll('ß', 'ss').replaceAll('ı', 'i').normalize('NFKD').replace(/\p{M}/gu, '');
 
 /** For the other languages: the same word when most of it from the front is the same. Irregular verbs are missed. */
 function sameStem(a: string, b: string): boolean {
@@ -73,6 +75,7 @@ function sameStem(a: string, b: string): boolean {
 }
 
 export function isFormOf(form: string, base: string, learning: Learning): boolean {
+  if (learning === 'tr') return isTurkishForm(unaccented(form), unaccented(base));
   if (learning !== 'en') return sameStem(form, base);
   if (bases(form).includes(base)) return true;
   return IRREGULAR[base]?.split(' ').includes(form) ?? false;
@@ -92,7 +95,7 @@ const WORDS = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu;
 /** Where these words and phrases stand in a text, in any form and in order, without overlaps. "be over a cold" is found in "I'm over my cold": the words that change with the person may be others or missing. */
 export function findTerms(text: string, terms: readonly string[], learning: Learning): [number, number][] {
   if (!terms.length) return [];
-  const words = [...text.matchAll(WORDS)].map((m) => ({ at: m.index, end: m.index + m[0].length, word: m[0].toLowerCase().replaceAll('’', "'") }));
+  const words = [...text.matchAll(WORDS)].map((m) => ({ at: m.index, end: m.index + m[0].length, word: lower(m[0]).replaceAll('’', "'") }));
   const places: [number, number][] = [];
   for (const term of terms) {
     const all = tokens(term);

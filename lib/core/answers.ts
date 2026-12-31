@@ -1,4 +1,5 @@
 import { MAX_TERM } from '../contract';
+import { lower } from './lower';
 
 export const plain = (marked: string): string => marked.replaceAll('*', '');
 
@@ -11,7 +12,7 @@ export function parseWords(text: string): string[] {
   const found = new Map<string, string>();
   for (const line of lines) {
     const word = line.replace(BULLET, '').replace(/\s+/g, ' ').trim().slice(0, MAX_TERM).trim();
-    const key = word.toLowerCase();
+    const key = lower(word);
     if (word && !found.has(key)) found.set(key, word);
   }
   return [...found.values()];

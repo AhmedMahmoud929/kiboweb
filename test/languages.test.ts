@@ -4,9 +4,11 @@ import type { CardData } from '../lib/contract';
 import { makeCard } from '../lib/core/card';
 import { markTerm, splitTask } from '../lib/core/mark';
 import { checkSystem, lookupSystem, planSystem, writeSystem } from '../lib/core/prompts';
-import { dictionaryForm } from '../lib/core/term';
+import { mend } from '../lib/core/heard';
+import { joinSpoken } from '../lib/core/spoken';
+import { dictionaryForm, letters, normaliseInput } from '../lib/core/term';
 import { cardProblems } from '../lib/core/validate';
-import { isFormOf } from '../lib/core/words';
+import { isFormOf, usesTerm } from '../lib/core/words';
 import { isIn, LEARNING, LEARNING_INFO, NATIVE, NATIVE_INFO } from '../lib/languages';
 import { openStore } from '../lib/store';
 import { card, fake, plan } from './helpers';
@@ -53,6 +55,27 @@ test('forms and marks outside English', () => {
   assert.equal(markTerm('Wir haben die Reise verschoben, leider.', 'verschieben', 'de', 'Wir haben das Treffen *verschoben*.'), 'Wir haben die Reise *verschoben*, leider.');
   assert.equal(markTerm('Er *ging* nach Hause.', 'gehen', 'de'), 'Er *ging* nach Hause.');
   assert.equal(markTerm('Er ging nach Hause.', 'gehen', 'de'), null);
+});
+
+test('Turkish words are known under their endings', () => {
+  const forms: Record<string, string> = {
+    ev: 'evde evler evlerimizden evdeyim', kitap: 'kitabı kitaplar kitabımı', renk: 'rengi renkler', çocuk: 'çocuğu çocuklar', isim: 'ismi isimler', şehir: 'şehrin şehirde', ağız: 'ağzım', su: 'suyu', randevu: 'randevum randevuyu',
+    gelmek: 'geliyorum geldi gelmedim gelecek gelirse gelmeyi geldiğinde gelince gelmişti', gitmek: 'gidiyorum gitti gideceğim gidince', yapmak: 'yapıyor yaptım yapamadım yapılıyor yapmalıyım yaparken yaptıktan', başlamak: 'başlıyor başladı başlayacağım', söylemek: 'söylüyor söyledi', ertelemek: 'erteledik ertelememiz erteliyoruz', demek: 'diyor dedi', yemek: 'yiyorum yedim', ışık: 'ışığı Işıklar', İstanbul: 'İstanbul’dan',
+  };
+  for (const [base, all] of Object.entries(forms)) for (const form of all.split(' ')) assert.ok(usesTerm(`Bugün ${form} ama`, base, 'tr'), `${form} is ${base}`);
+  for (const [form, base] of [['atlamak', 'at'], ['ateş', 'at'], ['kalem', 'kalmak'], ['evet', 'ev'], ['yapı', 'yaprak'], ['gelir', 'gitmek'], ['suç', 'su'], ['başka', 'baş'], ['alan', 'ay'], ['yıldız', 'yıl']]) assert.equal(isFormOf(form!, base!, 'tr'), false, `${form} is not ${base}`);
+});
+
+test('the two letters i of Turkish keep apart, and are the same large and small', () => {
+  assert.equal(letters('İyi misin?'), letters('iyi misin'));
+  assert.equal(letters('Işık'), letters('ışık'));
+  assert.notEqual(letters('kız'), letters('kiz'));
+  assert.equal(letters('It Is IT'), 'itisit');
+  assert.equal(dictionaryForm('Irmak', 'tr'), 'ırmak');
+  assert.equal(normaliseInput('İPTAL ETMEK'), 'iptal etmek');
+  assert.equal(mend('İyi aksamlar dostum', [{ from: 'aksamlar', to: 'akşamlar' }]), 'İyi akşamlar dostum');
+  assert.equal(joinSpoken(['Dün gittim.', 'İşten sonra'], 'tr'), 'Dün gittim işten sonra');
+  assert.equal(markTerm('Toplantıyı erteledik.', 'ertelemek', 'tr'), 'Toplantıyı *erteledik*.');
 });
 
 test('each language has its own words, level and hours', () => {

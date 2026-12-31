@@ -11,6 +11,7 @@ import { markTerm } from './mark';
 import { checkSystem, tag } from './prompts';
 import { Checked } from './schemas';
 import { letters } from './term';
+import { lower } from './lower';
 import { isFormOf, tokens, usesTerm } from './words';
 
 const WHY_MAX = 160;
@@ -104,7 +105,7 @@ export function strayLatin(texts: string[], { learning, native }: Tongues, sourc
   const known = sources.flatMap(tokens);
   const stray = texts
     .flatMap((text) => text.replaceAll('’', "'").match(/[\p{Script=Latin}']+/gu) ?? [])
-    .map((w) => w.toLowerCase().replace(/^'+|'+$/g, ''))
+    .map((w) => lower(w).replace(/^'+|'+$/g, ''))
     .filter((w) => w && !known.some((k) => k === w || isFormOf(k, w, learning) || isFormOf(w, k, learning)));
   return [...new Set(stray)];
 }

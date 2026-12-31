@@ -11,7 +11,7 @@ export interface Phrase extends Cue {
 export type PhraseSize = 'sentence' | 'part';
 
 const SPEAKER = /^(\p{Lu}[\p{L}.'’]*(?: \p{Lu}[\p{L}.'’]*){0,2}):\s+(?=\S)/u;
-const SHORTENED = /\b(?:mr|mrs|ms|dr|prof|st|vs|etc|e\.g|i\.e|no|bzw|usw|ca|bspw|sig|dott|sra|srta|mme|\p{Lu})\.$/iu;
+const SHORTENED = /\b(?:mr|mrs|ms|dr|prof|st|vs|etc|e\.g|i\.e|no|bzw|usw|ca|bspw|vb|sig|dott|sra|srta|mme|\p{Lu})\.$/iu;
 /** "Am 3. Oktober" goes on, as German writes it. */
 const DATE = /(?:^|\s)\d{1,2}\.$/;
 /** Shorter than this, a piece is not worth saying by itself. */

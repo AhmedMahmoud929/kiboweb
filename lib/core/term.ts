@@ -1,14 +1,13 @@
 import type { Learning } from '../languages';
+import { lower } from './lower';
 
 /** Here "to" belongs to the expression and is not the "to" of a verb. */
 const OWN_TO = /^to (?:be (?:honest|fair|frank|clear|sure|precise|exact)|(?:begin|start) with|say the least|date|a|an|the|my|some|no)(?=$|[\s,])/;
 
 /** The alias key for what a learner typed: "To pull (sth) UP." and "pull up" are the same lookup. */
 export function normaliseInput(text: string): string {
-  const flat = text
-    .normalize('NFC')
+  const flat = lower(text.normalize('NFC'))
     .replace(/[\u2018\u2019]/g, "'")
-    .toLowerCase()
     .replace(/\([^()]*\)/g, ' ')
     .replace(/(^|\s)(sth|sb)(\s*\/\s*(sth|sb))*(?=$|[\s.,!?;:])/g, ' ')
     .replace(/\s+/g, ' ')
@@ -27,7 +26,7 @@ export function headword(term: string, type: string | null | undefined, learning
 
 /** The word as its card shows it. German nouns keep their capital letter. */
 export function dictionaryForm(text: string, learning: Learning): string {
-  const key = normaliseInput(text);
+  const key = normaliseInput(learning === 'tr' ? text.normalize('NFC').toLocaleLowerCase('tr') : text);
   // A phrase can have the word "I" in it.
   if (learning === 'en') return key.replace(/(?<=^|\s)i(?=$|[\s'])/g, 'I');
   const at = learning === 'de' ? text.toLowerCase().indexOf(key) : -1;
@@ -36,7 +35,7 @@ export function dictionaryForm(text: string, learning: Learning): string {
 
 /** Letters and digits only, for comparing sentences that differ in case, punctuation or spacing. */
 export function letters(text: string): string {
-  return text.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  return lower(text.normalize('NFC')).replace(/[^\p{L}\p{N}]/gu, '');
 }
 
 /** The part of a long text that stands around `word`, cut between words: what gives the word its meaning is beside it. */
@@ -49,5 +48,5 @@ export function near(text: string, word: string, most: number): string {
 }
 
 export function slug(text: string): string {
-  return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+  return lower(text).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60);
 }

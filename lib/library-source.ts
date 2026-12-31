@@ -4,7 +4,7 @@ import type { Episode, SourceId } from './contract';
 import type { Cue } from './core/cues';
 import { AppError } from './core/errors';
 import { isEpisode, linesOf, linesOfText, readFeed, readPage, readPlaylist, readTed, nameOf, tedNames, type FeedItem, type Listed } from './core/episodes';
-import { heardIn, isLesson, readCover, readPrinted, readScript, readShow, readable, withTimes } from './core/shows';
+import { heardIn, isLesson, readCover, readPrinted, readScript, readShow, readable, withTimes, withTimesBetween } from './core/shows';
 import { photoOf } from './core/pictures';
 import { SHOW_VIDEOS } from './core/series';
 import { SOURCE_INFO } from './core/sources';
@@ -27,6 +27,8 @@ const SHOWS: Partial<Record<SourceId, string>> = {
   coachplus: 'https://rss.buzzsprout.com/2531655.rss',
   principiante: 'https://rss.buzzsprout.com/2632944.rss',
   onair: 'https://rss.buzzsprout.com/1985114.rss',
+  fluent: 'https://www.spreaker.com/show/5818694/episodes/feed',
+  haberler: 'https://anchor.fm/s/4e665af0/podcast/rss',
 };
 /** What the makers of a podcast put on YouTube, where an episode has a picture of its own. The feeds send little more than their cover. */
 const CHANNEL: Partial<Record<SourceId, string>> = {
@@ -73,7 +75,7 @@ export async function* fetchList(source: SourceId, get: Get = fetch): AsyncGener
     const xml = await read(get, show);
     const cover = readCover(xml);
     return yield readShow(xml, source).filter(isLesson).map((item) => ({
-      ...item, cover, id: `${source}-${createHash('sha1').update(item.key).digest('hex').slice(0, 16)}`, lines: item.text === null ? null : readable(item.text),
+      ...item, cover, id: `${source}-${createHash('sha1').update(item.key).digest('hex').slice(0, 16)}`, lines: item.pairs ?? (item.text === null ? null : readable(item.text)),
     }));
   }
   for await (const videos of fetchVideos(PLAYLIST[source] ?? '', source, get)) yield videos.filter(isEpisode);
@@ -129,7 +131,7 @@ async function fromShow({ source, script, lines }: Pick<Episode, 'source' | 'scr
   }
   const body = await read(get, script);
   // What its author wrote is better than what a machine heard.
-  if (lines) return withTimes(lines, heardIn(body)) ?? lines;
+  if (lines) return (source === 'fluent' ? withTimesBetween : withTimes)(lines, heardIn(body)) ?? lines;
   return readScript(body);
 }
 

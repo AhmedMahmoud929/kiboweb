@@ -1,9 +1,9 @@
 // The languages KiboWeb teaches, and the ones it explains in. A new one needs an entry here and nothing else.
 
-export const LEARNING = ['en', 'de', 'fr', 'es', 'it'] as const;
+export const LEARNING = ['en', 'de', 'fr', 'es', 'it', 'tr'] as const;
 /** The language being learned. */
 export type Learning = (typeof LEARNING)[number];
-export const NATIVE = ['arz', 'ar', 'en', 'fr', 'de', 'es', 'it'] as const;
+export const NATIVE = ['arz', 'ar', 'en', 'fr', 'de', 'es', 'it', 'tr'] as const;
 /** The language of the meanings, situations and corrections. It can be the one being learned. */
 export type Native = (typeof NATIVE)[number];
 export interface Tongues { learning: Learning; native: Native }
@@ -86,6 +86,17 @@ export const LEARNING_INFO: Record<Learning, LearningInfo> = {
       C1: 'Ha liquidato le critiche con un sorriso, benché l’avessero visibilmente ferita.',
     },
   },
+  tr: {
+    name: 'Turkish', own: 'Türkçe', flag: 'tr', speech: 'tr-TR', accent: 'Istanbul Turkish', examples: ['randevu', 'vazgeçmek', 'güvenilir'],
+    answer: 'Toplantıyı pazartesiye *ertelememiz* gerekiyor.', say: 'Ne dersin?', voiceTest: 'Türkçe sana bu hızda okunuyor.', hello: 'Harika. Hadi başlayalım!',
+    levels: {
+      A1: 'Kardeşimle küçük bir evde oturuyorum.',
+      A2: 'Geçen hafta sonu sahile gittik ama hava yüzmek için çok soğuktu.',
+      B1: 'Seni arayacaktım ama eve dönerken telefonumun şarjı bitti.',
+      B2: 'Trenin gecikeceğini bilseydim otobüse binerdim.',
+      C1: 'Eleştirileri gülüp geçiştirdi, oysa içten içe kırıldığı her hâlinden belliydi.',
+    },
+  },
 };
 
 interface NativeInfo {
@@ -128,6 +139,9 @@ export const NATIVE_INFO: Record<Native, NativeInfo> = {
   it: { name: 'Italian', own: 'Italiano', flag: 'it', tag: 'it', dir: 'ltr', script: 'Latin', agreed: 'Va bene, ti spiego in italiano.', situation: ['La riunione è domani, ma il cliente la vuole lunedì.', 'Dillo al tuo capo.'],
     tell: ['Pensa a un giorno in cui internet ti ha bloccato il lavoro.', 'Racconta che cosa è successo.'], write: ['Scrivi una relazione su un progetto in ritardo.', 'Spiega il motivo in una frase.'],
     translate: ['Abbiamo rimandato il viaggio perché mio fratello stava male.', 'Traduci la frase.'] },
+  tr: { name: 'Turkish', own: 'Türkçe', flag: 'tr', tag: 'tr', dir: 'ltr', script: 'Latin', agreed: 'Tamam, Türkçe açıklarım.', situation: ['Toplantı yarın ama müşteri pazartesi olmasını istiyor.', 'Bunu müdürüne söyle.'],
+    tell: ['İnternet kesildiği için çalışamadığın bir günü düşün.', 'Ne olduğunu anlat.'], write: ['Geciken bir proje hakkında rapor yazıyorsun.', 'Nedenini bir cümleyle yaz.'],
+    translate: ['Kardeşim hastalandığı için geziyi erteledik.', 'Cümleyi çevir.'] },
 };
 
 /** English explained in English: meanings are then simple words and not translations. */

@@ -21,9 +21,11 @@ const DICTIONARY: Record<Learning, string> = {
   fr: 'Verbs in the infinitive, with "se" when reflexive. Nouns in the singular without the article, adjectives in the masculine.',
   es: 'Verbs in the infinitive, with "-se" when reflexive. Nouns in the singular without the article, adjectives in the masculine.',
   it: 'Verbs in the infinitive, with "-si" when reflexive. Nouns in the singular without the article, adjectives in the masculine.',
+  tr: 'Verbs in the infinitive with "-mek" or "-mak". Nouns in the singular without any ending: no case, no possessive. In a fixed expression the endings that belong to it stay ("farkına varmak"). Turkish letters are always written right: "ı" is not "i", "ş" is not "s".',
 };
 const GENDER: Record<Learning, string> = {
   en: '', de: ' For a noun add its article and plural: "noun, der, Termine".', fr: ' For a noun add its gender: "noun, masculine".', es: ' For a noun add its gender: "noun, feminine".', it: ' For a noun add its gender: "noun, masculine".',
+  tr: ' For a verb or an adjective that asks for a case add it: "verb, with -den". For a noun whose stem changes add its accusative: "noun, kitabı".',
 };
 
 const QUERY_RULE = 'Each is 1 or 2 plain words, 3 at most, naming a concrete visible scene with people or things. The photo site matches single tags and not sentences: "yawning woman" finds photos, "groggy man waking up in bed" finds none that fit. Never an abstract noun, and never the bare word when the word is abstract.';
@@ -88,6 +90,7 @@ export const VOICE: Record<Native, string> = {
   de: 'natural everyday German. Address the learner as "du", and give a verb its meaning in the infinitive',
   es: 'natural everyday Spanish. Address the learner as "tú", and give a verb its meaning in the infinitive',
   it: 'natural everyday Italian. Address the learner as "tu", and give a verb its meaning in the infinitive',
+  tr: 'natural everyday Turkish as people in Istanbul speak it, with all Turkish letters written right. Address the learner as "sen", and give a verb its meaning in the infinitive with "-mek" or "-mak"',
 };
 /** The same, also for the learned language explaining itself: then every explanation has to be easier than what it explains. */
 export function voiceOf(tongues: Tongues, level: Cefr): string {

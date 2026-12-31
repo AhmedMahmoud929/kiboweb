@@ -257,7 +257,7 @@ export type Chapter = z.infer<typeof Chapter>;
 export interface ChapterRow { id: string; storyId: string; number: number; data: Chapter; createdAt: number; readAt: number | null; /** Right answers of the last time, out of how many. */ score: { right: number; of: number } | null }
 export interface StoryRow { id: string; learning: Learning; native: Native; level: Cefr; title: string; genre: Genre; /** How many chapters it will have. */ total: number; /** The address of its own cover. Null when it has none, or not yet. */ cover: string | null; chapters: ChapterRow[] }
 /** Where the library's episodes come from. */
-export const SOURCES = ['bbc', 'teded', 'listening', 'shows', 'slowgerman', 'immer', 'sprechen', 'escargot', 'coach', 'coachplus', 'principiante', 'onair'] as const;
+export const SOURCES = ['bbc', 'teded', 'listening', 'shows', 'slowgerman', 'immer', 'sprechen', 'escargot', 'coach', 'coachplus', 'principiante', 'onair', 'fluent', 'haberler'] as const;
 export type SourceId = (typeof SOURCES)[number];
 export const TOPICS = ['language', 'mind', 'health', 'food', 'nature', 'science', 'tech', 'money', 'people', 'history', 'arts', 'riddles'] as const;
 export type Topic = (typeof TOPICS)[number];

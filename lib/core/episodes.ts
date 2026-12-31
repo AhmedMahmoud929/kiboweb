@@ -3,6 +3,7 @@ import type { Learning } from '../languages';
 import type { Chapter, Episode, EpisodeQuiz, SourceId, StoryWord, Topic } from '../contract';
 import { cueText, type Cue } from './cues';
 import { isFrame } from './frame';
+import { lower } from './lower';
 import { isFormOf, tokens } from './words';
 import { cleanTranscript } from './transcript';
 
@@ -63,6 +64,7 @@ const TIDY: Partial<Record<SourceId, (title: string) => string>> = {
   coachplus: (t) => t.replace(/^E\d+\s*[-:.]?\s*/, '').replace(/\s*[-–|]\s*(Advanced Spanish|Español Avanzado)[^-]*$/i, ''),
   principiante: (t) => t.replace(/^#?\d+\s*[-–]\s*/, ''),
   onair: (t) => t.replace(/\s*[-–]?\s*Ep(isodio|\.)?\s*\d+\s*(\(.*?\)?)?\s*$/i, ''),
+  haberler: (t) => t.replace(/\s*-\s*News in Simple Turkish\b.*$/i, ''),
   shows: (t) => t.replace(/\s*[|–-]\s*(Friends|Adventure Time(?:\s*\|\s*Cartoon Network)?|Cartoon Network|Peppa Pig.*|Bluey)\s*$/i, '').replace(/^(Peppa Pig (?:Minisodes|Stories)|Peppa Pig Official)\s*[|–:-]\s*/i, ''),
 };
 
@@ -215,6 +217,7 @@ const WORD = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu;
 const AROUND: Record<Learning, ReadonlySet<string>> = {
   en: new Set(['a', 'an', 'the', 'to', 'someone', 'something', "one's"]), de: new Set(['der', 'die', 'das', 'ein', 'eine', 'sich', 'jemanden', 'jemandem', 'etwas']),
   fr: new Set(['le', 'la', 'les', 'un', 'une', 'se', "s'", 'quelqu’un', 'quelque', 'chose']), es: new Set(['el', 'la', 'los', 'las', 'un', 'una', 'alguien', 'algo']), it: new Set(['il', 'lo', 'la', 'i', 'gli', 'le', 'un', 'uno', 'una', 'qualcuno', 'qualcosa']),
+  tr: new Set(['bir', 'biri', 'birini', 'birine', 'birinden', 'birisi', 'şey', 'şeyi', 'şeye', 'şeyden']),
 };
 const essence = (term: string, learning: Learning) => tokens(term.replace(/^(l|s)['’]/i, '')).filter((w) => !AROUND[learning].has(w));
 
@@ -222,7 +225,7 @@ const essence = (term: string, learning: Learning) => tokens(term.replace(/^(l|s
 export function placesOf(text: string, term: string, learning: Learning): [number, number][] {
   const wanted = isFrame(term) ? [] : essence(term, learning);
   if (!wanted.length) return [];
-  const words = [...text.matchAll(WORD)].map((m) => ({ at: m.index, end: m.index + m[0].length, word: m[0].toLowerCase().replaceAll('’', "'") }));
+  const words = [...text.matchAll(WORD)].map((m) => ({ at: m.index, end: m.index + m[0].length, word: lower(m[0]).replaceAll('’', "'") }));
   return words.flatMap((w, i): [number, number][] => (wanted.every((part, k) => isFormOf(words[i + k]?.word ?? '', part, learning)) ? [[w.at, words[i + wanted.length - 1]?.end ?? w.end]] : []));
 }
 

@@ -31,7 +31,7 @@ function Asked({ data, kind, hidden, letters: state, last, onToggle }: { data: C
   if (isFrame(data.term) && !state) return <div className="ask"><span>{verb} a structure you learned</span></div>;
   const n = letterCount(data.term);
   const cells = firstLetters(data.term);
-  const start = cells.filter((c) => c.kind === 'shown').map((c) => c.char.toUpperCase()).join(', ');
+  const start = cells.filter((c) => c.kind === 'shown').map((c) => c.char.toLocaleUpperCase(data.learning)).join(', ');
   return (
     <div className="ask" aria-live="polite">
       <span>{verb}</span>

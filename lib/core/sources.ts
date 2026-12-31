@@ -9,6 +9,8 @@ interface SourceInfo {
   symbols: string[];
   /** Its text was written by a machine and never corrected. */
   rough?: boolean;
+  /** What to know about how its episodes go. */
+  note?: string;
 }
 
 /** In the order they are shown. */
@@ -25,5 +27,7 @@ export const SOURCE_INFO: Record<SourceId, SourceInfo> = {
   coachplus: { name: 'Español Avanzado', learning: 'es', symbols: ['🎙️', '💬', '📚', '🌶️', '🎭', '🗺️'] },
   principiante: { name: 'Podcast Italiano', learning: 'it', symbols: ['🍕', '🛵', '🎭', '🍋', '🏛️', '📖'] },
   onair: { name: 'Italiano ON-Air', learning: 'it', symbols: ['🎙️', '🍝', '🎶', '⛲', '🎬', '🍷'] },
+  fluent: { name: 'Fluent Fiction', learning: 'tr', symbols: ['📖', '🎈', '⛴️', '🧿', '🍵', '🐈', '🕌'], note: 'You hear the story twice: first all of it in Turkish, then each sentence with its English. The text follows the second time, and here and there it is a few seconds off.' },
+  haberler: { name: 'News in Simple Turkish', learning: 'tr', symbols: ['📰', '📻', '🗞️', '🌍', '🎙️'] },
 };
 export const sourcesOf = (learning: Learning): SourceId[] => (Object.keys(SOURCE_INFO) as SourceId[]).filter((s) => SOURCE_INFO[s].learning === learning);

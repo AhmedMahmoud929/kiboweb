@@ -9,6 +9,7 @@ import { diffWords } from '@/lib/core/diff';
 import { isMended, isRepaired, perMinute, usedIn, wordCount } from '@/lib/core/talk';
 import { timeOf, TELL_ROUNDS } from '@/lib/core/talk-sizes';
 import { frameText } from '@/lib/core/frame';
+import { lower } from '@/lib/core/lower';
 import type { Learning } from '@/lib/languages';
 import { Hear, Key, Mixed, Own, Segmented } from '../common';
 import { Icon } from '../icon';
@@ -205,7 +206,7 @@ function Lines({ talk: { learning, scene }, round: { turns } }: { talk: TalkRow;
 
 /** The better sentence with the repaired part marked. */
 function Better({ better, to }: Pick<TalkFix, 'better' | 'to'>) {
-  const at = better.toLowerCase().indexOf(to.toLowerCase());
+  const at = lower(better).indexOf(lower(to));
   return at < 0 ? better : <>{better.slice(0, at)}<span className="right">{better.slice(at, at + to.length)}</span>{better.slice(at + to.length)}</>;
 }
 

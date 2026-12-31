@@ -3,7 +3,11 @@ import { letters } from './term';
 import { cleanTranscript } from './transcript';
 
 /** One line of captions. Times are in seconds. */
-export interface Cue { from: number; to: number; text: string }
+export interface Cue {
+  from: number; to: number; text: string;
+  /** The same in English, for a line that still waits for its time: the English is what a machine heard right. */
+  english?: string;
+}
 
 /** The id in the address of a YouTube video, whatever its form. Null for any other text. */
 export function videoId(address: string): string | null {

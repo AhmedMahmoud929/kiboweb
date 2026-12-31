@@ -64,7 +64,7 @@ function Watch({ initial, watching, provider, ask }: { initial: EpisodeState; wa
   };
   const { episode, quiz, mine, text, writing, stopped } = state;
   const { id, lines, seconds, audio, source } = episode;
-  const { learning, rough } = SOURCE_INFO[source];
+  const { learning, rough, note } = SOURCE_INFO[source];
   const path = `library/${id}`;
   const watched = useRef(episode.watchedAt !== null);
   const [finished, setFinished] = useState(episode.watchedAt !== null);
@@ -228,6 +228,7 @@ function Watch({ initial, watching, provider, ask }: { initial: EpisodeState; wa
           <p className="sm muted mt-1">{[episode.series ? SERIES_INFO[episode.series].name : SOURCE_INFO[source].name, episode.topic && TOPIC_NAMES[episode.topic], episode.speaker && `By ${episode.speaker}`, quiz && `${quiz.level} level`].filter(Boolean).join(', ')}</p>
           {episode.about && <p className="mt-3 about-it" lang={learning}>{episode.about}</p>}
           {audio !== null && lines && (rough || !timed) && <p className="mt-3 sm muted">{rough ? 'This text was written by a machine, so some words can be wrong.' : 'This text comes without times, so it doesn’t follow the voice.'}</p>}
+          {note && timed && <p className="mt-3 sm muted">{note}</p>}
           {mine.length > 0 && <p className="mt-3 sm"><b className="font-medium">{count(mine.length, 'word')} you’re learning</b> <span className="muted">{mine.length === 1 ? 'is' : 'are'} said in it: <span lang={learning}>{mine.slice(0, 8).map((w) => w.term).join(', ')}</span></span></p>}
           <div className="acts">
             <Button type="button" variant={ended ? 'secondary' : 'default'} size="lg" disabled={!lines} onClick={questions}>{score ? 'Answer the questions again' : 'Answer the questions'}</Button>

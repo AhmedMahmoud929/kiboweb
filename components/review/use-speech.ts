@@ -80,7 +80,7 @@ export function useSpeech(learning: Learning, events: Events, { patience = THINK
       rec.abort();
       report();
     };
-    const done = () => finish(() => (said ? latest.current.onText(said.charAt(0).toUpperCase() + said.slice(1), heardAt) : latest.current.onNothing()));
+    const done = () => finish(() => (said ? latest.current.onText(said.charAt(0).toLocaleUpperCase(LEARNING_INFO[learning].speech) + said.slice(1), heardAt) : latest.current.onNothing()));
     let silence = setTimeout(done, first);
     let warning = setTimeout(() => setQuiet('slow'), SLOW);
     rec.lang = LEARNING_INFO[learning].speech;
