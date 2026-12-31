@@ -480,6 +480,8 @@ On Windows there is also an optional desktop widget, `widget/app/KiboWeb.exe`. A
 
 KiboWeb can also run on a server, where each person signs in and has their own words, progress and AI key. Nobody can make an account from the site: you make them in the terminal.
 
+<p align="center"><img src="docs/images/sign-in.webp" width="560" alt="The sign-in page, with a name and a password"></p>
+
 1. Put `KIBOWEB_ADDRESS=https://kiboweb.example.com` in `.env`, with your own address. From then on every page asks for an account, and only that address is answered. It has to be https; the microphone needs that too.
 2. `npm ci && npm run build && npm start`. It still listens on `127.0.0.1:4600`, so put a web server with https in front of it that passes the `Host` header on. With [Caddy](https://caddyserver.com) that is `reverse_proxy 127.0.0.1:4600` under your address.
 3. Make the accounts. The password is shown once, and can be changed in Settings:
