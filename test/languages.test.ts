@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import type { CardData } from '../lib/contract';
 import { makeCard } from '../lib/core/card';
@@ -105,4 +106,8 @@ test('each language has its own words, level and hours', () => {
 
   const back = store.saveSettings({ learning: 'en' });
   assert.deepEqual([back.level, back.goal, back.goalHours, store.words().length, store.progress().hours], ['B2', 'C1', 50, 1, 1.5]);
+});
+
+test('every language to learn has its picture for the setup', () => {
+  for (const learning of LEARNING) assert.ok(existsSync(`public/welcome/languages-${learning}.webp`), learning);
 });

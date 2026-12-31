@@ -1,6 +1,6 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { flushSync } from 'react-dom';
+import { flushSync, preload } from 'react-dom';
 import { useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -60,15 +60,17 @@ export function Welcome({ step: saved, installed, keys, settings: initial }: { s
 /** What Kibo says, and its language when it isn't English. */
 type Line = { text: string; lang?: string };
 
+const pictureOf = (name: string) => `/welcome/${name}.webp`;
+
 /** One question: Kibo on one side, who answers every choice, and what to choose on the other. */
-function Ask({ step, says: { text, lang }, title, id, note, children }: { step: Exclude<Open, 'intro'>; says: Line; title: string; id?: string; note?: ReactNode; children: ReactNode }) {
+function Ask({ step, picture = step, says: { text, lang }, title, id, note, children }: { step: Exclude<Open, 'intro'>; picture?: string; says: Line; title: string; id?: string; note?: ReactNode; children: ReactNode }) {
   const at = STEPS.findIndex(([s]) => s === step);
   return (
     <>
       <aside className="kibo">
         <span className="brand"><Logotype /></span>
         <div className="bubble" role="status"><p key={text} lang={lang} dir="auto">{text}</p></div>
-        <img key={`${step} ${text}`} src={`/welcome/${step}.webp`} alt="" width={480} height={480} />
+        <img key={`${step} ${text}`} src={pictureOf(picture)} alt="" width={480} height={480} />
       </aside>
       <section className="kibo-ask">
         <ol className="steps" aria-label={`Setup, step ${at + 1} of ${STEPS.length}`}>{STEPS.map(([s, name], i) => <li key={s} className={i === at ? 'on' : i < at ? 'ok' : ''} aria-current={i === at ? 'step' : undefined}>{name}</li>)}</ol>
@@ -154,10 +156,12 @@ function Languages({ settings, onBack, onSave }: Step<Pick<Settings, 'learning' 
     say({ text: LEARNING_INFO[next].hello, lang: next });
     setExplains({ native: native === learning ? next : anotherThan(next, native), home: anotherThan(next, home) });
   };
+  // Kibo travels to where the language is spoken. All are fetched at once, so that none comes late.
+  for (const l of LEARNING) preload(pictureOf(`languages-${l}`), { as: 'image' });
   const [moment, task] = NATIVE_INFO[native].situation;
   const [before, word, after] = LEARNING_INFO[learning].answer.split('*');
   return (
-    <Ask step="languages" says={says} id="q" title="Choose your language" note="You can change it later, or learn more than one.">
+    <Ask step="languages" picture={`languages-${learning}`} says={says} id="q" title="Choose your language" note="You can change it later, or learn more than one.">
       <RadioGroup aria-labelledby="q" className="mt-5 grid-cols-2 sm:grid-cols-3" value={learning} onValueChange={(l) => learn(l as Learning)}>
         {LEARNING.map((l) => <RadioCard key={l} value={l} autoFocus={l === settings.learning}><Flag of={LEARNING_INFO[l].flag} /><span><b lang={l}>{LEARNING_INFO[l].own}</b>{l !== 'en' && <small>{LEARNING_INFO[l].name}</small>}</span></RadioCard>)}
       </RadioGroup>

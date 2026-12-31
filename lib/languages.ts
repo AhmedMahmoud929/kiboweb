@@ -1,4 +1,4 @@
-// The languages KiboWeb teaches, and the ones it explains in. A new one needs an entry here and nothing else.
+// The languages KiboWeb teaches, and the ones it explains in. A new one needs an entry here, and one to learn also a picture for the setup: public/welcome/languages-<code>.webp.
 
 export const LEARNING = ['en', 'de', 'fr', 'es', 'it', 'tr'] as const;
 /** The language being learned. */
