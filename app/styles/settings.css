@@ -19,6 +19,9 @@
 .choice .free{color:var(--green);font-weight:var(--medium)}
 .offer{display:flex;align-items:center;gap:var(--s3);margin-top:var(--s5);padding:14px 18px;border-radius:var(--r-panel);background:var(--soft)}.offer .logo{flex:none;width:26px;height:26px}.offer p{flex:1;min-width:0}.offer b,.offer p span{display:block}.offer b{font-weight:var(--medium)}.offer .btn{background:var(--raised)}
 .abouts{display:grid;gap:var(--s2);margin-top:var(--s5);color:var(--muted);font-size:var(--text-sm)}.abouts li{display:flex;gap:10px}.abouts .logo{flex:none;width:18px;height:18px;margin-top:2px}.abouts b{color:var(--ink);font-weight:var(--medium)}
+/* Kibo beside each question, and the scene on the first page. Decoration: the words say it all. */
+.fr .title{display:grid;grid-template-columns:minmax(0,1fr) 136px;align-items:center;gap:var(--s5)}.fr .title img{width:100%;height:auto;border-radius:var(--r-scene)}.fr .hello{width:100%;height:auto;margin-top:var(--s5);border-radius:var(--r-scene)}
+@media (max-width:760px){.fr .title{grid-template-columns:minmax(0,1fr) 88px;gap:var(--s4);align-items:start}.fr .title img{border-radius:var(--r-panel)}.fr .hello{margin-top:var(--s4)}}
 /* What KiboWeb is */
 .tour{margin-top:var(--s6)}.tour>li{display:grid;grid-template-columns:220px minmax(0,1fr);align-items:center;gap:var(--s5);padding:var(--s5) 0;border-top:1px solid var(--line)}.tour h2+p{margin-top:4px}
 .tour .say,.tour .reply{padding:16px 22px;border-radius:var(--r-field);text-align:center;font-size:var(--text-md);text-wrap:balance}.tour .say{background:var(--caption);color:var(--on-caption)}.tour .say b{color:var(--marker);font-weight:var(--semibold)}.tour .reply{background:var(--panel)}

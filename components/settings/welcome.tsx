@@ -56,12 +56,21 @@ export function Welcome({ step: saved, installed, keys, settings: initial }: { s
       {step === 'photos' && <Photos state={keys.PIXABAY_API_KEY} onBack={back} onNext={() => go('words')} />}
       {step === 'words' && (
         <>
-          <h1>Add your first {language.name} words</h1>
-          <p className="muted">Paste a few words you met this week, one per line.</p>
+          <Title step="words" title={`Add your first ${language.name} words`}>Paste a few words you met this week, one per line.</Title>
           <AddWords first saved={[]} skip={<div className="flex gap-1"><Button type="button" variant="ghost" onClick={back}>Back</Button><Button type="button" variant="ghost" onClick={() => go('done')}>Skip for now</Button></div>} />
         </>
       )}
     </main>
+  );
+}
+
+/** The question of a step, with Kibo doing it beside. */
+function Title({ step, title, id, children }: { step: Exclude<Open, 'intro'>; title: string; id?: string; children: ReactNode }) {
+  return (
+    <div className="title">
+      <div><h1 id={id}>{title}</h1><p className="muted">{children}</p></div>
+      <img src={`/welcome/${step}.webp`} alt="" width={136} height={136} />
+    </div>
   );
 }
 
@@ -103,6 +112,7 @@ function Intro({ settings: { learning, native }, onSave }: Step<void>) {
   const [before, word, after] = LEARNING_INFO[learning].answer.split('*');
   return (
     <>
+      <img className="hello" src="/welcome/intro.webp" alt="" width={1534} height={764} />
       <h1 className="mt-6">Learn new words by using them</h1>
       <p className="muted">KiboWeb turns the words you meet into small situations, and you answer with a sentence of your own.</p>
       <ol className="tour">
@@ -137,8 +147,7 @@ function Languages({ settings, onBack, onSave }: Step<Pick<Settings, 'learning' 
   const [before, word, after] = LEARNING_INFO[learning].answer.split('*');
   return (
     <>
-      <h1 id="q">Which language are you learning?</h1>
-      <p className="muted">You can change it later, or learn more than one.</p>
+      <Title step="languages" id="q" title="Which language are you learning?">You can change it later, or learn more than one.</Title>
       <RadioGroup aria-labelledby="q" className="mt-5 grid-cols-2 sm:grid-cols-3" value={learning} onValueChange={(l) => learn(l as Learning)}>
         {LEARNING.map((l) => <RadioCard key={l} value={l} autoFocus={l === settings.learning}><Flag of={LEARNING_INFO[l].flag} /><span><b lang={l}>{LEARNING_INFO[l].own}</b>{l !== 'en' && <small>{LEARNING_INFO[l].name}</small>}</span></RadioCard>)}
       </RadioGroup>
@@ -163,8 +172,7 @@ function Level({ settings, onBack, onSave }: Step<Pick<Settings, 'level' | 'goal
   const { name, levels } = LEARNING_INFO[settings.learning];
   return (
     <>
-      <h1 id="q">How much {name} do you know?</h1>
-      <p className="muted">Choose the last sentence you understand without help. If you’re just starting, choose the first.</p>
+      <Title step="level" id="q" title={`How much ${name} do you know?`}>Choose the last sentence you understand without help. If you’re just starting, choose the first.</Title>
       <RadioGroup aria-labelledby="q" className="mt-6" value={level} onValueChange={(l) => setLevel(l as Cefr)}>
         {TAUGHT.map((l) => <RadioCard key={l} value={l} autoFocus={l === settings.level} className="level"><span className="code">{l}</span><span><q lang={settings.learning}>{levels[l]}</q><small>{LEVEL_NAMES[l]}</small></span></RadioCard>)}
       </RadioGroup>
@@ -193,8 +201,7 @@ function Plan({ settings, onBack, onSave }: Step<Pick<Settings, 'goal' | 'goalHo
   const choose = (next: Cefr) => { setGoal(next); setHours((above.indexOf(next) + 1) * HOURS_A_LEVEL); };
   return (
     <>
-      <h1>Where do you want to get?</h1>
-      <p className="muted">You’re at {level} now, {LEVEL_NAMES[level].toLowerCase()}.</p>
+      <Title step="plan" title="Where do you want to get?">You’re at {level} now, {LEVEL_NAMES[level].toLowerCase()}.</Title>
       <h2 className="mt-7 mb-3">My goal</h2>
       <Segmented label="Goal" value={goal} options={above.map((l) => ({ value: l, label: l }))} onChange={choose} />
       <p className="sm muted mt-2">{LEVEL_NAMES[goal]}</p>
@@ -250,8 +257,7 @@ function Connect({ settings, installed, keys, onBack, onSave }: Step<Pick<Settin
   );
   return (
     <>
-      <h1 id="q">Who should write and check your cards?</h1>
-      <p className="muted">Choose one to start. In Settings each job can have its own.</p>
+      <Title step="ai" id="q" title="Who should write and check your cards?">Choose one to start. In Settings each job can have its own.</Title>
       {provider !== 'gemini' && (
         <div className="offer">
           <Logo provider="gemini" />
@@ -300,8 +306,7 @@ function Photos({ state, onBack, onNext }: { state: KeyState; onBack: () => void
   });
   return (
     <>
-      <h1>Add a photo to every card</h1>
-      <p className="muted">A photo makes the situation easier to picture. Your AI picks the one that fits. With a free Pixabay key you get better ones. Without it, KiboWeb looks in open collections, and draws a picture when nothing fits.</p>
+      <Title step="photos" title="Add a photo to every card">A photo makes the situation easier to picture. Your AI picks the one that fits. With a free Pixabay key you get better ones. Without it, KiboWeb looks in open collections, and draws a picture when nothing fits.</Title>
       <form onSubmit={(e) => { e.preventDefault(); if (ready) save(); }}>
         {!state.from && (
           <ol className="how">

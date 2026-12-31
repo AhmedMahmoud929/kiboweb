@@ -24,7 +24,7 @@ The first run asks a few short questions: which language, your level, where you 
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/welcome-1.webp" alt="The first page"><br>How it works, in three examples.</td>
+<td width="50%" valign="top"><img src="docs/images/welcome-1.webp" alt="The first page"><br>What it does, with three examples below.</td>
 <td width="50%" valign="top"><img src="docs/images/welcome-2.webp" alt="Choosing a language"><br>What you learn, what explains it, and how a card will look.</td>
 </tr>
 </table>

@@ -16,4 +16,4 @@ The logos and names of the AI services belong to their owners. They are used onl
 
 ## Name and logo
 
-The KiboWeb name and the cat (`public/logo.svg`, `app/icon.svg`, `app/apple-icon.png`, `app/favicon.ico`) are not covered by the license. A copy you publish under your own name needs its own name and logo.
+The KiboWeb name and the cat (`public/logo.svg`, `app/icon.svg`, `app/apple-icon.png`, `app/favicon.ico`) are not covered by the license, and neither are the pictures of the cat in `public/welcome/`, which were made with ChatGPT. A copy you publish under your own name needs its own name and logo.
