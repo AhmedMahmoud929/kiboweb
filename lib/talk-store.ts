@@ -1,4 +1,4 @@
-import { TalkReview, TalkScene, TalkTurn, type Slip, type SlipKind, type TalkCard, type TalkFix, type TalkIdea, type TalkIdeal, type TalkKind, type TalkRound, type TalkRow } from './contract';
+import { TalkReview, TalkScene, TalkTurn, type Slip, type SlipKind, type TalkCard, type TalkFix, type TalkIdea, type TalkIdeal, type TalkKind, type TalkRound, type TalkRow, type TalkScore } from './contract';
 import { AppError } from './core/errors';
 import { letters } from './core/term';
 import type { Learning } from './languages';
@@ -46,6 +46,7 @@ export function talkStore({ all, one, run, together, now, learning }: Tables) {
   const toCard = ({ id, kind, own, level, scene, rounds }: TalkRow): TalkCard => ({
     id, kind, own, level, title: scene.title, place: scene.place, partner: scene.partner, manner: scene.manner, goals: scene.goals, image: scene.image?.url ?? null,
     times: rounds.filter((r) => r.doneAt !== null).length, open: rounds.some((r) => r.doneAt === null && r.turns.some((t) => t.by === 'me')),
+    scores: rounds.flatMap((r) => r.review?.score?.total ?? []), doneAt: rounds.findLast((r) => r.doneAt !== null)?.doneAt ?? null,
   });
   /** Never finished once. The blank page has its own button. */
   const READY = "json_extract(scene, '$.place') <> '' AND NOT EXISTS (SELECT 1 FROM talk_rounds WHERE talk_id = talks.id AND done_at IS NOT NULL)";
@@ -102,6 +103,9 @@ export function talkStore({ all, one, run, together, now, learning }: Tables) {
       });
     },
     addIdeal: (roundId: string, ideal: TalkIdeal) => void run("UPDATE talk_rounds SET review = json_set(review, '$.ideal', json(?)) WHERE id = ? AND review IS NOT NULL", JSON.stringify(ideal), roundId),
+    addScore: (roundId: string, score: TalkScore) => void run("UPDATE talk_rounds SET review = json_set(review, '$.score', json(?)) WHERE id = ? AND review IS NOT NULL", JSON.stringify(score), roundId),
+    /** The last scores, the newest at the end. */
+    scores: (limit: number): number[] => all("SELECT json_extract(r.review, '$.score.total') AS total FROM talk_rounds r JOIN talks t ON t.id = r.talk_id WHERE t.learning = ? AND total IS NOT NULL ORDER BY r.done_at DESC LIMIT ?", learning(), limit).map((r) => Number(r.total)).reverse(),
     /** It was heard wrong, or the AI was: takes a mistake out of the feedback, and out of what is asked again. */
     dropFix(id: string) {
       together(() => {

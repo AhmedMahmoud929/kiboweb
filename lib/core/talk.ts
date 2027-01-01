@@ -9,6 +9,7 @@ import { frameParts, isFrame } from './frame';
 import { tag } from './prompts';
 import { cueOf, echoes, mannerOf, withoutEcho } from './manners';
 import { howSystem, idealSystem, mannersFor, partnerSystem, reviewSystem, scenesSystem } from './talk-prompts';
+import { onlyTidied } from './spoken';
 import { letters } from './term';
 import { revealsTerm, tokens, usesTerm } from './words';
 import { wrongLanguage } from './validate';
@@ -28,7 +29,7 @@ export const Scenes = z.object({ scenes: z.array(z.object({
   words: z.array(z.string().max(120)).max(6),
   queries: z.array(z.string().min(1).max(60)).min(2).max(5),
 })).min(1).max(4) });
-export const Answered = z.object({ say: z.string().min(1).max(MAX_LINE), reached: z.array(z.number().int()).max(6), over: z.boolean(), ideas: z.array(Idea).max(3) });
+export const Answered = z.object({ say: z.string().min(1).max(MAX_LINE), reached: z.array(z.number().int()).max(6), over: z.boolean(), ideas: z.array(Idea).max(3), heard: z.string().max(MAX_LINE).nullable() });
 const Fix = z.object({ said: z.string().min(1).max(400), better: z.string().min(1).max(500), from: z.string().min(1).max(120), to: z.string().min(1).max(160), why: z.string().min(1).max(240), kind: z.enum(SLIP_KINDS) });
 export const Reviewed = z.object({
   praise: z.string().min(1).max(400), fixes: z.array(Fix).max(6),
@@ -81,7 +82,7 @@ export interface Line extends Learner { scene: TalkScene; turns: TalkTurn[]; /**
 const script = (turns: TalkTurn[], name: string) => lines(turns.map((t) => `${t.by === 'me' ? 'Learner' : name}: ${t.text}`));
 
 /** The partner's next line. */
-export async function answerLine(ai: Ai, { scene, turns, toUse, ...learner }: Line, signal?: AbortSignal): Promise<{ say: string; reached: number[]; over: boolean; ideas: TalkIdea[] }> {
+export async function answerLine(ai: Ai, { scene, turns, toUse, ...learner }: Line, signal?: AbortSignal): Promise<{ say: string; reached: number[]; over: boolean; ideas: TalkIdea[]; /** The learner's line without what speaking left in it, when there was something. */ heard: string | null }> {
   const partner = scene.partner ?? { name: 'Sam', who: 'a friend' };
   const manner = mannerOf(scene);
   const heard = turns.at(-1)?.text ?? '';
@@ -93,7 +94,7 @@ export async function answerLine(ai: Ai, { scene, turns, toUse, ...learner }: Li
     ...(toUse?.length ? [tag('to_use', lines(toUse))] : []),
     tag('conversation', script(turns, partner.name)),
     tag('this_line', cueOf(turns, manner, scene.title)),
-    `Say the next line of ${partner.name}.`,
+    `Say the next line of ${partner.name}.${turns.at(-1)?.aloud ? ' The learner’s last line was spoken.' : ' The learner’s last line was typed: heard is null.'}`,
   ]);
   const parse = (data: unknown) => {
     const parsed = parseWith(Answered, data);
@@ -105,7 +106,9 @@ export async function answerLine(ai: Ai, { scene, turns, toUse, ...learner }: Li
   const { result } = await ask(ai, { job: 'check', system: partnerSystem(learner.level, learner, partner, manner, toUse !== null), content: [{ type: 'text', text: content }], toolName: 'answer_line', schema: Answered, maxTokens: 700, urgent: true, signal }, parse);
   if (!result.ok) throw unusable('the next line');
   const { say, reached, over, ideas } = result.value;
-  return { say, reached: placesIn(reached, scene.goals), over, ideas: ideas.slice(0, 2) };
+  const last = turns.at(-1);
+  const meant = result.value.heard?.replace(/\s+/g, ' ').trim() ?? '';
+  return { heard: last?.aloud && meant !== last.text && onlyTidied(last.text, meant) ? meant : null, say, reached: placesIn(reached, scene.goals), over, ideas: ideas.slice(0, 2) };
 }
 
 const placesIn = (places: number[], list: unknown[]) => [...new Set(places)].filter((n) => n >= 0 && n < list.length).sort((a, b) => a - b);

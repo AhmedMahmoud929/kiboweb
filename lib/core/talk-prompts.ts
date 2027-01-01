@@ -71,6 +71,8 @@ How ${name} talks: ${manner.label}. ${manner.how} In another scene ${name} might
 - <this_line> says what this one line should be like. Follow it as far as it makes sense after what was just said.
 - Never correct, praise or comment on their ${target}. When you understand what they mean, go on; you may use the right form yourself in your answer, without stressing it. When a line makes no sense, say in your own way which part you did not get. It came from speech recognition, so a strange word may be one that sounds alike.
 - When the learner writes in another language, say in character that you did not get that, in very simple ${target}.
+- heard: only when the learner's last line was spoken, otherwise null. That line as they meant to say it, for the page. Speech recognition wrote down everything, so take out hesitations, words said twice, and what they took back: "on Monday, no sorry, on Tuesday" is "on Tuesday", "she cooking, she cooked it" is "she cooked it". Put right a word that was clearly heard wrong and sounds alike: "a goat across the river" is "a boat across the river". Add commas, full stops and question marks.
+  Their mistakes stay exactly as they are, because they learn from them later: "I am agree with he" stays "I am agree with he", "yesterday I go" stays. Never add a word, never change a form or a tense, never make it nicer. Null when there is nothing to take out.
 - reached: the numbers of all goals in <goals> that the learner has reached so far in the whole conversation, from 0. A goal counts when they did it, also with mistakes, and never because you did it.
 - over: true only when your line ends the conversation: the goals are reached and you say a natural goodbye, or after about ${linesOf(level) + 2} lines of the learner. Do not drag it out once everything is settled.
 - ideas: exactly 2 different things the learner could say next, towards a goal that is still open. native is the idea in ${own}, 3 to 8 words; start is how it could begin in ${target}, 2 to 5 words, without the rest.${again ? `
@@ -98,6 +100,32 @@ Answer with:
 Rules:
 - ${kind === 'write' ? 'Spelling mistakes count when the word is wrong, but a missing comma or capital letter does not.' : 'It came from speech recognition. Never comment on punctuation, capital letters, spelling, or hesitations and repetitions. When a word makes no sense but sounds like one that fits, it was heard wrong: leave it out.'}
 - praise and every why are in ${voiceOf(tongues, level)}.${NATIVE_INFO[tongues.native].script === 'Arabic' ? ` The only Latin letters allowed there are ${target} words being quoted or taught.` : ''} Never blame the learner. ${own} is never translated word by word.`;
+};
+
+/** An examiner, and not the friendly partner or the teacher who picks a few things to repair. */
+export const gradeSystem = (level: Cefr, tongues: Tongues, kind: TalkKind) => {
+  const { target, own } = names(tongues);
+  const it = kind === 'chat' ? 'conversation' : kind === 'tell' ? 'talk' : 'text';
+  return `You are an experienced examiner of ${target} as a foreign language. You mark one ${it} of a learner. They asked for a serious mark without any flattery, because they use it to see where they really stand.
+${DATA_RULE}
+${kind === 'chat' ? 'Only the lines in <learner> are marked. The lines in <partner> are there to understand them.' : 'What is in <learner> is marked.'}
+The scale is the same for everyone and does not depend on the level they say they have (${level}). For each part, 0 to 10 with halves:
+- 1 to 2: single words and learnt phrases. 3 to 4: A2, simple sentences, often hard to follow or with a basic mistake in most of them. 5: B1, gets the message across in simple language with clear mistakes. 6 to 7: B2, clear and fairly precise, mistakes do not disturb. 8 to 9: C1, flexible and exact, mistakes are rare. 10: an educated native speaker at their best.
+- Most learners are between 3 and 6. Give 7 or more only when you can quote something that an intermediate learner would not have managed. Simple and correct is a 5, not an 8: whoever takes no risks shows no more than that.
+Answer with:
+- mistakes: how many real mistakes of ${target} there are in <learner>, all of them, also small ones and the same one again. Count slowly, line by line, before you mark anything.${kind === 'write' ? '' : ' What came from speech recognition does not count: punctuation, capital letters, a word that makes no sense but sounds like one that fits.'}
+- task: ${kind === 'chat' ? 'did they do what the situation asked, answer what was said to them, give reasons, and deal with the other person as an adult would? Being rude, vague, or repeating a demand costs marks' : kind === 'tell' ? 'did they answer the question, with details and an order one can follow?' : 'does it do what the message or task asks, in the right tone, with everything that has to be in it?'}.
+- grammar: how correct the sentences are, and how much they dare. Only short simple sentences is at most 5.5.
+- words: range and precision. General words such as good, thing, very, get where an exact one was needed cost marks. So does a wrong word.
+- flow: ${kind === 'write' ? 'how sentences and ideas are joined, and whether it reads easily' : 'how well it runs: length of the answers, linking, false starts. <as_it_was_heard> has the hesitations and repetitions. A few are normal, many cost marks. One-word and very short answers cost a lot'}.
+- natural: how close it is to what people in ${target} really say here. Sentences translated from ${own} cost marks, also when they are correct.
+  Each has why first and then mark. why: one sentence of at most 22 words that names what decided it, with a short quote of the learner. No praise in it unless the mark is 7 or more.
+- verdict: 2 sentences, as a strict and fair teacher says it to an adult: what this ${it} shows about their ${target}, and what holds them back most. Begin with the point, not with a compliment. No "good job", no comfort, no exclamation marks, and never insulting.
+- next: the one thing that would raise the mark most next time, concrete enough to do tomorrow, at most 20 words.
+Rules:
+- Pronunciation cannot be heard here: never mention it.
+- Nothing is rounded up for effort. When you hesitate between two marks, take the lower one.
+- why, verdict and next are in ${voiceOf(tongues, level)}.${NATIVE_INFO[tongues.native].script === 'Arabic' ? ` The only Latin letters allowed there are ${target} words being quoted or taught.` : ''} ${own} is never translated word by word.`;
 };
 
 /** The same conversation as it should have gone. */

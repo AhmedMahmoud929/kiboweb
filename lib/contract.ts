@@ -519,7 +519,7 @@ export const TalkScene = z.object({
   image: CardImage.nullable(),
 });
 export type TalkScene = z.infer<typeof TalkScene>;
-export const TalkTurn = z.object({ by: z.enum(['me', 'them']), text: z.string(), aloud: z.boolean().optional() });
+export const TalkTurn = z.object({ by: z.enum(['me', 'them']), text: z.string(), aloud: z.boolean().optional(), /** A spoken line as the browser wrote it, when that was different. */ raw: z.string().optional() });
 export type TalkTurn = z.infer<typeof TalkTurn>;
 /** One mistake, with the sentence it was in. `id` is its place among the sentences to say right. */
 export const TalkFix = z.object({ id: z.string(), kind: z.enum(SLIP_KINDS), said: z.string(), better: z.string(), from: z.string(), to: z.string(), why: z.string() });
@@ -531,6 +531,18 @@ export const TalkIdeal = z.object({
   turns: z.array(z.object({ by: z.enum(['me', 'them']), text: z.string(), /** What the learner said at this point, and why this is better. */ said: z.string().nullable(), why: z.string().nullable() })),
 });
 export type TalkIdeal = z.infer<typeof TalkIdeal>;
+/** What a talk is marked on, each from 0 to 10. */
+export const SCORE_PARTS = ['task', 'grammar', 'words', 'flow', 'natural'] as const;
+export type ScorePart = (typeof SCORE_PARTS)[number];
+export const TalkScore = z.object({
+  /** Out of 100. */
+  total: z.number(),
+  marks: z.array(z.object({ part: z.enum(SCORE_PARTS), mark: z.number(), why: z.string() })),
+  /** In the language that explains: what an examiner would say, and what would raise it most. */
+  verdict: z.string(),
+  next: z.string(),
+});
+export type TalkScore = z.infer<typeof TalkScore>;
 export const TalkReview = z.object({
   /** One thing that worked, in the language that explains. */
   praise: z.string(),
@@ -543,6 +555,7 @@ export const TalkReview = z.object({
   model: z.string().nullable(),
   /** Written after the feedback, for a conversation. */
   ideal: TalkIdeal.optional(),
+  score: TalkScore.optional(),
 });
 export type TalkReview = z.infer<typeof TalkReview>;
 /** Doing a scene once. Doing it again makes another round. */
@@ -550,8 +563,8 @@ export interface TalkRound { id: string; number: number; turns: TalkTurn[]; reac
 export interface TalkRow { id: string; learning: Learning; native: Native; level: Cefr; kind: TalkKind; /** The learner's own idea. */ own: boolean; scene: TalkScene; createdAt: number; rounds: TalkRound[] }
 /** A mistake to say right from memory. It is gone after three times on different days. */
 export interface Slip extends TalkFix { learning: Learning; native: Native; right: number }
-export type TalkCard = Pick<TalkRow, 'id' | 'kind' | 'own' | 'level'> & Pick<TalkScene, 'title' | 'place' | 'partner' | 'manner' | 'goals'> & { image: string | null; /** Finished rounds. */ times: number; /** Begun and not finished. */ open: boolean };
-export interface TalkHome { ready: TalkCard[]; done: TalkCard[]; making: TalkKind[]; /** Mistakes that wait to be said right. */ slips: number; habits: { kind: SlipKind; times: number; from: string; to: string }[]; stopped: { reason: Reason; provider: ProviderId } | null }
+export type TalkCard = Pick<TalkRow, 'id' | 'kind' | 'own' | 'level'> & Pick<TalkScene, 'title' | 'place' | 'partner' | 'manner' | 'goals'> & { image: string | null; /** Finished rounds. */ times: number; /** Begun and not finished. */ open: boolean; /** Out of 100, one for each time that was marked. */ scores: number[]; doneAt: number | null };
+export interface TalkHome { ready: TalkCard[]; done: TalkCard[]; /** The last scores, the newest at the end. */ scores: number[]; making: TalkKind[]; /** Mistakes that wait to be said right. */ slips: number; habits: { kind: SlipKind; times: number; from: string; to: string }[]; stopped: { reason: Reason; provider: ProviderId } | null }
 
 /** The study of one day so far and the minutes planned for it, beside all the study towards the hours goal of the language being learned. */
 export interface StudyToday { day: number; seconds: number; plan: number; total: number; goalHours: number }

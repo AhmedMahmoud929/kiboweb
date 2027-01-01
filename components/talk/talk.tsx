@@ -120,6 +120,7 @@ export function Talk({ talk: first, provider }: { talk: TalkRow; provider: Provi
   if (stage.at === 'after' && last)
     return <Feedback key={last.id} talk={talk} round={last} onAgain={() => begin(talk.kind === 'tell' && last.turns.some((t) => t.aloud))} onDone={leave} onCheck={() => void check()}
       onIdeal={(ideal) => setTalk((t) => ({ ...t, rounds: t.rounds.map((r) => (r.id === last.id && r.review ? { ...r, review: { ...r.review, ideal } } : r)) }))}
+      onScore={(score) => setTalk((t) => ({ ...t, rounds: t.rounds.map((r) => (r.id === last.id && r.review ? { ...r, review: { ...r.review, score } } : r)) }))}
       onDropped={(ids) => last.review && put({ ...last, review: { ...last.review, fixes: last.review.fixes.filter((f) => !ids.includes(f.id)) } })} />;
   if (stage.at === 'reading' || stage.at === 'failed') {
     const problem = stage.at === 'failed' ? problemOf(stage.reason, provider) : null;

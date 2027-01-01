@@ -1,5 +1,5 @@
 // Everything about one scene as Markdown: to keep, or to give to another AI.
-import type { TalkKind, TalkRound, TalkRow } from '../contract';
+import type { ScorePart, TalkKind, TalkRound, TalkRow } from '../contract';
 import { LEARNING_INFO, NATIVE_INFO } from '../languages';
 import { frameText } from './frame';
 import { mannerOf } from './manners';
@@ -7,6 +7,7 @@ import { perMinute, usedIn } from './talk';
 import { slug } from './term';
 
 const WHAT: Record<TalkKind, string> = { chat: 'Conversation', tell: 'Talk alone', write: 'Writing' };
+const PART: Record<ScorePart, string> = { task: 'Getting it done', grammar: 'Grammar', words: 'Vocabulary', flow: 'Fluency and linking', natural: 'Sounding natural' };
 /** The local day and time, the same in every language. */
 const dayOf = (at: number) => { const d = new Date(at); const two = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`; };
 /** A text of several lines stays inside its quote. */
@@ -30,6 +31,7 @@ function roundOf(talk: TalkRow, round: TalkRound): string[] {
     `### ${kind === 'chat' ? 'What was said' : kind === 'tell' ? 'What the learner said' : 'What the learner wrote'}`, '', ...said,
     ...(kind === 'tell' && perMinute(mine, round.seconds) ? [`Speed: ${perMinute(mine, round.seconds)} words a minute, ${round.seconds} seconds.`, ''] : []),
     ...(!review ? ['No feedback was asked for this time.', ''] : [
+      ...(review.score ? section(`Score: ${review.score.total} out of 100`, ['The scale is the same for every level: 50 is about B1, 65 about B2, 85 about C1.', '', ...review.score.marks.map((m) => `- ${PART[m.part]}: ${m.mark}/10. ${m.why}`), '', review.score.verdict, '', `What would raise it most: ${review.score.next}`]) : []),
       ...section('What went well', [review.praise]),
       ...section('Mistakes', review.fixes.flatMap((f, i) => [`${i + 1}. **${f.kind}**`, `   - Said: ${f.said}`, `   - Right: ${f.better}`, `   - Why: ${f.why}`])),
       ...section('Right, but people say it differently', review.nicer.flatMap((n) => [`- ${n.said} → **${n.better}**${n.why ? ` (${n.why})` : ''}`])),

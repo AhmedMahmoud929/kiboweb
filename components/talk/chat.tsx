@@ -40,7 +40,7 @@ export function Chat({ talk, round: first, quiet, provider, onLeave, onOver }: {
   const [phase, setPhase] = useState<Phase>({ at: 'turn' });
   const [text, setText] = useState('');
   /** The line that is on its way, or being said anew. */
-  const [mine, setMine] = useState<{ at: number; text: string; aloud: boolean } | null>(null);
+  const [mine, setMine] = useState<{ at: number; text: string; aloud: boolean; raw?: string | undefined } | null>(null);
   const [redo, setRedo] = useState<number | null>(null);
   /** The text in the field was spoken, so it can be said again and not only typed. */
   const [anew, setAnew] = useState(false);
@@ -64,7 +64,7 @@ export function Chat({ talk, round: first, quiet, provider, onLeave, onOver }: {
   const over = round.over && redo === null;
 
   const speech = useSpeech(learning, {
-    onText: (words) => void send(words.slice(0, MAX_LINE), true),
+    onText: (words, _, raw) => void send(words.slice(0, MAX_LINE), true, raw.slice(0, 2 * MAX_LINE)),
     onNothing: () => setPhase({ at: 'silence' }),
     onTrouble: (t) => { setTrouble(t); setPhase({ at: 'turn' }); },
   }, free ? HANDS_FREE_LISTEN : LISTEN);
@@ -133,13 +133,13 @@ export function Chat({ talk, round: first, quiet, provider, onLeave, onOver }: {
   const my = phase.at === 'turn' && !over;
   useEffect(() => { if (my) (typed || redo !== null ? field : speak).current?.focus({ preventScroll: true }); }, [my, typed, redo]);
 
-  const send = async (line: string, aloud: boolean) => {
+  const send = async (line: string, aloud: boolean, raw?: string) => {
     const at = redo ?? round.turns.length;
     if (!letters(line)) return;
     silent();
     const control = new AbortController();
     stop.current = control;
-    setMine({ at, text: line, aloud });
+    setMine({ at, text: line, aloud, raw });
     setText('');
     setAnew(false);
     setTrouble(null);
@@ -150,7 +150,7 @@ export function Chat({ talk, round: first, quiet, provider, onLeave, onOver }: {
     let late = false;
     const timer = setTimeout(() => { late = true; control.abort(); }, GIVE_UP);
     try {
-      const next = await api<TalkRound>('POST', `talk/${talk.id}/say`, { at, text: line, aloud }, control.signal);
+      const next = await api<TalkRound>('POST', `talk/${talk.id}/say`, { at, text: line, aloud, raw }, control.signal);
       if (control.signal.aborted) return;
       localStorage.removeItem(unsent(round.id));
       setRound(next);
@@ -176,7 +176,7 @@ export function Chat({ talk, round: first, quiet, provider, onLeave, onOver }: {
     setRedo(at);
   };
   const keep = () => { setRedo(null); setText(''); setAnew(false); };
-  const resend = () => mine && void send(mine.text, mine.aloud);
+  const resend = () => mine && void send(mine.text, mine.aloud, mine.raw);
   const cancel = () => { speech.cancel(); setPhase({ at: 'turn' }); };
   const usable = Boolean(speech.transcript.sure || speech.transcript.rest);
   const help = () => { silent(); setHelping(!helping); };

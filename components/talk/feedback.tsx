@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { api, messageOf } from '@/lib/client/api';
 import { count } from '@/lib/client/format';
 import { useKeys } from '@/lib/client/use-keys';
-import type { TalkFix, TalkIdeal, TalkRound, TalkRow } from '@/lib/contract';
+import type { TalkFix, TalkIdeal, TalkRound, TalkRow, TalkScore } from '@/lib/contract';
 import { diffWords } from '@/lib/core/diff';
 import { isMended, isRepaired, perMinute, usedIn, wordCount } from '@/lib/core/talk';
 import { timeOf, TELL_ROUNDS } from '@/lib/core/talk-sizes';
@@ -19,6 +19,7 @@ import { Sentence } from '../sentence';
 import { useShell } from '../shell';
 import { Ideal } from './ideal';
 import { Report } from './report';
+import { Score } from './score';
 import { SaidBefore } from '../said-before';
 import { bySentence, Face, Goals, lessonsOf, mineOf, Missing, Top } from './parts';
 import { clockOf, KIND } from './words';
@@ -34,7 +35,7 @@ const CALM_MS = 800;
 const UNDO_MS = 6000;
 
 /** After a round: what worked, what to repair, and the same again. */
-export function Feedback({ talk, round, onAgain, onDone, onCheck, onDropped, onIdeal }: { talk: TalkRow; round: TalkRound; onAgain: () => void; onDone: () => void; /** Reads a version that was only saved. */ onCheck: () => void; onDropped: (ids: string[]) => void; onIdeal: (ideal: TalkIdeal) => void }) {
+export function Feedback({ talk, round, onAgain, onDone, onCheck, onDropped, onIdeal, onScore }: { talk: TalkRow; round: TalkRound; onAgain: () => void; onDone: () => void; /** Reads a version that was only saved. */ onCheck: () => void; onDropped: (ids: string[]) => void; onIdeal: (ideal: TalkIdeal) => void; onScore: (score: TalkScore) => void }) {
   const { learning, native, kind, scene } = talk;
   const { toast } = useShell();
   const { review } = round;
@@ -62,6 +63,18 @@ export function Feedback({ talk, round, onAgain, onDone, onCheck, onDropped, onI
     api<TalkIdeal>('POST', `talk/${talk.id}/ideal`, { round: round.id }).then((ideal) => { if (here) told.current(ideal); }, () => { if (here) setNoIdeal(true); });
     return () => { here = false; };
   }, [waits, noIdeal, talk.id, round.id]);
+  // One from before there were scores gets its own as it is opened.
+  const [noScore, setNoScore] = useState(false);
+  const scored = useRef(onScore);
+  useEffect(() => void (scored.current = onScore));
+  const unmarked = Boolean(review) && !review?.score;
+  useEffect(() => {
+    if (!unmarked || noScore) return;
+    let here = true;
+    api<TalkScore>('POST', `talk/${talk.id}/score`, { round: round.id }).then((score) => { if (here) scored.current(score); }, () => { if (here) setNoScore(true); });
+    return () => { here = false; };
+  }, [unmarked, noScore, talk.id, round.id]);
+  const scoreBefore = talk.rounds.findLast((r) => r.number < round.number && r.review?.score)?.review?.score?.total ?? null;
   const model = review?.model ?? talk.rounds.findLast((r) => r.review?.model)?.review?.model ?? null;
 
   const [saying, setSaying] = useState<string | null>(null);
@@ -101,7 +114,7 @@ export function Feedback({ talk, round, onAgain, onDone, onCheck, onDropped, onI
     : kind === 'tell' && turn === 3 ? 'Three times done'
     : kind === 'write' && !review ? 'Your better version is saved'
     : goals > 0 && got < goals ? (kind === 'chat' ? `${got} of ${goals} done` : `${got} of ${goals} points covered`)
-    : kind === 'chat' ? 'You did it' : kind === 'tell' ? 'You said it all' : cards.length ? 'A good first version' : 'Your text is clear';
+    : kind === 'chat' ? (goals > 0 ? 'You got everything done' : 'The conversation is over') : kind === 'tell' ? 'You said it all' : cards.length ? 'A good first version' : 'Your text is clear';
   const stats: [string, string | number][] = [
     ...(kind === 'chat' ? [] : [[kind === 'write' ? 'words' : 'words said', wordCount(text)] as [string, number]]),
     ...(kind === 'tell' && now > 0 && sameTalk.length < 2 ? [['words a minute', now] as [string, number]] : []),
@@ -113,8 +126,8 @@ export function Feedback({ talk, round, onAgain, onDone, onCheck, onDropped, onI
       <Top label="Done" onEnd={onDone} esc={!saying} middle={<span className="sm muted" lang={learning}>{scene.title}</span>} right={<>{round.number > 1 && <span className="time">Time {round.number}</span>}<Report talk={talk} waits={waits && !noIdeal} /></>} />
       <main>
         <h1>{title}</h1>
-        {review && <Own native={native} className="praise"><Mixed text={review.praise} card={talk} /></Own>}
         {goals > 0 && (kind === 'chat' || review) && <Goals talk={talk} reached={round.reached} />}
+        {review && <Score talk={talk} score={review.score} before={scoreBefore} failed={noScore} onAgain={() => setNoScore(false)} />}
         {kind === 'tell' && !review && <Missing talk={talk} before={round.number} label="Missing last time" />}
         {stats.length > 0 && <dl className="stats">{stats.map(([name, value]) => <div key={name}><dt>{name}</dt><dd className="num">{value}</dd></div>)}</dl>}
         {kind === 'tell' && sameTalk.length > 1 && now > 0 && (
@@ -160,6 +173,7 @@ export function Feedback({ talk, round, onAgain, onDone, onCheck, onDropped, onI
             })}
           </ol>
         )}
+        {review && <section className="worked"><h2>What worked</h2><Own native={native}><Mixed text={review.praise} card={talk} /></Own></section>}
         {review && review.nicer.length > 0 && (
           <section className="nicer">
             <h2>People would say</h2>
@@ -192,15 +206,20 @@ export function Feedback({ talk, round, onAgain, onDone, onCheck, onDropped, onI
 /** The conversation as it was, its words ready to be tapped. */
 function Lines({ talk: { learning, scene }, round: { turns } }: { talk: TalkRow; round: TalkRound }) {
   const name = scene.partner?.name ?? 'Sam';
+  const [raw, setRaw] = useState(false);
   return (
+    <>
+    {turns.some((t) => t.raw) && <Button type="button" variant="ghost" className="as-heard" aria-pressed={raw} onClick={() => setRaw(!raw)}><Icon name="mic" />{raw ? 'Hide what the microphone wrote' : 'Show what the microphone wrote'}</Button>}
     <ol className="bubbles">
       {turns.map((t, i) => (
         <li key={i} className={t.by}>
           {t.by === 'them' ? <><Face name={name} /><span className="who">{name}</span></> : <span className="sr">You</span>}
           <p><SaidBefore value={turns[i - 1]?.text ?? ''}><Sentence bare={t.by === 'me'} text={t.text} learning={learning} /></SaidBefore></p>
+          {raw && t.raw && <p className="raw sm muted" lang={learning} dir="ltr">{t.raw}</p>}
         </li>
       ))}
     </ol>
+    </>
   );
 }
 

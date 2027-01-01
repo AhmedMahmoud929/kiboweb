@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { touch } from '@/lib/client/clock';
 import { hush } from '@/lib/client/voice';
 import { LEARNING_INFO, type Learning } from '@/lib/languages';
-import { joinSpoken } from '@/lib/core/spoken';
+import { joinSpoken, tidySpoken } from '@/lib/core/spoken';
 import type { Problem } from '@/lib/providers';
 
 // TypeScript does not ship these: only Chrome, Edge and Safari have them.
@@ -35,7 +35,7 @@ const recognition = () => {
 };
 const TROUBLE: Record<string, SpeechTrouble> = { 'not-allowed': 'blocked', 'service-not-allowed': 'blocked', network: 'no-service', 'audio-capture': 'no-microphone' };
 
-interface Events { /** `heardAt` is when the last word came. */ onText: (text: string, heardAt: number) => void; onNothing: () => void; onTrouble: (trouble: SpeechTrouble) => void }
+interface Events { /** `heardAt` is when the last word came, `raw` what the browser wrote before it was tidied. */ onText: (text: string, heardAt: number, raw: string) => void; onNothing: () => void; onTrouble: (trouble: SpeechTrouble) => void }
 
 /** Before a pause ends the listening, this long it says so. */
 export const WARNING = 2000;
@@ -63,6 +63,7 @@ export function useSpeech(learning: Learning, events: Events, { patience = THINK
     setQuiet(null);
     const rec = new Recogniser();
     let said = '';
+    let raw = '';
     let over = false;
     let stopping = false;
     /** What was heard before the browser stopped by itself, and since. */
@@ -80,7 +81,7 @@ export function useSpeech(learning: Learning, events: Events, { patience = THINK
       rec.abort();
       report();
     };
-    const done = () => finish(() => (said ? latest.current.onText(said.charAt(0).toLocaleUpperCase(LEARNING_INFO[learning].speech) + said.slice(1), heardAt) : latest.current.onNothing()));
+    const done = () => finish(() => (said ? latest.current.onText(said.charAt(0).toLocaleUpperCase(LEARNING_INFO[learning].speech) + said.slice(1), heardAt, raw) : latest.current.onNothing()));
     let silence = setTimeout(done, first);
     let warning = setTimeout(() => setQuiet('slow'), SLOW);
     rec.lang = LEARNING_INFO[learning].speech;
@@ -93,9 +94,10 @@ export function useSpeech(learning: Learning, events: Events, { patience = THINK
       const text = (part: Heard[]) => part.map((r) => r[0].transcript);
       const sure = [...before, ...text(all.filter((r) => r.isFinal))];
       now = text(all);
-      const heard = joinSpoken([...before, ...now], learning);
-      if (!heard) return;
-      said = heard;
+      raw = joinSpoken([...before, ...now], learning);
+      if (!raw) return;
+      // “Uh” alone is not an answer yet, and still a sign of life.
+      said = tidySpoken(raw, learning);
       heardAt = Date.now();
       clearTimeout(silence);
       clearTimeout(warning);
@@ -104,8 +106,10 @@ export function useSpeech(learning: Learning, events: Events, { patience = THINK
         silence = setTimeout(done, patience);
         warning = setTimeout(() => setQuiet('ending'), patience - WARNING);
       } else warning = setTimeout(() => setQuiet('slow'), SLOW);
-      const kept = joinSpoken(sure, learning);
-      const shown = said === kept ? kept : kept.replace(/[.…]+$/, '');
+      const kept = tidySpoken(joinSpoken(sure, learning), learning);
+      const whole = said === kept ? kept : kept.replace(/[.,…]+$/, '');
+      // The end of what is sure can go again, when it turns out to be said twice.
+      const shown = said.startsWith(whole) ? whole : '';
       setTranscript({ sure: shown, rest: said.slice(shown.length).trim() });
       if (latest.current.enough?.(said)) done();
     };

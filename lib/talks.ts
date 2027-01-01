@@ -1,7 +1,8 @@
-import { TALK_KINDS, type ProviderId, type TalkHome, type TalkIdeal, type TalkKind, type TalkRound, type TalkRow, type TalkScene } from './contract';
+import { TALK_KINDS, type ProviderId, type TalkHome, type TalkIdeal, type TalkKind, type TalkRound, type TalkRow, type TalkScene, type TalkScore } from './contract';
 import { pictureOfScene } from './core/card';
 import type { Deps } from './core/deps';
 import { AppError, isAppError, type Reason } from './core/errors';
+import { gradeTalk } from './core/grade';
 import { offerManners } from './core/manners';
 import { answerLine, howToSay, idealTalk, reviewTalk, writeScenes, type How } from './core/talk';
 import { pickWords } from './core/taste';
@@ -14,8 +15,11 @@ const FRAMES = 3;
 /** Pictures looked for at once. */
 const LOOKING = 3;
 const REMEMBERED = 12;
-const SHOWN = 12;
+const SHOWN = 100;
+/** Scores in the little chart. */
+const CHARTED = 12;
 const IDEAL_MS = 150_000;
+const SCORE_MS = 60_000;
 
 /** What one's own text is called: its first words. */
 const titleOf = (text: string) => { const words = text.trim().split(/\s+/); return words.slice(0, 6).join(' ').slice(0, 60) + (words.length > 6 ? ' …' : ''); };
@@ -26,6 +30,7 @@ export function createTalks(store: Store, deps: () => Deps) {
   const making = new Set<TalkKind>();
   /** By round: ideal conversations that are being written. */
   const ideals = new Map<string, Promise<TalkIdeal>>();
+  const scores = new Map<string, Promise<TalkScore>>();
   let stopped: Reason | null = null;
   let looking = false;
 
@@ -83,7 +88,7 @@ export function createTalks(store: Store, deps: () => Deps) {
   };
 
   const state = (provider: ProviderId): TalkHome => ({
-    ready: talks.ready(), done: talks.done(SHOWN), making: [...making], slips: talks.slipCount(), habits: talks.habits(), stopped: stopped ? { reason: stopped, provider } : null,
+    ready: talks.ready(), done: talks.done(SHOWN), scores: talks.scores(CHARTED), making: [...making], slips: talks.slipCount(), habits: talks.habits(), stopped: stopped ? { reason: stopped, provider } : null,
   });
   return {
     state,
@@ -113,14 +118,15 @@ export function createTalks(store: Store, deps: () => Deps) {
       return talks.add({ learning, native, level: store.levelIn(learning), kind: 'write', own: true }, [scene])[0] ?? '';
     },
     /** One line of the learner and the answer to it. `at` is its place, so a line can be said anew. Nothing is kept when the AI fails. */
-    async say(id: string, { at, text, aloud }: { at: number; text: string; aloud: boolean }, signal?: AbortSignal): Promise<TalkRound> {
+    async say(id: string, { at, text, aloud, raw }: { at: number; text: string; aloud: boolean; raw?: string | undefined }, signal?: AbortSignal): Promise<TalkRound> {
       const talk = talks.get(id);
       const round = openRound(talk);
       const kept = round.turns.slice(0, at);
       if (kept.length !== at || kept.at(-1)?.by === 'me') throw new AppError('bad_request', 'This conversation went on somewhere else. Load the page again.');
-      const turns = [...kept, { by: 'me' as const, text, aloud }];
-      const { say, reached, over, ideas } = await answerLine(deps().ai, { ...talk, turns, toUse: talk.rounds.length > 1 ? toUse(talk.rounds) : null }, signal);
-      const next = { ...round, turns: [...turns, { by: 'them' as const, text: say }], reached: [...new Set([...(at === round.turns.length ? round.reached : []), ...reached])].sort((a, b) => a - b), over, ideas };
+      const spoken = { by: 'me' as const, text, aloud, ...(raw && raw !== text && { raw }) };
+      const turns = [...kept, spoken];
+      const { say, reached, over, ideas, heard } = await answerLine(deps().ai, { ...talk, turns, toUse: talk.rounds.length > 1 ? toUse(talk.rounds) : null }, signal);
+      const next = { ...round, turns: [...kept, heard ? { ...spoken, text: heard, raw: raw ?? text } : spoken, { by: 'them' as const, text: say }], reached: [...new Set([...(at === round.turns.length ? round.reached : []), ...reached])].sort((a, b) => a - b), over, ideas };
       talks.saveRound(round.id, next);
       if (aloud && at === round.turns.length) game.count('aloud');
       return next;
@@ -131,9 +137,11 @@ export function createTalks(store: Store, deps: () => Deps) {
       const round = openRound(talk);
       const turns = text === null ? round.turns : [{ by: 'me' as const, text, aloud }];
       if (!turns.some((t) => t.by === 'me')) throw new AppError('bad_request', 'There is nothing to look at yet.');
-      const review = check ? await reviewTalk(deps().ai, { ...talk, turns }, signal) : null;
+      const marked = { ...talk, turns, reached: talk.kind === 'chat' ? round.reached : null, seconds };
+      // The feedback does not wait for a score that fails: the page asks for it again.
+      const [review, score] = check ? await Promise.all([reviewTalk(deps().ai, { ...talk, turns }, signal), gradeTalk(deps().ai, marked, signal).catch(() => undefined)]) : [null];
       talks.saveRound(round.id, { ...round, turns, seconds, reached: review && talk.kind !== 'chat' ? review.goals : round.reached });
-      talks.finish(talk, round.id, review);
+      talks.finish(talk, round.id, review && { ...review, ...(score && { score }) });
       if (!talk.scene.place && text && round.number === 1) talks.rename(id, titleOf(text));
       if (aloud && talk.kind === 'tell') game.count('aloud');
       return talks.get(id).rounds.find((r) => r.id === round.id) ?? round;
@@ -148,6 +156,17 @@ export function createTalks(store: Store, deps: () => Deps) {
         .then((ideal) => { talks.addIdeal(roundId, ideal); return ideal; }).finally(() => ideals.delete(roundId));
       ideals.set(roundId, writing);
       return writing;
+    },
+    /** The score of a round that has feedback and no score yet: one from before there were scores, or one that failed. */
+    score(id: string, roundId: string): Promise<TalkScore> {
+      const talk = talks.get(id);
+      const round = talk.rounds.find((r) => r.id === roundId);
+      if (!round?.review) throw new AppError('bad_request', 'This one has no feedback to mark.');
+      if (round.review.score) return Promise.resolve(round.review.score);
+      const marking = scores.get(roundId) ?? gradeTalk(deps().ai, { ...talk, turns: round.turns, reached: round.reached, seconds: round.seconds }, AbortSignal.timeout(SCORE_MS))
+        .then((score) => { talks.addScore(roundId, score); return score; }).finally(() => scores.delete(roundId));
+      scores.set(roundId, marking);
+      return marking;
     },
     how(meaning: string, talkId: string, signal?: AbortSignal): Promise<How> {
       const talk = talks.get(talkId);

@@ -5,7 +5,8 @@ import { cueOf, echoes, MANNERS, offerManners, withoutEcho } from '../lib/core/m
 import { reportOf } from '../lib/core/report';
 import { near } from '../lib/core/term';
 import { answerLine, howToSay, idealTalk, isMended, isRepaired, perMinute, reviewTalk, usedIn, veiled, writeScenes } from '../lib/core/talk';
-import { timeOf } from '../lib/core/talk-sizes';
+import { gradeTalk, scoreOf } from '../lib/core/grade';
+import { levelOfScore, timeOf } from '../lib/core/talk-sizes';
 import { openStore } from '../lib/store';
 import { createTalks } from '../lib/talks';
 import { fake } from './helpers';
@@ -19,7 +20,7 @@ const written = {
 const scene = { ...written, words: [], image: null };
 const fix = { said: 'I buyed these shoes', better: 'I bought these shoes', from: 'buyed', to: 'bought', why: 'الماضي من buy هو bought.', kind: 'tense' as const };
 const review = { praise: 'شرحت المشكلة بوضوح من أول جملة.', fixes: [fix], nicer: [], goals: [0, 9], model: null };
-const line = (say: string, more = {}) => ({ say, reached: [0], over: false, ideas: [idea, idea], ...more });
+const line = (say: string, more = {}) => ({ say, reached: [0], over: false, ideas: [idea, idea], heard: null, ...more });
 
 test('a scene keeps only words that are the learner’s, and one without a partner is asked for again', async () => {
   const { ai, calls } = fake({ write_scenes: [{ scenes: [{ ...written, partner: null }] }, { scenes: [written] }] });
@@ -117,6 +118,33 @@ test('words and structures count as used, and each time of a talk is shorter', (
   assert.equal(perMinute('one two three four five', 30), 10);
 });
 
+const part = (mark: number) => ({ mark, why: 'عشان كده.' });
+const graded = (mark: number, mistakes = 0) => ({ mistakes, task: part(mark), grammar: part(mark), words: part(mark), flow: part(mark), natural: part(mark), verdict: 'كلامك مفهوم، والماضي بيوقفك.', next: 'قول السبب في جملة كاملة.' });
+test('a score cannot be friendlier than what was said allows', () => {
+  const talk = { words: 100, reached: 3, goals: 3 };
+  assert.equal(scoreOf(graded(5), talk).total, 50);
+  assert.equal(levelOfScore(50), 'B1');
+  assert.equal(scoreOf(graded(10), talk).total, 100);
+  // Twelve mistakes in a hundred words, two goals missed, hardly a word.
+  assert.equal(scoreOf(graded(9, 12), talk).marks.find((m) => m.part === 'grammar')?.mark, 4);
+  assert.equal(scoreOf(graded(9), { ...talk, reached: 1 }).marks.find((m) => m.part === 'task')?.mark, 4.5);
+  assert.equal(scoreOf(graded(9), { ...talk, words: 20 }).total, 40);
+  assert.equal(scoreOf(graded(6), { ...talk, reached: null }).total, 60);
+});
+test('the examiner sees what the microphone wrote, and answers in the right language', async () => {
+  const { ai, calls } = fake({ grade_talk: [{ ...graded(5), verdict: 'Good job!' }, graded(5)] });
+  const got = await gradeTalk(ai, { ...learner, kind: 'chat', scene, turns: [{ by: 'them', text: 'Hi!' }, { by: 'me', text: 'I bought these shoes.', raw: 'I I uh bought these shoes.', aloud: true }], reached: [0], seconds: 0 });
+  assert.equal(calls.length, 2);
+  assert.match(JSON.stringify(calls[0]), /as_it_was_heard/);
+  assert.equal(got.total, 20);
+});
+test('a spoken line is shown as it was meant, with its mistakes', async () => {
+  const say = async (text: string, heard: string | null, aloud = true) => (await answerLine(fake({ answer_line: [line('Fine.', { heard })] }).ai, { ...learner, scene, turns: [{ by: 'me', text, aloud }], toUse: null })).heard;
+  assert.equal(await say('on Monday no sorry on Tuesday', 'On Tuesday.'), 'On Tuesday.');
+  assert.equal(await say('I buyed these shoes', 'I bought these shoes.'), null);
+  assert.equal(await say('on Monday no sorry on Tuesday', 'On Tuesday.', false), null);
+});
+
 const open = (replies: Record<string, unknown[]>, now?: () => number) => {
   const store = openStore(':memory:', now);
   const { deps, calls } = fake(replies, false);
@@ -124,7 +152,7 @@ const open = (replies: Record<string, unknown[]>, now?: () => number) => {
 };
 
 test('a conversation: a line can be said anew, a failed answer keeps nothing, and the second time gets the repairs', async () => {
-  const { store, talks, calls } = open({ write_scenes: [{ scenes: [written] }], review_talk: [review], ideal_talk: [ideal], answer_line: [line('A new pair?'), new Error('down'), line('Fine.', { reached: [1] }), line('Bye!', { over: true })] });
+  const { store, talks, calls } = open({ write_scenes: [{ scenes: [written] }], review_talk: [review], grade_talk: [new Error('down'), graded(4)], ideal_talk: [ideal], answer_line: [line('A new pair?'), new Error('down'), line('Fine.', { reached: [1] }), line('Bye!', { over: true })] });
   const id = await talks.wish('chat', 'giving shoes back');
   assert.equal(store.talks.begin(id).turns.length, 1);
   await talks.say(id, { at: 1, text: 'I buyed these shoes', aloud: true });
@@ -137,6 +165,12 @@ test('a conversation: a line can be said anew, a failed answer keeps nothing, an
   assert.equal(anew.turns.length, 3);
   const done = await talks.finish(id, { text: null, seconds: 0, check: true, aloud: false });
   assert.equal(done.review?.fixes.length, 1);
+  // The feedback came without its score, which is asked for again, once.
+  assert.equal(done.review?.score, undefined);
+  const [score] = await Promise.all([talks.score(id, done.id), talks.score(id, done.id)]);
+  assert.equal(calls.filter((c) => c.toolName === 'grade_talk').length, 2);
+  assert.deepEqual(talks.state('claude-code').scores, [score.total]);
+  assert.deepEqual(store.talks.done(9)[0]?.scores, [score.total]);
   // Two pages ask at once, and it is written one time.
   await Promise.all([talks.ideal(id, done.id), talks.ideal(id, done.id)]);
   await talks.ideal(id, done.id);

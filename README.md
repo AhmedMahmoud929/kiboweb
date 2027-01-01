@@ -161,7 +161,7 @@ When the day's share is done and you want more, one button adds a few for today 
 
 Scenes made for you, with your own words in them. You can also describe something you need to say, like a job interview or a hard message, and practise that.
 
-![The Speak page with a scene of the day and six more](docs/images/speak.webp)
+![The Speak page: the next scene, the score so far, and what is to do and done](docs/images/speak.webp)
 
 **A conversation.** You get a place, a person and three things to achieve. The AI plays the other person and talks back. Nobody corrects you while you talk. People differ: one is blunt, one is chatty, one hides behind the rules, and each has a voice of their own.
 
@@ -172,9 +172,15 @@ Scenes made for you, with your own words in them. You can also describe somethin
 </tr>
 </table>
 
+**What the microphone writes is tidied.** "Uh, I I want, no sorry, I need" becomes "I need". A word that was clearly heard wrong is put right from the conversation. Your mistakes stay as they are, because you learn from them later. *What was said* can show the line as the microphone wrote it.
+
 **The feedback comes at the end**: what you achieved, a few mistakes worth repairing, and what people would really say. Say each one right, then play the scene again.
 
 ![Feedback after the conversation](docs/images/speak-feedback.webp)
+
+**A score out of 100**, as a strict examiner would give it: getting it done, grammar, vocabulary, fluency and sounding natural, each with its reason, and the one thing that would raise it most. The scale is the same at every level, so 50 is about B1 and 65 about B2. Many mistakes, goals you missed and very short talks limit it, whatever the AI thinks. Pronunciation is not marked: only the words are heard.
+
+![The score with the reason for each mark](docs/images/speak-score.webp)
 
 After it you also get the **ideal conversation**: the same scene as it should have gone, with what you said under each line and why the other way works better. **Report** copies everything (what was said, the mistakes, the ideal version) or saves it as a Markdown file, for your notes or another AI. A tapped word brings its whole phrasal verb, and the sentence structure around it.
 
@@ -508,7 +514,7 @@ Each account's data is in its own folder in `data/accounts/`. To move your words
 | `lib/store.ts`, `lib/days.ts` | The SQLite file, reviews, study time |
 | `lib/game-store.ts`, `lib/core/streak.ts`, `lib/core/goals.ts` | The streak and its freezes, the tasks of the day, the badges |
 | `lib/maker.ts` | Makes waiting cards in the background, four at a time |
-| `lib/talks.ts`, `lib/talk-store.ts`, `lib/core/talk*.ts`, `lib/core/manners.ts`, `lib/core/report.ts` | Speaking and writing: scenes, how each person talks, the partner's lines, feedback, the ideal conversation, the report, and the mistakes to say right |
+| `lib/talks.ts`, `lib/talk-store.ts`, `lib/core/talk*.ts`, `lib/core/manners.ts`, `lib/core/grade.ts`, `lib/core/spoken.ts`, `lib/core/report.ts` | Speaking and writing: scenes, how each person talks, the partner's lines, feedback, the score, tidying what the microphone wrote, the ideal conversation, the report, and the mistakes to say right |
 | `lib/studio.ts`, `lib/song-store.ts`, `lib/core/songs.ts` | The Studio: songs, their files and lyrics |
 | `lib/core/voice.ts`, `lib/client/voice.worker.ts` | Takes the music out of a song, in the browser |
 | `lib/structures.ts`, `lib/structure-store.ts` | Finds structures in a text and explains them in the background; where they are kept |
