@@ -130,6 +130,7 @@ test('a score cannot be friendlier than what was said allows', () => {
   assert.equal(scoreOf(graded(9), { ...talk, reached: 1 }).marks.find((m) => m.part === 'task')?.mark, 4.5);
   assert.equal(scoreOf(graded(9), { ...talk, words: 20 }).total, 40);
   assert.equal(scoreOf(graded(6), { ...talk, reached: null }).total, 60);
+  assert.equal(scoreOf({ ...graded(6), next: 'Say \\"I bought it\\" aloud.' }, talk).next, 'Say "I bought it" aloud.');
 });
 test('the examiner sees what the microphone wrote, and answers in the right language', async () => {
   const { ai, calls } = fake({ grade_talk: [{ ...graded(5), verdict: 'Good job!' }, graded(5)] });

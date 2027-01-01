@@ -19,7 +19,7 @@ test('German nouns keep their capital', () => {
 
 test('sounds of thinking and words said twice are gone, and mistakes stay', () => {
   const says: [string, string][] = [
-    ['Uh, I I think the the key was, umm, here', 'I think the key was, here'], ['I want to I want to go', 'I want to go'], ["I'm I'm sorry", "I'm sorry"], ['Um', ''],
+    ['Uh, I I think the the key was, umm, here', 'I think the key was here'], ['I want to I want to go', 'I want to go'], ["I'm I'm sorry", "I'm sorry"], ['Um', ''],
     ['It is very very good', 'It is very very good'], ['I had had enough', 'I had had enough'], ['He go home. He go home.', 'He go home. He go home.'], ['I am agree', 'I am agree'],
   ];
   for (const [heard, clean] of says) assert.equal(tidySpoken(heard, 'en'), clean);
@@ -27,6 +27,6 @@ test('sounds of thinking and words said twice are gone, and mistakes stay', () =
   assert.equal(tidySpoken('Iıı ben ben geldim', 'tr'), 'Ben geldim');
 });
 test('what was taken back or heard wrong may go, a corrected mistake may not', () => {
-  for (const [said, clean] of [['on Monday no sorry on Tuesday', 'On Tuesday.'], ['so I cooking I cooked it', 'So I cooked it.'], ['we took a small goat across the river', 'We took a small boat across the river.'], ['I have a big a small dog', 'I have a small dog']] as const) assert.ok(onlyTidied(said, clean), said);
-  for (const [said, clean] of [['I am agree with you', 'I agree with you'], ['I buyed it yesterday', 'I bought it yesterday'], ['he go home', 'He goes home'], ['they are broke', 'They are broken'], ['I need go', 'I need to go'], ['they will lost the keys', 'They will lose the keys'], ['it depends of the day', 'It depends on the day'], ['we discuss about it', 'We discuss it']] as const) assert.ok(!onlyTidied(said, clean), said);
+  for (const [said, clean] of [['on Monday no sorry on Tuesday', 'On Tuesday.'], ['so I cooking I cooked it', 'So I cooked it.'], ['we took a small goat across the river', 'We took a small boat across the river.'], ['I have a big a small dog', 'I have a small dog'], ['yes here is the recipe for the shoes', 'Yes, here is the receipt for the shoes.']] as const) assert.ok(onlyTidied(said, clean), said);
+  for (const [said, clean] of [['I am agree with you', 'I agree with you'], ['I buyed it yesterday', 'I bought it yesterday'], ['he go home', 'He goes home'], ['they are broke', 'They are broken'], ['I need go', 'I need to go'], ['I have keep it', 'I have kept it'], ['they will lost the keys', 'They will lose the keys'], ['it depends of the day', 'It depends on the day'], ['we discuss about it', 'We discuss it']] as const) assert.ok(!onlyTidied(said, clean), said);
 });

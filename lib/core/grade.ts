@@ -22,6 +22,9 @@ const SHORT: [under: number, most: number][] = [[12, 20], [25, 40], [45, 60]];
 /** What reaching none, some or most of the goals is worth at best. */
 const reachedMost = (share: number) => (share >= 1 ? 10 : share >= 0.6 ? 6.5 : share > 0 ? 4.5 : 2);
 
+/** Some answers come with a backslash before each quotation mark. */
+const plain = (text: string) => text.replace(/\\+(?=["'“”])/g, '');
+
 /** The marks with their limits, and the sum of them. */
 export function scoreOf(graded: Graded, { words, reached, goals }: { words: number; /** Null when nobody counted them. */ reached: number | null; goals: number }): TalkScore {
   const per100 = (graded.mistakes / Math.max(words, 30)) * 100;
@@ -29,9 +32,9 @@ export function scoreOf(graded: Graded, { words, reached, goals }: { words: numb
     grammar: MISTAKES.find(([over]) => per100 > over)?.[1] ?? 10,
     ...(reached !== null && goals > 0 && { task: reachedMost(reached / goals) }),
   };
-  const marks = SCORE_PARTS.map((part) => ({ part, mark: Math.round(Math.min(graded[part].mark, most[part] ?? 10) * 2) / 2, why: graded[part].why }));
+  const marks = SCORE_PARTS.map((part) => ({ part, mark: Math.round(Math.min(graded[part].mark, most[part] ?? 10) * 2) / 2, why: plain(graded[part].why) }));
   const sum = Math.round(marks.reduce((n, m) => n + m.mark * WEIGHT[m.part], 0));
-  return { total: Math.min(sum, SHORT.find(([under]) => words < under)?.[1] ?? 100), marks, verdict: graded.verdict, next: graded.next };
+  return { total: Math.min(sum, SHORT.find(([under]) => words < under)?.[1] ?? 100), marks, verdict: plain(graded.verdict), next: plain(graded.next) };
 }
 
 interface Marked extends Tongues { level: Cefr; kind: TalkKind; scene: TalkScene; turns: TalkTurn[]; /** Goals the partner saw reached. */ reached: number[] | null; seconds: number }

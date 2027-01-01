@@ -41,7 +41,12 @@ export function tidySpoken(text: string, learning: Learning): string {
   const sound = new RegExp(`^(?:${SOUNDS[learning]})[.,…]*$`, 'iu');
   const words: string[] = [];
   for (const word of wordsIn(text)) {
-    if (sound.test(word.toLocaleLowerCase(learning))) continue;
+    if (sound.test(word.toLocaleLowerCase(learning))) {
+      // The commas around the sound go with it.
+      const last = words.at(-1);
+      if (last && /,$/.test(word)) words[words.length - 1] = last.replace(/,$/, '');
+      continue;
+    }
     words.push(word);
     for (let n = Math.min(STRETCH, Math.floor(words.length / 2)); n > 0; n--) {
       const [first, second] = [words.slice(-2 * n, -n), words.slice(-n)];
@@ -69,11 +74,12 @@ function apart(a: string, b: string): number {
   for (let i = 1; i <= a.length; i++) row = row.reduce<number[]>((next, up, j) => [...next, j ? Math.min(up + 1, (next[j - 1] ?? 0) + 1, (row[j - 1] ?? 0) + Number(a[i - 1] !== b[j - 1])) : i], []);
   return row[b.length] ?? 0;
 }
-/** "found" and "find", "send" and "sent": what changes is the form. */
-const frameOf = (word: string) => word.replace(/[aeiouyäöüıéèêëáíóúàìòù]+/g, '').replace(/[dt]$/, '');
+/** "found" and "find", "send" and "sent", "keep" and "kept": what changes is the form. A longer word that only gains a t is another one: "recipe", "receipt". */
+const frameOf = (word: string) => word.replace(/[aeiouyäöüıéèêëáíóúàìòù]+/g, '');
+const sameFrame = (a: string, b: string) => { const [x, y] = [frameOf(a), frameOf(b)]; return x === y || ((Math.min(a.length, b.length) <= 5 || (/[dt]$/.test(x) && /[dt]$/.test(y))) && x.replace(/[dt]$/, '') === y.replace(/[dt]$/, '')); };
 /** Small words that learners mix up. One in the place of another is a mistake, and not a wrong ear. */
 const SMALL = new Set('is are was were am be been do does did done has have had make made a an the in on at to for of from with by this these that those he she his her him it its they them their we us our you your der die das den dem ein eine einen einem einer le la les un une des du el los las una il lo gli i'.split(' '));
-const soundsLike = (a: string, b: string) => Math.min(a.length, b.length) > 2 && !sameWord(a, b) && frameOf(a) !== frameOf(b) && !SMALL.has(a) && !SMALL.has(b) && apart(a, b) / Math.max(a.length, b.length) <= 0.6;
+const soundsLike = (a: string, b: string) => Math.min(a.length, b.length) > 2 && !sameWord(a, b) && !sameFrame(a, b) && !SMALL.has(a) && !SMALL.has(b) && apart(a, b) / Math.max(a.length, b.length) <= 0.6;
 
 /** Whether `clean` is `said` with only hesitations, false starts and misheard words put right. A mistake that was corrected on the way says no: the learner would never hear of it. */
 export function onlyTidied(said: string, clean: string): boolean {
